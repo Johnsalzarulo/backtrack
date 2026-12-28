@@ -27,6 +27,11 @@ todos:
 
 # BackTrack iPad — Performer App (v1 Plan)
 
+> **Historical.** This is the plan the iPad app was built from, kept for the
+> reasoning behind it. The tests, shared modules, and iPad app now exist, so the
+> `pending` statuses above are out of date. For the current state see the
+> [README](../README.md) and [TestFlight guide](ipad-testflight.md).
+
 ## Decisions (locked in)
 
 | Decision | Choice |
@@ -64,7 +69,7 @@ Editing, visuals, and interactives stay on desktop. The iPad is a runtime device
 
 ## Core principle: same setlists, graceful skip
 
-Desktop setlists can mix four item kinds ([`SetlistItemRef`](../Sources/BackTrack/Setlist.swift)):
+Desktop setlists can mix four item kinds ([`SetlistItemRef`](../Sources/BackTrackCore/Setlist.swift)):
 
 ```swift
 enum SetlistItemRef {
@@ -208,7 +213,7 @@ Designed for **iPad Mini landscape** first; works on full-size iPad too.
 
 ## ShowController extraction
 
-Today [`KeyboardHandler.swift`](../Sources/BackTrack/KeyboardHandler.swift) (1,242 lines) mixes input capture with show actions. Refactor:
+Today [`KeyboardHandler.swift`](../Sources/BackTrackMac/KeyboardHandler.swift) (1,242 lines) mixes input capture with show actions. Refactor:
 
 ```
 ShowController (shared)

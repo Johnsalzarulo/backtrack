@@ -11,6 +11,8 @@ final class LineupBuilderTests: XCTestCase {
         let full = LineupBuilder.build(input(
             setlist: mixed,
             songs: songs,
+            countdowns: [countdown(named: "Opener")],
+            interstitials: [interstitial(named: "Break")],
             capabilities: .full
         ))
         XCTAssertEqual(full.lineup.count, 4)
@@ -44,9 +46,32 @@ final class LineupBuilderTests: XCTestCase {
     func testNextSongLineupIndex() throws {
         let dir = fixtureURL("Songs")
         let song = SongLoader.loadAll(from: dir).songs[0]
-        let countdown = Countdown(
-            sourceURL: URL(fileURLWithPath: "/tmp/c.json"),
-            name: "c",
+        let lineup: [LineupItem] = [.countdown(countdown(named: "c")), .song(song)]
+        XCTAssertNil(LineupBuilder.nextSongLineupIndex(in: lineup, after: 1))
+        XCTAssertEqual(LineupBuilder.nextSongLineupIndex(in: [.song(song), .song(song)], after: 0), 1)
+    }
+
+    private func input(
+        setlist: Setlist?,
+        songs: [Song],
+        countdowns: [Countdown] = [],
+        interstitials: [Interstitial] = [],
+        capabilities: PlatformCapabilities
+    ) -> LineupBuilder.Input {
+        LineupBuilder.Input(
+            songs: songs,
+            countdowns: countdowns,
+            interstitials: interstitials,
+            audienceInteractives: [],
+            activeSetlist: setlist,
+            capabilities: capabilities
+        )
+    }
+
+    private func countdown(named name: String) -> Countdown {
+        Countdown(
+            sourceURL: URL(fileURLWithPath: "/tmp/\(name).json"),
+            name: name,
             duration: 10,
             label: Countdown.defaultLabel,
             messageInterval: Countdown.defaultMessageInterval,
@@ -55,23 +80,21 @@ final class LineupBuilderTests: XCTestCase {
             visualEffect: .none,
             motif: nil
         )
-        let lineup: [LineupItem] = [.countdown(countdown), .song(song)]
-        XCTAssertNil(LineupBuilder.nextSongLineupIndex(in: lineup, after: 1))
-        XCTAssertEqual(LineupBuilder.nextSongLineupIndex(in: [.song(song), .song(song)], after: 0), 1)
     }
 
-    private func input(
-        setlist: Setlist?,
-        songs: [Song],
-        capabilities: PlatformCapabilities
-    ) -> LineupBuilder.Input {
-        LineupBuilder.Input(
-            songs: songs,
-            countdowns: [],
-            interstitials: [],
-            audienceInteractives: [],
-            activeSetlist: setlist,
-            capabilities: capabilities
+    private func interstitial(named name: String) -> Interstitial {
+        Interstitial(
+            sourceURL: URL(fileURLWithPath: "/tmp/\(name).json"),
+            name: name,
+            kind: .text,
+            text: name,
+            image: nil,
+            video: nil,
+            volume: 100,
+            loop: false,
+            duration: nil,
+            notes: "",
+            theme: .dark
         )
     }
 

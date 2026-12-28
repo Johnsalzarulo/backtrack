@@ -7,7 +7,7 @@
   "structure": ["verse"],
   "parts": {
     "verse": {
-      "pattern": "1",
+      "pattern": "Rock basic",
       "chords": ["C", "G", "Am", "F"],
       "lyrics": "Line one\nLine two"
     }

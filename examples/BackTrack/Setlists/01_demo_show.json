@@ -1,0 +1,11 @@
+{
+  "name": "Demo Show",
+  "items": [
+    { "kind": "song",                 "ref": "Wayfaring Stranger" },
+    { "kind": "countdown",            "ref": "Pre-show" },
+    { "kind": "audience-interactive", "ref": "Start Show" },
+    { "kind": "interstitial",         "ref": "Welcome" },
+    { "kind": "song",                 "ref": "You Are The Drummer" },
+    { "kind": "audience-interactive", "ref": "Encore Wheel" }
+  ]
+}

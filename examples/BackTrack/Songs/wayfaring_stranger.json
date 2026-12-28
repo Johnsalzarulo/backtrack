@@ -1,0 +1,41 @@
+{
+  "name": "Wayfaring Stranger",
+  "key": "A minor",
+  "bpm": 92,
+  "kit": "demo",
+  "pad": "demo",
+  "bass": "demo",
+  "countIn": 1,
+  "visualizer": "constellation",
+  "structure": ["intro", "verse", "chorus", "verse", "chorus", "outro"],
+  "parts": {
+    "intro": {
+      "pattern": "Hats only",
+      "chords": ["Am", "Am", "Dm", "Am"],
+      "pad": 1
+    },
+    "verse": {
+      "pattern": "Rock basic",
+      "chords": ["Am", "Am", "Dm", "Am"],
+      "repeats": 2,
+      "pad": 2,
+      "bass": 1,
+      "lyrics": "I am a poor wayfaring stranger\nTraveling through this world of woe\nAnd there's no sickness, toil or danger\nIn that bright land to which I go"
+    },
+    "chorus": {
+      "pattern": "Chorus lift",
+      "chords": ["F", "C", "Dm", "Am"],
+      "repeats": 2,
+      "pad": 3,
+      "bass": 3,
+      "visualizer": "lyrics-block",
+      "lyrics": "I'm going there to see my father\nI'm going there no more to roam\nI'm only going over Jordan\nI'm only going over home"
+    },
+    "outro": {
+      "pattern": "Outro wind-down",
+      "chords": ["Am", "Dm", "Am", "Am"],
+      "pad": 1,
+      "bass": 1
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "Pre-show",
+  "duration": 300,
+  "label": "Show begins in",
+  "messageInterval": 6,
+  "messages": [
+    "Now is a good time to find your seat",
+    "The buttons down front are for you",
+    "Please silence your inner critic"
+  ],
+  "style": "digital",
+  "bpm": 80,
+  "chords": ["Am", "F", "C", "G"],
+  "pattern": "Boom-bap min",
+  "kit": "demo",
+  "pad": "demo",
+  "bass": "demo"
+}

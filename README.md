@@ -1,19 +1,63 @@
 # BackTrack
 
-A minimal, song-based backing-track player for live solo practice and
-performance. Songs are JSON files that define parts, chord progressions,
-drum patterns, and lyrics; BackTrack plays them back with sample-based
-drums, pitch-shifted pad chords, and bass.
+A song-based backing-track player for solo live performance, built in
+Swift for macOS with a companion iPad app. Songs are JSON files that
+define parts, chords, drum patterns, and lyrics; BackTrack plays them
+with sample-based drums, pitch-shifted pads, and bass, and drives a
+second window of visuals for the audience.
 
-**Mac** is the full show authoring and runtime — keyboard-driven, dual
-window (HUD + visuals), countdowns, interstitials, and audience
-interactives. **iPad** is a read-only performer app: backing tracks,
-lyrics, chords, and setlist navigation via touch. Same song/setlist
-JSON; import your Mac library before a gig.
+![Mac HUD during a song: chord, beat, lyrics, next part, and a live preview of the visuals window](docs/screenshots/mac-hud.png)
 
-Two of the Mac keys (`1` / `2`) are wired to physical red and green
-buttons in front of the audience, giving them direct, momentary control
-over the visuals window — see [Audience interaction](#audience-interaction).
+- **Mac** is the full show: a keyboard-driven HUD for the performer,
+  a visuals window for the projector, plus countdowns, interstitials,
+  and audience interactives.
+- **iPad** is a read-only performer app: backing tracks, lyrics,
+  chords, and setlist navigation by touch, using the same song and
+  setlist JSON.
+- **The audience plays too.** Keys `1` and `2` are wired to physical
+  green and red buttons in front of the crowd. See
+  [Audience interaction](#audience-interaction).
+
+## Quick start
+
+Needs a Mac on macOS 13+ with Swift 5.9+.
+
+```bash
+git clone https://github.com/Johnsalzarulo/backtrack.git
+cd backtrack
+mkdir -p ~/BackTrack && cp -Rn examples/BackTrack/ ~/BackTrack/
+swift run BackTrack
+```
+
+The app reads everything from `~/BackTrack/`. The copy step installs a
+small demo show (two songs, a countdown, audience interactives, and
+synthesized samples) and never overwrites files you already have.
+Skip it and the app opens with nothing to play.
+
+Then: `Space` starts and stops, `↑` / `↓` change part, `←` / `→` move
+through the setlist, `1` / `2` are the audience buttons, `F` makes the
+visuals window full-screen. Full list in [Keybindings](#keybindings).
+
+## Screenshots
+
+All of these are the demo show from [`examples/`](examples/BackTrack).
+
+| | |
+|---|---|
+| ![White dots on black, one per instrument voice](docs/screenshots/visuals-constellation.png)<br>**Synth visuals**: shapes pop on each drum, bass, and pad hit | ![Chorus lyrics filling the screen](docs/screenshots/visuals-lyrics.png)<br>**Lyrics visuals**: the current part, full-screen |
+| ![Two lanes of falling kick and snare notes](docs/screenshots/visuals-audience-drums.png)<br>**Audience drums**: the crowd plays kick and snare | ![Amber monospaced panel of live playback data](docs/screenshots/visuals-telemetry.png)<br>**Telemetry**: toggled by the red button |
+| ![Pre-show countdown timer with a rotating message](docs/screenshots/visuals-countdown.png)<br>**Countdown**: pre-show timer with a looping motif | ![Colored prize wheel with a press-to-spin prompt](docs/screenshots/visuals-prize-wheel.png)<br>**Prize wheel**: an audience interactive |
+| ![Tweak mode listing editable song fields in red](docs/screenshots/mac-tweak-mode.png)<br>**Tweak mode**: adjust a song live, saved to its JSON | ![iPad app showing chord, lyrics, and transport buttons](docs/screenshots/ipad-perform.png)<br>**iPad**: the touch performer view |
+
+## Where to find things
+
+| Looking for | Go to |
+|---|---|
+| Writing songs | [Songs](#songs), [Drum patterns](#drum-patterns-patternsjson), [Samples](#samples) |
+| Building a show | [Setlists](#setlists), [Countdowns](#countdowns), [Interstitials](#interstitials), [Audience interactives](#audience-interactives) |
+| Performing | [Keybindings](#keybindings), [HUD](#hud), [Tweak mode](#tweak-mode), [Visuals window](#visuals-window) |
+| iPad setup | [iPad run instructions](#ipad-performer), [TestFlight guide](docs/ipad-testflight.md) |
+| Working on the code | [AGENTS.md](AGENTS.md), [Files](#files) |
 
 ## Requirements
 
@@ -41,7 +85,10 @@ over the visuals window — see [Audience interaction](#audience-interaction).
 │   ├── BackTrackMac/          # Mac app shell, HUD, visuals, keyboard input
 │   └── BackTrackPadKit/       # iPad perform UI + library import
 ├── Tests/BackTrackTests/      # Golden-path unit tests
-└── docs/ipad-testflight.md    # iPad deploy guide
+├── examples/BackTrack/        # Demo show: copy to ~/BackTrack
+├── scripts/                   # Tests, iPad simulator, demo sample generator
+├── docs/                      # iPad deploy guide, v1 plan, screenshots
+└── AGENTS.md                  # Orientation for coding agents and contributors
 ```
 
 Mac runs via SwiftPM. iPad runs via the Xcode project (or `./scripts/run-ipad-simulator.sh`).
@@ -134,7 +181,7 @@ scans the directory; any malformed songs surface in the HUD's
 | `countIn` | song | Optional integer. When > 0, pressing Space plays N bars of metronome clicks (4 hi-hat hits per bar at the song's BPM, beat 1 accented) before the song actually starts. The HUD shows `● COUNT-IN n/N` and the visuals window shows the current beat-in-bar number large. Default 0 = no count-in. |
 | `visualEffect` | part | Optional. Post-processing layer wrapping the entire visuals window for this part. One of `"none"` (default), `"glitch"` (beat-synced digital-corruption jitter + slice flashes; every 4th bar's downbeat fires a major tear with longer decay and ~3× slice count), `"tracking"` (continuous VCR distortion band + slight VHS desaturation; every ~6 s the picture rolls vertically with a sync seam at the wrap point), `"chroma"` (RGB channel separation; per-beat random angle, downbeat boost, part-start blowout — Spider-Verse / vintage 3D feel). Different parts can have different effects. The audience-facing green button (`1`) can temporarily override this with a 10-second auto-reverting effect — see [Audience interaction](#audience-interaction). |
 | `videoClip` | part | Optional filename in `~/BackTrack/VideoClips/` (mp4, mov, m4v, mpg, mpeg, m2v, webm, avi). When set, plays once with audio when the part starts, taking over the visuals window. The backing track keeps playing alongside. When the clip ends mid-part, the visuals window falls back to the part's normal `visuals` / `visualizer`. While a `videoClip` is playing, both audience-facing buttons (`1` and `2`) are suppressed — the clip owns the screen. |
-| `videoClipVolume` | part | Optional integer 0–100, default 100. Audio gain for `videoClip`. Ignored when `videoClip` is unset. |
+| `videoClipVolume` | part | Optional integer 0–200, default 100. Audio gain for `videoClip`. Ignored when `videoClip` is unset. |
 | `pattern` | part | Drum pattern name from `patterns.json` (e.g. `"Rock basic"`, `"Four on the floor"`). |
 | `chords` | part | The chord progression of the part — one symbol per bar of the progression. |
 | `repeats` | part | How many times the chord progression cycles. Optional, default 1. Total bars = `chords.length × repeats`. |
@@ -362,7 +409,7 @@ with audio. One file per interstitial, under
 | `text` | Required for `kind: "text"`. Multi-line via `\n`. Rendered big, centered, theme-tinted (lyrics-block style). |
 | `image` | Required for `kind: "image"`. Filename in `~/BackTrack/Visuals/`. CSS-cover full-bleed. |
 | `video` | Required for `kind: "video"`. Filename in `~/BackTrack/VideoClips/`. Plays unmuted, full-bleed. |
-| `volume` | Video only. Integer 0–100, default 100. |
+| `volume` | Video only. Integer 0–200, default 100. |
 | `loop` | Video only. Default `false`. When `false`, the video plays once and the lineup auto-advances to the next item when it ends. When `true`, the video keeps replaying until you `←/→` away. |
 | `duration` | Optional integer seconds. Auto-advance to the next lineup item after this many seconds. **Text/image only** — for video, the clip's actual length determines auto-advance. |
 | `notes` | Optional. Talking points shown in the HUD's right column where song lyrics normally appear — a place for what to say while the visual is on screen. |
@@ -658,16 +705,16 @@ apply. Tune via system volume or `AVSpeechUtterance.volume`.
 | `incoming` | Optional. Body text. `\n` line breaks render as visible breaks; blank lines between thought-fragments stay visible. Default empty (signals a gate). |
 | `green` / `red` | Optional. Reply choices on each button. Both must be present together, **or both absent**. Mutually exclusive with `autoAdvance`. Each has `label` (the visible reply text — wrap in parens for silent stage-direction style) and `next`. |
 | `autoAdvance` | Optional. `{ "holdSeconds": <number>, "next": <id-or-abort> }`. After typing finishes, the body holds for `holdSeconds`, then transitions to `next`. No audience interaction. Mutually exclusive with `green`/`red`. |
-| `arrivalSound` | Optional. `"doot"` / `"death"` / `"none"`. Overrides the default arrival SFX for this exchange. Default rules: `doot` for plain `INCOMING` messages with a body, `none` for everything else. |
+| `arrivalSound` | Optional. `"doot"` / `"death"` / `"none"`. Overrides the default arrival SFX for this exchange. Default: `doot` when `incoming` is empty (a gate), otherwise `none`. |
 | `bottomPrompt` | Optional. Small text at the bottom of the exchange — renders where reply choices normally sit. Useful for non-interactive exchanges that still want audience presses to do something visible (the press fires the doot for feedback but doesn't advance — perfect for "Mash 🔴 and 🟢 to beg" hold beats). `🔴` / `🟢` emoji in the string automatically render as colored ⬤ dots. |
 | `next` | Either an exchange `id` (continues the script) or the literal `"abort"` (ends the bit). On a choice's `next: "abort"` the screen briefly shows `DELETED` before the lineup advances; on an `autoAdvance.next: "abort"` the lineup advances silently (the bit is ending on its own clock, not being deleted). |
 
-**Pacing constants** (in `Sources/BackTrack/AudienceInteractive.swift`):
+**Pacing constants** (in `Sources/BackTrackCore/AudienceInteractive.swift`):
 
 - `TransmissionPacing.charDuration` — typing reveal speed,
   default 0.04 s per character.
 - `KeyboardHandler.transmissionEchoSeconds` — `YOU SENT: …`
-  duration, default 1.0 s.
+  minimum duration, default 1.5 s.
 - `KeyboardHandler.transmissionPreIncomingSeconds` — blank
   between echo and next incoming, default 0.7 s.
 - `KeyboardHandler.transmissionDeletedFlashSeconds` — DELETED
@@ -702,8 +749,8 @@ Currently shipped:
 1. `setup` — "CONGRATULATIONS! YOU HAVE A CHANCE TO SPIN THE WHEEL"
    centerpiece + ascending C-major chime. Auto-advances to `wheel`
    after `setupHoldSeconds`, or earlier on a green press.
-2. `wheel` — wheel rendered with prize labels around the slices
-   plus a "PRESS 🟢 TO SPIN" prompt. Holds indefinitely until the
+2. `wheel` — wheel of colored, unlabeled slices (the prize stays a
+   surprise until the reveal) plus a "🟢 PRESS TO SPIN" prompt. Holds indefinitely until the
    audience presses green.
 3. `spinning` — wheel rotates per the accel-sustain-decel profile
    (default 1 s + 2 s + 4 s = 7 s total). Each slice crossing under
@@ -733,7 +780,7 @@ Currently shipped:
   the lineup on.
 
 **Spin profile** (math in `LotteryPacing.spinAngle` in
-`Sources/BackTrack/AudienceInteractive.swift`):
+`Sources/BackTrackCore/AudienceInteractive.swift`):
 
 The wheel uses a piecewise angular-velocity profile so it reads
 as "starts slow, blurs out, decelerates with audible slowing
@@ -792,10 +839,10 @@ amplitudes per buffer in `setupGraph()` in `AudioEngine.swift`.
 
 | Field | Meaning |
 |-------|---------|
-| `prizes` | Required. Ordered array of slice labels — each entry one wheel slice, equal weight at the RNG. The loader requires at least 2 (rejects an empty or single-slice array). No hard upper limit, though more than ~12 starts to crowd the wheel visually; keep labels short (1–3 words) so they stay legible on the slice. |
+| `prizes` | Required. Ordered array of slice labels — each entry one wheel slice, equal weight at the RNG. The loader requires at least 2 (rejects an empty or single-slice array). No hard upper limit, though more than ~12 starts to crowd the wheel visually; keep labels short (1–3 words) so the reveal fills the screen in big text. |
 
 **Pacing constants** (in `LotteryPacing` in
-`Sources/BackTrack/AudienceInteractive.swift`):
+`Sources/BackTrackCore/AudienceInteractive.swift`):
 
 - `setupHoldSeconds` — setup-screen auto-advance, default `5`.
 - `spinAccelDuration` / `spinSustainDuration` / `spinDecelDuration` —
@@ -814,7 +861,7 @@ amplitudes per buffer in `setupGraph()` in `AudioEngine.swift`.
 The point of having a separate top-level lineup type for this is
 that a new audience moment is a localized change. To add one:
 
-1. Add a case to `AudienceInteractiveKind` (`Sources/BackTrack/AudienceInteractive.swift`).
+1. Add a case to `AudienceInteractiveKind` (`Sources/BackTrackCore/AudienceInteractive.swift`).
 2. Add a render branch in `AudienceInteractiveView.body` for the
    on-screen content (some kinds will have multiple phases — see
    `transmissionView` for an example).
@@ -1072,14 +1119,14 @@ workflow.
 | Song | `padSound` | folder names under `pads/` (plus `(none)` only if no part uses pad) |
 | Song | `bassSound` | folder names under `bass/` (plus `(none)` only if no part uses bass) |
 | Song | `theme` | `dark` / `light` |
-| Song | `visualizer` | the nine visualizer styles |
+| Song | `visualizer` | all eleven visualizer styles |
 | Song | `countIn` | 0–4 bars |
 | Part | `pattern` | every drum pattern in `patterns.json` (alphabetical) |
 | Part | `padLevel` | 0–3 |
 | Part | `bassLevel` | 0–3 |
 | Part | `visuals` | every file in `~/BackTrack/Visuals/`, plus `(none)` |
 | Part | `visualMode` | `bar` / `beat` |
-| Part | `visualizer` | the nine styles, plus `(use song default)` |
+| Part | `visualizer` | the same eleven styles, plus `(use song default)` |
 | Part | `visualEffect` | `none` / `glitch` / `tracking` / `chroma` |
 | Part | `videoClip` | every file in `~/BackTrack/VideoClips/`, plus `(none)` |
 | Part | `videoClipVolume` | `0%` / `25%` / `50%` / `75%` / `100%` / `110%` / `120%` |
@@ -1118,28 +1165,31 @@ song struct on every tick / render frame, so they're already live.
 
 ## HUD
 
-Two-column layout, 1000×560. The left column is stable (performance
-info that can't shift); the right column holds the variable-length
-song header + lyrics so long verses don't push the left-column
-readouts around.
+Two-column layout, 1000×560 minimum. The left column holds the stable
+song and mix info; the right column holds what changes moment to moment.
 
 **Left column:**
 
-- **Structure**: all parts in play order, current one wrapped in `▸ ◂`. Wraps to multiple lines for long structures.
-- **Bar counter**: `bar N / M` plus a one-cell-per-bar progress bar (`█░░░`) so remaining bars in instrumental sections are glanceable.
-- **Chord line**: current chord large (40pt), next bar's chord dim to the right, and four 1 / 2 / 3 / 4 beat dots on the right that track the current beat so you can come in on the one.
+- **Song header**: name, key, tempo.
+- **Structure**: all parts in play order, current one wrapped in `▸ ◂`. Wraps to multiple lines for long structures. A bright `LOOP` badge appears here when loop-current-part is on (`L`).
 - **Mix**: three rows, one per role. `DRUMS` shows the current pattern + kit; `PAD` / `BASS` show the active sound. Each row has its own activity light (drums light fires on any kick / snare / hh hit).
-- **Loop badge**: when loop-current-part is on (`L` toggle), a bright `LOOP` appears in the structure header.
 - **Transport**: `● PLAYING` / `○ STOPPED`.
-- **Issues**: `MISSING SAMPLES` and `SONG ISSUES` blocks appear when files are missing or a song file fails to parse.
-- **Keybindings**: a five-row grid covering every shortcut, including the audience-button row (`1` / `2`).
+- **Issues**: blocks listing missing samples and any file that fails to load or resolve. Empty when all is well.
+- **Keybindings**: a five-row grid covering every shortcut, including the audience buttons (`1` / `2`).
 
 **Right column:**
 
-- **Song header**: name, key, tempo.
-- **Lyrics**: full text of the active part, larger and line-spaced for readability at arm's length.
-- **Next part peek**: a `NEXT — PARTNAME` line under the lyrics shows the first line of the upcoming part (or the queued part if `↑ ↓` is pending), so the first lyric of a chorus isn't a surprise when you're starting from an instrumental intro.
+- **Set position**: active setlist, position, and the next item.
+- **Chord line**: current chord large, next chord dim beside it, and four beat dots so you can come in on the one.
+- **Bar counter**: `bar N / M` plus a one-cell-per-bar progress bar, so remaining bars in instrumental sections are glanceable.
+- **Lyrics**: full text of the active part, sized for arm's length.
+- **Next part peek**: a `NEXT — PARTNAME` line shows the first line of the upcoming part (or the queued part if `↑ ↓` is pending), so the first lyric of a chorus isn't a surprise.
+- **Visuals preview**: a live thumbnail of what the audience sees.
 - **OUT**: system default output device with a signal-present dot.
+
+On countdowns, interstitials, and audience interactives, the song blocks
+are replaced by that item's details. In tweak mode the right column
+becomes the field editor.
 
 ## Drum patterns (`patterns.json`)
 
@@ -1150,7 +1200,10 @@ is a rest, and spaces are ignored. Songs reference patterns by the
 `name` string. Pattern names are unique; redefining a name overrides
 the built-in default.
 
-The shipped library ships 35 patterns, indie-rock-leaning:
+The library in [`examples/`](examples/BackTrack/Samples/patterns.json)
+has the 36 patterns below, indie-rock-leaning. Without a
+`patterns.json`, only a smaller built-in set is available (see
+`defaultDefinitions` in `Generators.swift`).
 
 | Name | Feel |
 |------|------|
@@ -1283,7 +1336,7 @@ of the shapes, not from animation:
   never an N-pointed star), so longer-held shapes breathe subtly
 
 **Geometric motifs.** Each song picks a visualizer style via its
-`visualizer` JSON field. The seven geometric motifs share the same
+`visualizer` JSON field. The geometric motifs share the same
 shape vocabulary — they differ in *what each voice becomes* and
 *where it goes*.
 
@@ -1297,6 +1350,9 @@ shape vocabulary — they differ in *what each voice becomes* and
 | `lines` | Thick wide horizontal bar, center | Thin bar below kick | Long bar above center | Short tick below snare | 4/6/8 dashes stacked above | — |
 | `ripple` | Thick ring ≈42% r | Ring ≈26% r | Biggest ring ≈54% r | Tiny inner ring ≈11% r | 4/6/8 thin rings between | — |
 
+`oscilloscope` is the odd one out: a full-bleed scope trace over a grid,
+with each voice adding its own sine wave while it sounds.
+
 Pad count (4 / 6 / 8) tracks the part's `pad` level (1 / 2 / 3).
 `orbit` adds a bar-progress arc on its outer ring — non-voice
 dynamic info the other motifs don't surface.
@@ -1309,7 +1365,7 @@ smoothly between shapes rather than teleporting. Ink color stays
 100% saturated throughout — only the shape deforms — so the no-greys
 rule is preserved.
 
-**Lyric motifs.** Three additional styles render the current part's
+**Lyric motifs.** Two additional styles render the current part's
 `lyrics` field typographically — useful as a teleprompter or a visual
 rhythm reinforcement for songs where the words carry the feel. Parts
 with no lyrics (intros / instrumentals) show as blank paper.

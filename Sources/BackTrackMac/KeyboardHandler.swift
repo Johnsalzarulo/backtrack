@@ -215,7 +215,7 @@ final class KeyboardHandler {
             cycleSetlist()
             return true
         case "1":
-            // Audience-facing red button. Behavior depends on what's
+            // Audience-facing green button. Behavior depends on what's
             // currently on stage:
             //   - song:                cycle a temporary post-effect
             //                          (auto-reverts after ~10s so
@@ -225,9 +225,8 @@ final class KeyboardHandler {
             //                          indefinitely until the lineup
             //                          cursor moves
             //   - audience-interactive: kind-specific. start_button
-            //                          flags this as the wrong button
-            //                          (system beep + "WRONG BUTTON"
-            //                          flash for ~1.5s)
+            //                          advances the lineup to the
+            //                          next item ("show is starting").
             //   - anything else:       no-op
             if state.currentSong != nil {
                 // Suppress while a videoClip is taking over the visuals
@@ -264,7 +263,7 @@ final class KeyboardHandler {
             }
             return false
         case "2":
-            // Audience-facing green button. Behavior depends on what's
+            // Audience-facing red button. Behavior depends on what's
             // currently on stage:
             //   - song:                tap to toggle the telemetry
             //                          panel; if turning ON we arm a
@@ -274,8 +273,9 @@ final class KeyboardHandler {
             //   - countdown:           tap to advance the rotating
             //                          message.
             //   - audience-interactive: kind-specific. start_button
-            //                          advances the lineup to the
-            //                          next item ("show is starting").
+            //                          flags this as the wrong button
+            //                          (system beep + "WRONG BUTTON"
+            //                          flash for ~1.5s)
             //   - anything else:       no-op.
             if state.currentSong != nil {
                 if state.activeVideoClip != nil { return true }

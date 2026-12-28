@@ -1,0 +1,27 @@
+{
+  "name": "You Are The Drummer",
+  "key": "D major",
+  "bpm": 96,
+  "kit": "demo",
+  "pad": "demo",
+  "bass": "demo",
+  "countIn": 1,
+  "visualizer": "audience-drums",
+  "structure": ["groove", "lift"],
+  "parts": {
+    "groove": {
+      "pattern": "4/4",
+      "chords": ["D", "Bm", "G", "A"],
+      "repeats": 2,
+      "pad": 2,
+      "bass": 1
+    },
+    "lift": {
+      "pattern": "Chorus lift",
+      "chords": ["G", "A", "D", "D"],
+      "repeats": 2,
+      "pad": 3,
+      "bass": 2
+    }
+  }
+}

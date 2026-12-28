@@ -1,0 +1,220 @@
+[
+  {
+    "name": "Silent",
+    "kick":  ". . . . . . . . . . . . . . . .",
+    "snare": ". . . . . . . . . . . . . . . .",
+    "hh":    ". . . . . . . . . . . . . . . ."
+  },
+  {
+    "name": "Minimal pulse",
+    "kick":  "X . . . . . . . . . . . . . . .",
+    "snare": ". . . . . . . . . . . . . . . .",
+    "hh":    "X . . . X . . . X . . . X . . ."
+  },
+  {
+    "name": "4/4",
+    "kick":  "X . . . . . . . X . . . . . . .",
+    "snare": ". . . . X . . . . . . . X . . .",
+    "hh":    "X . . . X . . . X . . . X . . ."
+  },
+  {
+    "name": "4/4 Drive",
+    "kick":  "X . . . X . . . X . . . X . . .",
+    "snare": ". . . . X . . . . . . . X . . .",
+    "hh":    "X . x . X . x . X . x . X . x ."
+  },
+  {
+    "name": "Rock minimal",
+    "kick":  "X . . . . . . . . . . . . . . .",
+    "snare": ". . . . . . . . X . . . . . . .",
+    "hh":    "X . X . X . X . X . X . X . X ."
+  },
+  {
+    "name": "Rock basic",
+    "kick":  "X . X . . . . . . . . . . . . .",
+    "snare": ". . . . . . . . X . . . . . . .",
+    "hh":    "X . X . X . X . X . X . X . X ."
+  },
+  {
+    "name": "Rock 16th",
+    "kick":  "X . . . . . X . . . . . . . X .",
+    "snare": ". . . . . . . . X . . . . . . .",
+    "hh":    "X . X . X . X . X . X . X . X ."
+  },
+  {
+    "name": "Boom-bap min",
+    "kick":  "X . . . . . . . . . . . . . . .",
+    "snare": ". . . . . . . . X . . . . . . .",
+    "hh":    ". . . . X . . . . . . . X . . ."
+  },
+  {
+    "name": "Boom-bap",
+    "kick":  "X . X . . . . . . . . . . . . .",
+    "snare": ". . . . . . . . X . . . . x . .",
+    "hh":    "X . X . X . X . X . X . X . X ."
+  },
+  {
+    "name": "Boom-bap max",
+    "kick":  "X . X . . . . . . . . . . . . .",
+    "snare": ". . . . . . . . X . . . . x . .",
+    "hh":    "X . X . X . X . X . X . X . X ."
+  },
+  {
+    "name": "Kicks",
+    "kick":  "X . . . . . . . X . . . . . . .",
+    "snare": ". . . . . . . . . . . . . . . .",
+    "hh":    "X . . . X . . . X . . . X . . ."
+  },
+
+  {
+    "name": "Backbeat 8ths",
+    "kick":  "X . . . . . . . X . . . . . . .",
+    "snare": ". . . . X . . . . . . . X . . .",
+    "hh":    "X . X . X . X . X . X . X . X ."
+  },
+  {
+    "name": "Backbeat ghosts",
+    "kick":  "X . . . . . . . X . . . . . . .",
+    "snare": ". . . . X . . . . . . . X . x .",
+    "hh":    "X . X . X . X . X . X . X . X ."
+  },
+  {
+    "name": "Four on the floor",
+    "kick":  "X . . . X . . . X . . . X . . .",
+    "snare": ". . . . X . . . . . . . X . . .",
+    "hh":    "X . X . X . X . X . X . X . X ."
+  },
+  {
+    "name": "Motorik",
+    "kick":  "X . . . X . . . X . . . X . . .",
+    "snare": ". . . . X . . . . x . . X . x .",
+    "hh":    "X X X X X X X X X X X X X X X X"
+  },
+  {
+    "name": "Driving 8ths",
+    "kick":  "X . . . . . X . X . . . . . X .",
+    "snare": ". . . . X . . . . . . . X . . .",
+    "hh":    "X . X . X . X . X . X . X . X ."
+  },
+  {
+    "name": "Half-time",
+    "kick":  "X . . . . . . . . . . . . . . .",
+    "snare": ". . . . . . . . X . . . . . . .",
+    "hh":    "X . . . X . . . X . . . X . . ."
+  },
+  {
+    "name": "Stop-time",
+    "kick":  "X . . . . . . . X . . . . . . .",
+    "snare": ". . . . X . . . . . . . X . . .",
+    "hh":    ". . . . . . . . . . . . . . . ."
+  },
+  {
+    "name": "Offbeat hats",
+    "kick":  "X . . . . . . . X . . . . . . .",
+    "snare": ". . . . X . . . . . . . X . . .",
+    "hh":    ". . X . . . X . . . X . . . X ."
+  },
+  {
+    "name": "Chorus lift",
+    "kick":  "X . . . . . X . X . . . X . . .",
+    "snare": ". . . . X . . . . . . . X . . .",
+    "hh":    "X X X X X X X X X X X X X X X X"
+  },
+  {
+    "name": "Snare build",
+    "kick":  "X . . . . . . . . . . . . . . .",
+    "snare": ". . . . . . . . . . . . X X X X",
+    "hh":    "X . . . X . . . X . . . . . . ."
+  },
+  {
+    "name": "Verse hush",
+    "kick":  "X . . . . . . . X . . . . . . .",
+    "snare": ". . . . . . . . . . . . . . . .",
+    "hh":    ". . . . x . . . . . . . x . . ."
+  },
+  {
+    "name": "Outro wind-down",
+    "kick":  "X . . . . . . . . . . . . . . .",
+    "snare": ". . . . . . . . . . . . X . . .",
+    "hh":    "X . . . X . . . X . . . X . . ."
+  },
+
+  {
+    "name": "Hats only",
+    "kick":  ". . . . . . . . . . . . . . . .",
+    "snare": ". . . . . . . . . . . . . . . .",
+    "hh":    "X . . . X . . . X . . . X . . ."
+  },
+  {
+    "name": "Hats 8ths",
+    "kick":  ". . . . . . . . . . . . . . . .",
+    "snare": ". . . . . . . . . . . . . . . .",
+    "hh":    "X . X . X . X . X . X . X . X ."
+  },
+  {
+    "name": "Hats 16ths",
+    "kick":  ". . . . . . . . . . . . . . . .",
+    "snare": ". . . . . . . . . . . . . . . .",
+    "hh":    "X X X X X X X X X X X X X X X X"
+  },
+  {
+    "name": "Hats poly",
+    "kick":  ". . . . . . . . . . . . . . . .",
+    "snare": ". . . . . . . . . . . . . . . .",
+    "hh":    "X . . X . . X . . X . . X . X ."
+  },
+  {
+    "name": "Pure kick",
+    "kick":  "X . . . X . . . X . . . X . . .",
+    "snare": ". . . . . . . . . . . . . . . .",
+    "hh":    ". . . . . . . . . . . . . . . ."
+  },
+  {
+    "name": "Heartbeat",
+    "kick":  "X . X . . . . . X . X . . . . .",
+    "snare": ". . . . . . . . . . . . . . . .",
+    "hh":    ". . . . . . . . . . . . . . . ."
+  },
+  {
+    "name": "Snare march",
+    "kick":  ". . . . . . . . . . . . . . . .",
+    "snare": "X . . . X . . . X . . . X . . .",
+    "hh":    ". . . . . . . . . . . . . . . ."
+  },
+  {
+    "name": "Hats + backbeat",
+    "kick":  ". . . . . . . . . . . . . . . .",
+    "snare": ". . . . X . . . . . . . X . . .",
+    "hh":    "X . X . X . X . X . X . X . X ."
+  },
+  {
+    "name": "Old-school",
+    "kick":  "X . . . . . . . X . . . . . . .",
+    "snare": ". . . . X . . . . . . . X . . .",
+    "hh":    ". . . . . . . . . . . . . . . ."
+  },
+  {
+    "name": "One-drop",
+    "kick":  ". . . . . . . . X . . . . . . .",
+    "snare": ". . . . . . . . X . . . . . . .",
+    "hh":    ". . X . . . X . . . X . . . X ."
+  },
+  {
+    "name": "Punk drive",
+    "kick":  "X . X . X . X . X . X . X . X .",
+    "snare": ". . . . X . . . . . . . X . . .",
+    "hh":    "X . X . X . X . X . X . X . X ."
+  },
+  {
+    "name": "Trip-hop",
+    "kick":  "X . . . . . X . . . . . . . . .",
+    "snare": ". . . . . . . . X . . . . . x .",
+    "hh":    "X . x . X . x . X . x . X . x ."
+  },
+  {
+    "name": "Long build",
+    "kick":  "X . . . . . . . . . . . . . . .",
+    "snare": ". . . . . . . . X . X . X X X X",
+    "hh":    "X . X . X . X . X X X X X X X X"
+  }
+]
