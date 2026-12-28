@@ -1528,3 +1528,7 @@ Shared logic lives in **BackTrackCore**; platform shells are separate targets.
 **BackTrackPad** — `BackTrackPadApp.swift`, `Info.plist` (landscape iPad app)
 
 **Tests** — `Tests/BackTrackTests/` (ChordParser, loaders, lineup build, perform-only filter)
+
+## License
+
+[MIT](LICENSE)
