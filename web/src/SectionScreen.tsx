@@ -117,7 +117,7 @@ function Chords({ song, section }: { song: Song; section: Section }) {
       {others.length > 0 && (
         <label className="field"><span className="dim">Switch to</span>
           <select value="" onChange={(e) => { use(e.target.value); setPicked(null); }}>
-            <option value="" disabled>Other chords in this song</option>
+            <option value="" disabled>Other chords</option>
             {others.map((p) => <option key={p.id} value={p.id}>{p.name}: {p.chords.map((c) => c.symbol).join(' ')}</option>)}
           </select>
         </label>
