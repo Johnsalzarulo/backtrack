@@ -4,6 +4,7 @@ import { momentAt } from './engine.ts';
 import type { Track } from './engine.ts';
 import type { Countdown } from './model.ts';
 import { Picture, getMedia, keyOf } from './media.ts';
+import type { TvPicture } from './tvWindow.ts';
 import { Artist } from './visuals.ts';
 
 export type StageItem = { kind: 'song'; track: Track } | { kind: 'countdown'; countdown: Countdown } | { kind: 'video'; file: string; loop?: boolean };
@@ -97,16 +98,26 @@ export class Stage {
   private canvas = document.createElement('canvas');
 
   private elsewhere: (() => boolean) | null;
+  private root: HTMLElement;
 
   // `elsewhere` says whether a video is already showing on top, so this doesn't play its own.
   constructor(root: HTMLElement, elsewhere: (() => boolean) | null = null) {
     this.elsewhere = elsewhere;
+    this.root = root;
     root.classList.add('stage');
     root.prepend(this.canvas);
     this.artist = new Artist(this.canvas);
     this.clips = new Clips(root, true); // the performer's window plays the sound
     // Canvas text doesn't wait for its font, so ask for it.
     document.fonts.load("300 20px 'Roboto Mono'"); document.fonts.load("500 20px 'Roboto Mono'");
+  }
+
+  // Small copies have no edges cut off, so they leave those out.
+  fit({ edges, whole }: Pick<TvPicture, 'edges' | 'whole'>) {
+    this.artist.edges = edges / 100;
+    this.artist.whole = whole;
+    this.root.classList.toggle('whole', whole);
+    this.root.style.setProperty('--edges', `${edges}%`);
   }
 
   set(item: StageItem | null) {
@@ -126,9 +137,10 @@ export class Stage {
     }
   }
 
-  draw(playing: boolean, position: number) {
+  draw(playing: boolean, position: number, card = false) {
     const { item, clips } = this;
-    if (!item || !playing) { clips.sync(null); this.artist.draw({ kind: 'idle' }); return; }
+    this.root.classList.toggle('testing', card);
+    if (card || !item || !playing) { clips.sync(null); this.artist.draw({ kind: card ? 'card' : 'idle' }); return; }
     if (item.kind === 'video') {
       if (this.elsewhere ? !this.elsewhere() : !clips.sync({ file: item.file, at: position, volume: 1 }, item.loop)) this.artist.draw({ kind: 'idle' });
     } else if (item.kind === 'countdown') {
