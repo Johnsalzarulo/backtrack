@@ -58,7 +58,9 @@ Preview deployments keep their songs in a separate file.
 - `src/show.ts`, `src/PlayScreen.tsx`, `src/Playing.tsx`, `src/TvScreen.tsx`: playing a
   song or a set. The performer's window is in charge and the TV window draws what it's told
 - `src/stage.ts`: everything the audience sees, also used for previews
-- `src/visuals.ts`: the drawn styles and effects
+- `src/visuals.ts`: the drawn scenes, the effects, and the colors. Everything is drawn in
+  white on black and colored last, so any effect works with any color
+- `src/words.ts`: the lyric styles in chunky pixels, and their font
 - `src/SongScreen.tsx`, `src/SectionScreen.tsx`, `src/Band.tsx`, `src/Look.tsx`: editing
   a song, a part, what the band plays in it, and what the audience sees
 - `src/media.ts`: images and videos on the device, and sharing them. `api/media.ts`

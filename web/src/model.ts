@@ -11,7 +11,8 @@ export interface Visuals {
   theme?: string; // light = dark shapes on a lit screen
   ink?: string; // a key of INKS. Amber if missing.
   tint?: 'color'; // images are in the ink's color unless this is set
-  visualizer?: string;
+  visualizer?: string; // the scene. Songs from before `words` existed can have a lyric style here.
+  words?: string; // a key of WORDS
   visuals?: string[];
   visualMode?: string;
   visualEffect?: string;
@@ -19,10 +20,19 @@ export interface Visuals {
   videoClipVolume?: number;
 }
 
-// The colors a screen can be lit in, after old monitors and displays.
-export const INKS: Record<string, { name: string; color: string }> = {
+// What a song or part itself chooses, with old lyric styles moved to where they belong.
+export const chosen = ({ visualizer, words }: Visuals): { scene?: string; words?: string } =>
+  (visualizer?.startsWith('lyrics') ? { scene: 'none', words: words ?? visualizer } : { scene: visualizer, words });
+
+// The words a part gets from its song when it doesn't choose. With an old lyric style on
+// the song, a part that has its own scene never showed them, and still doesn't.
+export const songWords = (song: Visuals, part: Visuals) => (part.visualizer && !song.words ? undefined : chosen(song).words) ?? 'none';
+
+// The colors a screen can be lit in, after old monitors and displays. Unlit is black unless there's a `paper`.
+export const INKS: Record<string, { name: string; color: string; paper?: string }> = {
   amber: { name: 'Amber', color: '#f7b93e' }, white: { name: 'White', color: '#f4f4ee' }, green: { name: 'Green', color: '#4dff88' },
   blue: { name: 'Blue', color: '#6fd6ff' }, red: { name: 'Red', color: '#ff5340' },
+  rose: { name: 'Rose', color: '#ffb3c1', paper: '#3a0d22' }, pocket: { name: 'Pocket', color: '#a9b665', paper: '#26361a' },
 };
 
 export interface Section {

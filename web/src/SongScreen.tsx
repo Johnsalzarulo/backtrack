@@ -5,9 +5,8 @@ import type { Section, Song, Visuals } from './model.ts';
 import { Choice, Confirm, Number, Row, Rule, Tabs, Text, clock } from './parts.tsx';
 import { canUndo, edit, getLibrary, removeDoc, undoEdit, versionsOf } from './store.ts';
 import type { Version } from './store.ts';
-import { Preview } from './Look.tsx';
+import { Preview, SceneWords } from './Look.tsx';
 import { SongLooks } from './Picker.tsx';
-import { STYLES } from './visuals.ts';
 
 export function UndoButton({ id }: { id: string }) {
   return <button disabled={!canUndo(id)} onClick={() => undoEdit(id)}>Undo</button>;
@@ -79,7 +78,7 @@ export function SongScreen({ song, tab, onPlay }: { song: Song; tab: string; onP
       {now === 'visuals' && <><section className="card">
         <Rule>Style</Rule>
         <p className="dim">What the audience sees. Each part can change it.</p>
-        <Choice label="Style" value={song.visuals.visualizer ?? 'constellation'} options={STYLES} onChange={(visualizer) => look({ visualizer })} />
+        <SceneWords visuals={song.visuals} onChange={look} />
         <Inks visuals={song.visuals} onChange={look} />
         <Choice label="Images" value={song.visuals.tint ?? 'ink'} options={{ ink: 'Same color as the screen', color: 'Original colors' }} onChange={(tint) => look({ tint: tint === 'color' ? 'color' : undefined })} />
         {song.sections.length > 0 && <Preview song={song} />}
@@ -107,14 +106,14 @@ export function SongScreen({ song, tab, onPlay }: { song: Song; tab: string; onP
   );
 }
 
-// Every color, lit on black and black on lit.
+// Every color, lit on unlit and the other way round.
 const Inks = ({ visuals, onChange }: { visuals: Visuals; onChange: (visuals: Visuals) => void }) => (
   <div className="inks" role="group" aria-label="Colors">
-    {(['dark', 'light'] as const).flatMap((theme) => Object.entries(INKS).map(([ink, { name, color }]) => {
+    {Object.entries(INKS).flatMap(([ink, { name, color, paper = '#000' }]) => (['dark', 'light'] as const).map((theme) => {
       const on = (visuals.ink ?? 'amber') === ink && (visuals.theme === 'light') === (theme === 'light');
       return (
-        <button key={theme + ink} aria-pressed={on} aria-label={theme === 'dark' ? `${name} on black` : `Black on ${name.toLowerCase()}`}
-          style={theme === 'dark' ? { color, background: '#000' } : { color: '#000', background: color }} onClick={() => onChange({ theme, ink: ink === 'amber' ? undefined : ink })}>{name}</button>
+        <button key={theme + ink} aria-pressed={on} aria-label={theme === 'dark' ? `${name} on dark` : `Dark on ${name.toLowerCase()}`}
+          style={theme === 'dark' ? { color, background: paper } : { color: paper, background: color }} onClick={() => onChange({ theme, ink: ink === 'amber' ? undefined : ink })}>{name}</button>
       );
     }))}
   </div>

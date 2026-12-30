@@ -112,9 +112,15 @@ Edited in the same app, on phone or laptop, from a Visuals tab on each song.
 
 - A song default, with changes per section: image, GIF, video, or animated
   style, plus effects and clip volume
-- Animated styles: `lyrics-line`, `lyrics-block`, `lines`, `orbit`, `ripple`,
-  `squares`, `dots`, `ink`, `oscilloscope`, `constellation`, and a drum chart that
-  replaces the audience drumming game
+- The drawn style is two separate choices, a scene and words:
+  - Scenes: `haze`, `road`, `lines`, `orbit`, `ripple`, `squares`, `dots`, `ink`,
+    `oscilloscope`, `constellation`, and a drum chart that replaces the audience
+    drumming game
+  - Words along the bottom, over any scene or image: `subtitle`, `dialogue`, `sign`
+  - Words that need the whole screen and replace the scene: `lyrics-line`,
+    `lyrics-block`, `terminal`, `departures`
+- When each word is sung isn't stored, so styles that show words one at a time
+  spread them over their line, a little early
 - Effects: `glitch`, `chroma`, `tracking`
 - A media library: upload once, use in any song. Files have small pictures and tags
   that sync, and each song has one page showing what every part uses
@@ -163,7 +169,7 @@ Phase 0 already uses it.
   terminal: chunky pixels, and no fake scanlines or glow, since the show plays on a
   real CRT. It fills a window of any shape, from 4:3 to a wide projector. The Mac
   app's light theme becomes dark shapes on a lit screen. A song can also be white, green, blue, or red, either way
-  round. Images and GIFs take the song's color unless it says otherwise. Videos keep their own colors.
+  round, or in one of the two-color pairs, rose and pocket. Images and GIFs take the song's color unless it says otherwise. Videos keep their own colors.
 - Lyrics always win. Decoration never shrinks them.
 
 ## Phases
