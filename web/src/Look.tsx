@@ -119,25 +119,24 @@ export function FileView({ name }: { name: string }) {
   return isVideo(name) ? <video className="file" src={url} controls playsInline /> : <img className="file" src={url} alt={name} />;
 }
 
-// Copies files onto this device, and shares them. With a folder, takes only the wanted ones.
-export function AddMedia({ folder, wanted, accept = 'image/*,video/*', label = 'From this device', onAdded }: { folder?: boolean; label?: string; wanted?: string[]; accept?: string; onAdded?: (names: string[]) => void }) {
+// Copies files onto this device, and shares them.
+export function AddMedia({ accept = 'image/*,video/*', label = 'From this device', onAdded }: { label?: string; accept?: string; onAdded?: (names: string[]) => void }) {
   const [message, setMessage] = useState('');
   const pick = async (list: FileList | null) => {
-    const keys = wanted && new Set(wanted.map(keyOf));
-    const files = [...list ?? []].filter((f) => isMedia(f.name) && (!keys || keys.has(keyOf(f.name))));
-    if (!files.length) { setMessage(!list?.length ? '' : wanted ? 'None of the missing files are in there.' : "Those can't be used. Try GIF, PNG, JPG, WebP, MP4, or MOV."); return; }
+    const files = [...list ?? []].filter((f) => isMedia(f.name));
+    if (!files.length) { setMessage(!list?.length ? '' : "Those can't be used. Try GIF, PNG, JPG, WebP, MP4, or MOV."); return; }
     const count = `${files.length} ${files.length === 1 ? 'file' : 'files'}`;
     setMessage(`Copying ${count}…`);
     try {
-      const names = await addMedia(files, folder);
+      const names = await addMedia(files);
       setMessage(`Added ${count}.`);
       onAdded?.(names);
     } catch (e) { setMessage(`Couldn't save them: ${(e as Error).message}`); }
   };
   return (
     <>
-      <label className="button">{folder ? 'Pick your BackTrack folder' : label}
-        <input type="file" hidden multiple accept={folder ? undefined : accept} {...(folder ? { webkitdirectory: '' } : {})} onChange={(e) => { pick(e.target.files); e.target.value = ''; }} />
+      <label className="button">{label}
+        <input type="file" hidden multiple accept={accept} onChange={(e) => { pick(e.target.files); e.target.value = ''; }} />
       </label>
       {message && <p className="dim" role="status">{message}</p>}
     </>

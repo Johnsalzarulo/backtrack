@@ -22,13 +22,12 @@ Vercel publishes `main`. The [Phase 0 test](phase0/README.md) is still at
 
 Open a set and choose **Perform this set**. Open the TV window, drag it to the TV,
 and click it to go full screen. If it gets closed, press T to bring it back
-and T again to fill the screen. Pick your `BackTrack` folder once to copy the
-images and videos into the browser. They're shared
-with your other devices once you log in. `Space` starts and stops, `←` `→` move
+and T again to fill the screen. `Space` starts and stops, `←` `→` move
 through the set, and `↑` `↓` move to the next or previous part of a song, at the
 next bar if it's playing. The keys work from either window.
 
-The **Media** tab lists every image and video, and adds new ones.
+The **Media** tab lists every image and video, and adds new ones. They're shared with
+your other devices once you log in, and a set downloads what it needs when it opens.
 
 ## Login and sync
 

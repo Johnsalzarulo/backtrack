@@ -32,7 +32,6 @@ export function MediaScreen() {
       <p className="dim" role="status">{sharing}</p>
       {state === 'failed' && !sending && <button onClick={shareMedia}>Try now</button>}
       <AddMedia label="Add images or videos" />
-      {matchMedia('(pointer: fine)').matches && <AddMedia folder />}
       {away.length > 0 && !getting && <button onClick={() => fetchMedia(away)}>Put all on this device ({sizeText(away.reduce((n, f) => n + files!.get(f)!, 0))})</button>}
       {problem && <p className="warn" role="alert">{problem}</p>}
       <ol className="list">
