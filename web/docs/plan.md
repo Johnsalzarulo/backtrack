@@ -117,11 +117,10 @@ Edited in the same app, on phone or laptop, from a Visuals tab on each song.
     `helicorder`, `culture`, `ferrofluid`, `magnet`, `dungeon`, `runner`, `lines`, `orbit`, `ripple`, `squares`, `dots`, `ink`,
     `oscilloscope`, `constellation`, and a drum chart that replaces the audience
     drumming game
-  - Words along the bottom, over any scene or image: `subtitle`, `dialogue`, `sign`
-  - Words in the middle, over any scene or image: `shout`, which is `subtitle` as big
-    as it goes
-  - Words that need the whole screen and replace the scene: `lyrics-line`,
-    `lyrics-block`, `terminal`, `departures`, `cipher`, `hello`
+  - Words, which go on top of any scene, image, or GIF. `subtitle`, `dialogue`, and
+    `sign` sit along the bottom. `shout`, `lyrics-line` (8-bit lowercase), `italic`,
+    `lyrics-block`, `terminal`, `departures`, `cipher`, and `hello` take the middle.
+    Each has either its own background or a dark edge around its letters
 - When each word is sung isn't stored, so styles that show words one at a time
   spread them over their line, a little early
 - Effects: `glitch`, `chroma`, `tracking`
@@ -173,10 +172,11 @@ Phase 0 already uses it.
   real CRT. It fills a window of any shape, from 4:3 to a wide projector. The Mac
   app's light theme becomes dark shapes on a lit screen. A song can also be white, green, blue, or red, either way
   round, or in one of the two-color pairs, rose and pocket. Images and GIFs take the song's color unless it says otherwise. Videos keep their own colors.
-- The TV has three typefaces, and all of them sit on the same chunky pixels: blocky
-  capitals for shouting and labels, a bold sans (Space Grotesk) for `lyrics-line` and
-  countdown messages, and a serif (IBM Plex Serif) for `lyrics-block`. Nothing smooth
-  or thin, except `hello`, and Roboto Mono stays on the performer's screens.
+- All type on the TV sits on the same chunky pixels, with nothing smooth or thin:
+  blocky letters (capitals, and a lowercase for `lyrics-line`), Playfair Display Italic
+  for `italic`, IBM Plex Serif for `lyrics-block` and countdown messages, and
+  handwriting for `hello`. A plain bold sans was tried and had no character once
+  pixelated. Roboto Mono stays on the performer's screens.
 - Lyrics always win. Decoration never shrinks them.
 
 ## Phases

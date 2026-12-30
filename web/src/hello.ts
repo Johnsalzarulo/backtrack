@@ -1,7 +1,5 @@
 // Lyrics in one long pen stroke, like the "hello" on the first Macintosh.
-import { linesIn } from './words.ts';
 import type { Line } from './words.ts';
-import type { Moment, Track } from './engine.ts';
 
 type Pen = CanvasRenderingContext2D;
 type Stroke = [number, number][];
@@ -92,9 +90,8 @@ function trace(pen: Pen, { strokes, length }: Placed, from: number, to: number) 
   pen.stroke();
 }
 
-export function drawHello(pen: Pen, track: Track, m: Moment, position: number, w: number, h: number) {
-  const line = linesIn(m, track.beat)[m.line];
-  const into = (position - m.section.start) / track.beat - line.start;
+// `into` is how many beats of the line have passed.
+export function drawHello(pen: Pen, line: Line, into: number, w: number, h: number) {
   const { size, words } = place(line, w, h);
   const over = ease((into - line.beats + runOff(line.beats)) / (runOff(line.beats) * 0.92));
   pen.lineCap = pen.lineJoin = 'round';

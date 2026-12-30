@@ -3,7 +3,7 @@
 type Pen = CanvasRenderingContext2D;
 
 export const FACES = {
-  sans: { font: (size: number) => `700 ${size}px 'Space Grotesk', system-ui, sans-serif`, leading: 1.04 },
+  italic: { font: (size: number) => `italic 700 ${size}px 'Playfair Display', Georgia, serif`, leading: 1.08 },
   serif: { font: (size: number) => `600 ${size}px 'IBM Plex Serif', Georgia, serif`, leading: 1.12 },
 };
 export type Face = keyof typeof FACES;
@@ -25,11 +25,11 @@ function rowsIn(words: string[], most: number, measure: Measure): string[] {
 
 // The biggest size that fits, with each line in rows of similar length instead of a
 // short one at the end. `measure` gives the width of some text at size 1.
-export function layOut(text: string, w: number, h: number, leading: number, most: number, measure: Measure): { size: number; rows: string[] } {
+export function layOut(text: string, w: number, h: number, leading: number, most: number, measure: Measure, least = 8): { size: number; rows: string[] } {
   const lines = text.split('\n').map((l) => l.split(/\s+/).filter(Boolean));
   const longest = Math.max(...lines.flat().map(measure));
   let size = Math.floor(most);
-  while (size > 8 && (longest * size > w || lines.flatMap((l) => rowsIn(l, w / size, measure)).length * leading * size > h)) size--;
+  while (size > least && (longest * size > w || lines.flatMap((l) => rowsIn(l, w / size, measure)).length * leading * size > h)) size--;
   const rows = lines.flatMap((line) => {
     let best = rowsIn(line, w / size, measure);
     let [low, high] = [Math.max(...line.map(measure)), w / size];
@@ -54,7 +54,7 @@ export function drawBig(pen: Pen, text: string, face: Face, x: number, y: number
     if (drawn.size > 60) drawn.clear();
     c = document.createElement('canvas');
     // A little bigger than the box, for tails and overhangs.
-    c.width = w + 8; c.height = h + 16;
+    c.width = w + 16; c.height = h + 16;
     const own = c.getContext('2d', { willReadFrequently: true })!;
     own.font = font(100);
     const { size, rows } = layOut(text, w, h, leading, most, (s) => own.measureText(s).width / 100);
@@ -62,12 +62,12 @@ export function drawBig(pen: Pen, text: string, face: Face, x: number, y: number
     own.textAlign = center ? 'center' : 'left';
     const step = Math.round(size * leading);
     const top = 8 + (h - rows.length * step) / 2 + step * 0.5 + size * 0.3;
-    rows.forEach((row, r) => own.fillText(row, center ? 4 + w / 2 : 4, Math.round(top + r * step)));
+    rows.forEach((row, r) => own.fillText(row, center ? 8 + w / 2 : 8, Math.round(top + r * step)));
     const picture = own.getImageData(0, 0, c.width, c.height);
     for (let i = 3; i < picture.data.length; i += 4) picture.data[i] = picture.data[i] > 127 ? 255 : 0;
     own.putImageData(picture, 0, 0);
     own.globalCompositeOperation = 'source-in'; own.fillStyle = pen.fillStyle; own.fillRect(0, 0, c.width, c.height);
     drawn.set(key, c);
   }
-  pen.drawImage(c, x - 4, y - 8);
+  pen.drawImage(c, x - 8, y - 8);
 }

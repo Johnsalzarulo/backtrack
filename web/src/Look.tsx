@@ -68,7 +68,7 @@ export function SectionLook({ song, section }: { song: Song; section: Section })
       {v.videoClip && <Volume value={v.videoClipVolume ?? 100} onChange={(volume) => set('volume', { videoClipVolume: volume })} />}
       {(v.visuals?.length ?? 0) > 1 && <Choice label="Change" value={v.visualMode ?? 'bar'} options={{ bar: 'Every bar', beat: 'Every beat' }} onChange={(visualMode) => set('every', { visualMode })} />}
       <SceneWords visuals={v} song={song.visuals} onChange={(values) => set('style', values)} />
-      {(v.visuals?.length ?? 0) > 0 && <p className="dim">Images cover the scene. Subtitle, 8BIT SHOUT, dialogue box, and bar sign words show on top.</p>}
+      {(v.visuals?.length ?? 0) > 0 && <p className="dim">Images cover the scene. Words go on top.</p>}
       <Choice label="Effect" value={v.visualEffect ?? 'none'} options={EFFECTS} onChange={(e) => set('effect', { visualEffect: e === 'none' ? undefined : e })} />
       <Preview song={song} section={section} />
     </section>
