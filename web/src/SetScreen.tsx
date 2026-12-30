@@ -1,4 +1,4 @@
-// Builds a set and rehearses it. A finished song lines up the next one.
+// Builds a set.
 import { useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { songLength } from './engine.ts';
@@ -8,38 +8,26 @@ import { AddMedia } from './AddMedia.tsx';
 import { FileView, Volume } from './Look.tsx';
 import { isVideo, keyOf, plainName, useMedia, useSharing } from './media.ts';
 import { Confirm, Rule, Text, clock } from './parts.tsx';
-import { useKeepAwake } from './Playing.tsx';
 import { videoOf } from './show.ts';
 import { UndoButton } from './SongScreen.tsx';
 import { editSet, getLibrary, removeDoc } from './store.ts';
 
 const songOf = (item: SetItem, songs: Song[]) => (item.kind === 'song' ? songs.find((s) => s.id === item.ref) : undefined);
 
-// The first song after an item, or the first in the set. Videos and countdowns are skipped for now.
-export function nextSong(set: SetList, songs: Song[], after?: string): SetItem | null {
-  const from = after === undefined ? 0 : set.items.findIndex((i) => i.id === after) + 1;
-  return set.items.slice(from).find((i) => songOf(i, songs)?.sections.length) ?? null;
-}
-
 export function setSummary(set: SetList, songs: Song[]) {
   const inSet = set.items.map((i) => songOf(i, songs)).filter((s) => s !== undefined);
   return `${inSet.length} ${inSet.length === 1 ? 'song' : 'songs'}, ${clock(inSet.reduce((n, s) => n + songLength(s), 0))}`;
 }
 
-interface Props { set: SetList; songs: Song[]; cue: string | null; stopped: { song: string; section: string } | null; onPlay: (item: SetItem) => void }
+interface Props { set: SetList; songs: Song[]; onPlay: (index: number) => void }
 
-export function SetScreen({ set, songs, cue, stopped, onPlay }: Props) {
+export function SetScreen({ set, songs, onPlay }: Props) {
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState(''); // the video being changed
   const have = useMedia();
   const { files } = useSharing();
   const { videos, countdowns } = getLibrary();
   const newVideos = [...new Set([...have.keys(), ...files?.keys() ?? []])].filter((n) => isVideo(n) && !videos.some((v) => keyOf(v.file) === n)).sort();
-  useKeepAwake(); // so the screen is still on when the next song is due
-  const cued = set.items.find((i) => i.id === cue && songOf(i, songs)) ?? nextSong(set, songs);
-  const cuedSong = cued && songOf(cued, songs);
-  const started = cued && cued.id !== nextSong(set, songs)?.id;
-  const fix = cuedSong && stopped?.song === cuedSong.id ? cuedSong.sections.find((s) => s.id === stopped.section) : undefined;
   const items = (tag: string, change: (items: SetItem[]) => SetItem[]) => editSet(set.id, tag, (s) => ({ ...s, items: change(s.items) }));
   const move = (from: number, to: number) => items('move', (all) => all.toSpliced(from, 1).toSpliced(to, 0, all[from]));
   const { row, grip } = useDrag(set.items.length, move);
@@ -47,12 +35,8 @@ export function SetScreen({ set, songs, cue, stopped, onPlay }: Props) {
     <main className="home">
       <nav className="top"><a href="#/sets">← Sets</a><UndoButton id={set.id} /></nav>
       <h1>{set.title}</h1>
-      <p className="dim">{setSummary(set, songs)}{set.items.some((i) => i.kind !== 'song') && ', plus videos and countdowns, which play in the show but are skipped here.'}</p>
-      {cued && cuedSong && (
-        <button className="primary big-button" onClick={() => onPlay(cued)}><span>{started ? 'Next: ' : 'Start: '}{cuedSong.title}</span><span aria-hidden="true">»</span></button>
-      )}
-      <a className="button" href={`#/show/${set.id}`}>Perform this set</a>
-      {fix && <a className="button" href={`#/song/${cuedSong!.id}/${fix.id}`}>Fix {fix.name}</a>}
+      <p className="dim">{setSummary(set, songs)}{set.items.some((i) => i.kind !== 'song') && ', plus videos and countdowns'}</p>
+      {set.items.length > 0 && <a className="button primary big-button" href={`#/show/${set.id}`}><span>Play this set</span><span aria-hidden="true">»</span></a>}
 
       <section className="card">
         <Rule>Order</Rule>
@@ -64,12 +48,12 @@ export function SetScreen({ set, songs, cue, stopped, onPlay }: Props) {
             const name = song?.title ?? video?.title ?? (item.kind === 'song' ? 'Deleted song' : item.ref);
             const change = (tag: string, values: SetItem['video']) => items(tag, (all) => all.map((x) => (x.id === item.id ? { ...x, video: { ...x.video, ...values } } : x)));
             return (
-              <li key={item.id} {...row(i, `${item.id === cued?.id ? 'here ' : ''}${song ? '' : 'other-kind'}${open === item.id ? ' file-open' : ''}`)}>
+              <li key={item.id} {...row(i, `${song ? '' : 'other-kind'}${open === item.id ? ' file-open' : ''}`)}>
                 <button className="grip" aria-label={`Move ${name}`} {...grip(i)}>≡</button>
                 {song
                   ? <a href={`#/song/${song.id}`}><b>{name}</b><span className="dim">{clock(songLength(song))}</span>{item.then && <span className="wide dim">runs into the next song</span>}</a>
                   : <div><b>{name}</b><span className="dim">{item.kind === 'song' ? '' : item.kind}</span></div>}
-                {song && !adding && <button aria-label={`Play ${name}`} onClick={() => onPlay(item)}>▶</button>}
+                {song && !adding && <button aria-label={`Play ${name}`} onClick={() => onPlay(i)}>▶</button>}
                 {video && !adding && <button aria-label={`Change ${name}`} aria-expanded={open === item.id} onClick={() => setOpen(open === item.id ? '' : item.id)}>…</button>}
                 {adding && <button aria-label={`Remove ${name}`} onClick={() => items('remove', (all) => all.filter((x) => x.id !== item.id))}>×</button>}
                 {video && !adding && open === item.id && (

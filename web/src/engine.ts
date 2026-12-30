@@ -1,13 +1,13 @@
 // Turns a song into a timed list of notes and plays it with Web Audio. The note
 // rules match the Mac app's Generators.swift, Clock.swift, and AudioEngine.swift.
-import { barsOf, linesOf, parseChord, progressionOf } from './model.ts';
+import { INKS, barsOf, linesOf, parseChord, progressionOf } from './model.ts';
 import { DRUMS, beatOf, lineOf, stepsOf, stepsOfLine } from './patterns.ts';
 import type { Countdown, Level, Pattern, Section, Song, Sounds } from './model.ts';
 
 type Voice = 'kick' | 'snare' | 'hh' | 'pad' | 'bass';
 export interface Note { time: number; voice: Voice; velocity: number; pitch?: number; up?: number; end?: number; attack?: number; quick?: boolean; countIn?: boolean } // up = semitones above where the pitch would land. quick = skip the sound's fade-in
 export interface TrackSection { id: string; name: string; start: number; end: number; bars: number; bar: number; cells: string[]; lines: string[]; lineEnds: number[]; pad: Level; look: Look } // lineEnds: 0 to 1 through the section
-export interface Look { style: string; effect: string; lit: boolean; color: boolean; images: string[]; every: 'bar' | 'beat'; clip?: string; clipVolume: number }
+export interface Look { style: string; effect: string; ink: string; lit: boolean; color: boolean; images: string[]; every: 'bar' | 'beat'; clip?: string; clipVolume: number }
 export interface Track { title: string; beat: number; countInBeats: number; sections: TrackSection[]; events: Note[]; duration: number }
 
 const VELOCITY: Record<string, number> = { X: 1, x: 0.35 };
@@ -36,9 +36,9 @@ function lineNotes(voice: 'pad' | 'bass', step: string, root: number, minor: boo
   return one ? [[one[0], one[1], 0.8]] : [];
 }
 
-// Plays from `from` (a position in song.sections) to the end, after the count-in.
+// The whole song, after the count-in.
 // Times are in seconds from the start of the count-in.
-export function compile(song: Song, patterns: Pattern[], from = 0): Track {
+export function compile(song: Song, patterns: Pattern[]): Track {
   const beat = 60 / song.bpm;
   const bar = beat * 4;
   const events: Note[] = [];
@@ -63,7 +63,7 @@ export function compile(song: Song, patterns: Pattern[], from = 0): Track {
   };
 
   let time = countInBeats * beat;
-  for (const section of song.sections.slice(from)) {
+  for (const section of song.sections) {
     const cells = barsOf(progressionOf(song, section));
     const bars = cells.length * section.repeats;
     const pattern = beatOf(section, patterns);
@@ -126,7 +126,7 @@ export function compileCountdown({ music, seconds, title }: Countdown, patterns:
 export function lookOf(song: Song, { visuals: v }: Section): Look {
   return {
     style: v.visualizer ?? song.visuals.visualizer ?? 'constellation', effect: v.visualEffect ?? 'none',
-    lit: song.visuals.theme === 'light', color: song.visuals.tint === 'color',
+    ink: (INKS[song.visuals.ink ?? 'amber'] ?? INKS.amber).color, lit: song.visuals.theme === 'light', color: song.visuals.tint === 'color',
     images: v.visuals ?? [], every: v.visualMode === 'beat' ? 'beat' : 'bar', clip: v.videoClip, clipVolume: Math.min(1, (v.videoClipVolume ?? 100) / 100),
   };
 }
@@ -464,6 +464,7 @@ export class Player {
   }
 
   get running() { return this.started; }
+  get paused() { return this.started && this.ctx!.state !== 'running'; }
 
   // Seconds into the track that are coming out of the speaker right now.
   get position() {

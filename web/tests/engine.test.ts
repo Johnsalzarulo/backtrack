@@ -24,12 +24,11 @@ test('every song in the library compiles, and every chord is readable', () => {
   for (const song of library.songs) expect(compile(song, library.patterns).events.length).toBeGreaterThan(100);
 });
 
-test('starts from a later section after a count-in', () => {
+test('the count-in shows the part that follows it', () => {
   const song = library.songs.find((s) => s.title === 'Get Yourself Together')!;
-  const track = compile(song, library.patterns, 2);
-  expect(track.sections[0].name).toBe('Chorus 1');
-  expect(momentAt(track, 0).countIn).toBe(1);
+  const track = compile(song, library.patterns);
   expect(track.sections[0].start).toBeCloseTo((60 / 90) * 4);
+  expect(momentAt(track, 0, 2)).toMatchObject({ countIn: 1, sectionIndex: 2, section: { name: 'Chorus 1' } });
 });
 
 test('shows the next chord, across held chords, repeats, and sections', () => {

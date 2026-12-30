@@ -1,5 +1,5 @@
-// Runs a show. This window is in charge of the sound, the clock, and the place
-// in the set. The TV window only draws what it is told here.
+// Plays a set, or one song as a set of one. This window is in charge of the sound,
+// the clock, and the place in the set. The TV window only draws what it is told here.
 import { Player, compile, compileCountdown, loadBand, momentAt } from './engine.ts';
 import type { Track } from './engine.ts';
 import { getMedia, isVideo, plainName } from './media.ts';
@@ -44,6 +44,13 @@ export function lineUp(set: SetList, songs: Song[], { videos, countdowns, patter
   });
 }
 
+// Playing one song uses the same machinery as playing a whole set.
+export const setOfOne = (song: Song): SetList => ({ id: song.id, title: song.title, items: [{ id: song.id, kind: 'song', ref: song.id }] });
+
+const tester = new Player();
+
+export interface ShowOptions { index?: number; part?: number; clips?: boolean } // clips: play the videos inside songs
+
 export class Show {
   index = 0;
   playing = false;
@@ -51,10 +58,11 @@ export class Show {
   tvSeen = 0;
   tvFull = false;
   onChange = () => {};
-  readonly player = new Player();
+  readonly player: Player;
   readonly items: ShowItem[];
   private library: Library;
-  part = 0; // the section Space starts from
+  private withClips: boolean;
+  part = 0; // the section to start from
   queued: number | null = null; // the section coming at the next bar
   readonly screen = document.createElement('div'); // the videos with sound, shown in the small copy
   private video = document.createElement('video');
@@ -63,11 +71,14 @@ export class Show {
   private timer = 0;
   private turn = 0; // goes up whenever something starts or stops
 
-  constructor(items: ShowItem[], library: Library) {
+  constructor(items: ShowItem[], library: Library, player: Player, { index = 0, part = 0, clips = true }: ShowOptions = {}) {
+    Object.assign(this, { index, part });
     this.items = items;
     this.library = library;
+    this.player = player;
+    this.withClips = clips;
     this.player.onEnd = () => this.ended();
-    this.player.onInterrupt = () => { this.halt(); this.error = 'Something paused the sound. Press Space to start this one again.'; this.changed(); };
+    this.player.onInterrupt = () => this.changed();
     this.video.onended = () => this.ended();
     this.video.playsInline = true;
     this.video.hidden = true;
@@ -93,8 +104,10 @@ export class Show {
   private send(message: FromShow) { this.channel.postMessage(message); }
   private sendItem() { this.send({ type: 'item', item: this.item?.stage ?? null }); this.sendState(); }
   private sendState() { this.send({ type: 'state', playing: this.live, position: this.position, at: Date.now() }); }
+  // The phone or computer paused the sound, for a call or another app.
+  get interrupted() { return this.playing && this.player.paused; }
   // False while sounds are still loading.
-  get live() { return this.playing && (this.item?.kind === 'video' ? !this.video.paused : this.player.running); }
+  get live() { return this.playing && !this.interrupted && (this.item?.kind === 'video' ? !this.video.paused : this.player.running); }
 
   get videoShowing() { return [...this.screen.querySelectorAll('video')].some((v) => !v.hidden); }
 
@@ -111,7 +124,7 @@ export class Show {
   private async prepare() {
     const { item, turn } = this;
     if (item?.song) loadBand(item.song, this.library.sounds).catch(() => {});
-    this.clips.load(item?.kind === 'song' ? item.track!.sections.flatMap((s) => s.look.clip ?? []) : []);
+    this.clips.load(this.withClips && item?.kind === 'song' ? item.track!.sections.flatMap((s) => s.look.clip ?? []) : []);
     if (this.video.src) { URL.revokeObjectURL(this.video.src); this.video.removeAttribute('src'); this.video.load(); }
     this.sendItem();
     if (item?.kind !== 'video' || !item.video) return true;
@@ -140,13 +153,14 @@ export class Show {
     const turn = ++this.turn;
     this.error = '';
     this.playing = true;
+    const ready = () => { if (turn === this.turn) this.changed(); };
     const failed = (e: Error) => { if (turn === this.turn) { this.halt(); this.error = e.message; this.changed(); } };
     if (item.kind === 'video') {
       this.video.currentTime = 0;
       this.video.hidden = false;
-      this.video.play().then(() => this.changed(), failed);
+      this.video.play().then(ready, failed);
     } else {
-      this.player.play(item.track!, loadBand(item.song ?? item.countdown?.music ?? this.library.songs[0], this.library.sounds), item.kind === 'song' ? this.part : 0).then(() => this.changed(), failed);
+      this.player.play(item.track!, loadBand(item.song ?? item.countdown?.music ?? this.library.songs[0], this.library.sounds), item.kind === 'song' ? this.part : 0).then(ready, failed);
     }
     this.changed();
   }
@@ -183,21 +197,37 @@ export class Show {
   private async canPlay({ stage, video }: ShowItem) { return Boolean(stage && (!video || (await getMedia(video.file)))); }
 
   press(key: string) {
-    if (key === ' ') { if (this.playing) { this.halt(); this.changed(); } else this.begin(); }
+    if (key === ' ') { if (this.interrupted) this.player.resume()?.then(() => this.changed()); else if (this.playing) this.stop(); else this.begin(); }
     if (key === 'ArrowRight') this.go(this.index + 1);
     if (key === 'ArrowLeft') this.go(this.index - 1);
     if (key === 'ArrowUp') this.movePart(1);
     if (key === 'ArrowDown') this.movePart(-1);
   }
 
+  // Starting again picks up from the part it stopped in.
+  private stop() {
+    this.part = this.partNow;
+    this.halt();
+    this.changed();
+  }
+
+  get partNow() {
+    const { item, player } = this;
+    if (!this.playing || !item?.track?.sections.length || !player.running) return this.part;
+    return this.queued ?? momentAt(item.track, player.position, this.part).sectionIndex;
+  }
+
   // As in the Mac app: up is the next part and down the one before, round and
   // round. A playing song changes at the next bar, and more presses go further.
   private movePart(by: number) {
+    const count = this.item?.track?.sections.length ?? 1;
+    this.toPart((this.partNow + by + count) % count);
+  }
+
+  toPart(to: number) {
     const { item, player } = this;
     if (item?.kind !== 'song' || !item.track) return;
     const { sections } = item.track;
-    const from = this.playing ? this.queued ?? (player.running ? momentAt(item.track, player.position, this.part).sectionIndex : this.part) : this.part;
-    const to = (from + by + sections.length) % sections.length;
     if (this.playing && player.running) {
       player.jump(sections[to].start, player.nextBar);
       this.queued = to;
@@ -208,12 +238,12 @@ export class Show {
   // Kick and snare for two bars, to check where the sound comes out.
   testSound() {
     const track: Track = { title: 'Test', beat: 0.5, countInBeats: 0, sections: [], duration: 4, events: Array.from({ length: 8 }, (_, i) => ({ time: i * 0.5, voice: i % 2 ? 'snare' as const : 'kick' as const, velocity: 1 })) };
-    const tester = new Player();
     return tester.play(track, loadBand(this.library.songs[0], this.library.sounds));
   }
 
   close() {
     this.halt();
+    this.player.onEnd = this.player.onInterrupt = () => {};
     clearInterval(this.timer);
     this.send({ type: 'item', item: null });
     this.clips.clear();

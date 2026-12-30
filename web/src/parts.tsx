@@ -16,6 +16,15 @@ export function Text({ label, value, onChange }: { label: string; value: string;
   return <Row label={label}><input aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" /></Row>;
 }
 
+export const Search = ({ label, placeholder, value, onChange }: { label: string; placeholder: string; value: string; onChange: (v: string) => void }) =>
+  <input type="search" aria-label={label} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" />;
+
+// Every word typed has to be somewhere in the text. Curly and straight quotes count as the same.
+export const hasWords = (text: string, typed: string) => {
+  const plain = (s: string) => s.normalize('NFC').toLowerCase().replace(/[‘’]/g, "'");
+  return plain(typed).split(/\s+/).every((word) => plain(text).includes(word));
+};
+
 export function Number({ label, value, min, max, unit, onChange }: { label: string; value: number; min: number; max: number; unit?: string; onChange: (v: number) => void }) {
   const [typed, setTyped] = useState(String(value));
   useEffect(() => setTyped(String(value)), [value]);
