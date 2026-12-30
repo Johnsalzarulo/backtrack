@@ -113,12 +113,13 @@ Edited in the same app, on phone or laptop, from a Visuals tab on each song.
 - A song default, with changes per section: image, GIF, video, or animated
   style, plus effects and clip volume
 - The drawn style is two separate choices, a scene and words:
-  - Scenes: `haze`, `road`, `lines`, `orbit`, `ripple`, `squares`, `dots`, `ink`,
+  - Scenes: `haze`, `road`, `contours`, `waterfall`, `ridge`, `lissajous`, `current`,
+    `helicorder`, `culture`, `lines`, `orbit`, `ripple`, `squares`, `dots`, `ink`,
     `oscilloscope`, `constellation`, and a drum chart that replaces the audience
     drumming game
   - Words along the bottom, over any scene or image: `subtitle`, `dialogue`, `sign`
   - Words that need the whole screen and replace the scene: `lyrics-line`,
-    `lyrics-block`, `terminal`, `departures`
+    `lyrics-block`, `terminal`, `departures`, `cipher`, `hello`
 - When each word is sung isn't stored, so styles that show words one at a time
   spread them over their line, a little early
 - Effects: `glitch`, `chroma`, `tracking`

@@ -1,12 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { compileCountdown, lookOf } from '../src/engine.ts';
+import { compileCountdown, lookOf, momentAt } from '../src/engine.ts';
 import { chosen, linesOf } from '../src/model.ts';
 import type { Library, Visuals } from '../src/model.ts';
 import { lineUp } from '../src/show.ts';
 import { clipAt, steer } from '../src/stage.ts';
-import { EFFECTS, SCENES, sinceHit } from '../src/visuals.ts';
-import { WORDS, plain, wordTimes } from '../src/words.ts';
+import { LETTERS, written } from '../src/hello.ts';
+import { hitBetween, sinceHit } from '../src/hits.ts';
+import { PIXELS, SMOOTH } from '../src/instruments.ts';
+import { EFFECTS, SCENES } from '../src/visuals.ts';
+import { WORDS, linesIn, plain, typed, wordTimes } from '../src/words.ts';
 
 const library: Library = JSON.parse(readFileSync(new URL('../public/library.json', import.meta.url), 'utf8'));
 const items = lineUp(library.sets[0], library.songs, library);
@@ -92,4 +95,27 @@ test('words appear in order, on half beats, and before their line is over', () =
 
 test('the pixel font copes with typed punctuation and accents', () => {
   expect(plain('Don’t   go, café… “now”')).toBe('DON\'T GO, CAFE... "NOW"');
+});
+
+test('every instrument scene can be chosen', () => {
+  for (const scene of [...Object.keys(PIXELS), ...Object.keys(SMOOTH)]) expect(SCENES).toHaveProperty(scene);
+});
+
+test('a hit belongs to only one line of the ridges', () => {
+  const { track } = items.find((i) => i.title === 'Carol')!;
+  const half = track!.beat / 2;
+  const kick = track!.events.find((e) => e.voice === 'kick')!.time;
+  expect([-1, 0, 1].map((n) => hitBetween(track!, 'kick', kick + n * half, kick + (n + 1) * half))[1]).toBe(true);
+  expect(hitBetween(track!, 'kick', kick - half, kick)).toBe(false);
+});
+
+test('the cursive font has every letter the songs use, and finishes each line in time', () => {
+  for (const c of typed('Don’t go, café… “now”') + "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789") if (c !== ' ') expect(LETTERS).toHaveProperty([c]);
+  for (const { track } of items) for (const [i, section] of (track?.sections ?? []).entries()) if (section.lines.length) {
+    for (const line of linesIn(momentAt(track!, track!.sections[i].start + 0.01), track!.beat)) {
+      for (const c of line.typed) if (c !== ' ') expect(LETTERS).toHaveProperty([c]);
+      expect(line.typed.split(' ')).toHaveLength(line.words.length);
+      expect(Math.min(...written(line, line.beats))).toBe(1);
+    }
+  }
 });

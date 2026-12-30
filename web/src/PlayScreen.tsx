@@ -13,7 +13,7 @@ import type { ShowItem, ShowOptions } from './show.ts';
 import { Stage } from './stage.ts';
 import { getLibrary } from './store.ts';
 import { openTv, tvShape } from './tvWindow.ts';
-import { sinceHit } from './visuals.ts';
+import { sinceHit } from './hits.ts';
 
 // A phone has no room for the TV's picture, and nothing to plug a TV into.
 const phone = matchMedia('(max-width: 760px)');
