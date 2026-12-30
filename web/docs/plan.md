@@ -188,7 +188,9 @@ If the phone test fails, consider a thin native wrapper around the web app.
 - [x] Offline use, with a manual backup file
 - [ ] Login and sync: built, waiting for its Vercel settings
 - [ ] Sound uploads
-- [ ] Making one lyric line longer or shorter
+- [x] Making one lyric line longer or shorter
+- [x] Sets, brought forward from Phase 2: build, reorder, and rehearse one on a phone.
+  Videos and countdowns keep their place but don't play yet
 
 Library and login, sound uploads, importing, rehearsal, editing, history, and
 sync. Done when a song can be pasted from Notes, run, stopped, fixed, and run

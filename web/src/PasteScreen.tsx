@@ -5,7 +5,7 @@ import { readPasted } from './paste.ts';
 import type { Pasted } from './paste.ts';
 import { Rule, Text } from './parts.tsx';
 import { chordLine } from './SongScreen.tsx';
-import { addSong } from './store.ts';
+import { addDoc } from './store.ts';
 
 export function PasteScreen() {
   const [text, setText] = useState('');
@@ -26,7 +26,7 @@ export function PasteScreen() {
   }
   const tempo = parseInt(bpm, 10);
   const ready = title.trim() && tempo >= 40 && tempo <= 240 && read.song.sections.length;
-  const save = () => { addSong({ ...read.song, title: title.trim(), bpm: tempo }); location.hash = `#/song/${read.song.id}`; };
+  const save = () => { addDoc({ ...read.song, title: title.trim(), bpm: tempo }); location.hash = `#/song/${read.song.id}`; };
   return (
     <main className="home">
       <nav className="top"><button onClick={() => setRead(null)}>← Back to the text</button></nav>

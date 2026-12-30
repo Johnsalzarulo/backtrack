@@ -3,7 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, parse } from 'node:path';
-import { importMacSong } from '../src/importMac.ts';
+import { importMacSet, importMacSong } from '../src/importMac.ts';
 import { pitchClass } from '../src/model.ts';
 import type { Library } from '../src/model.ts';
 
@@ -26,8 +26,11 @@ rmSync(join(out, 'sounds'), { recursive: true, force: true });
 const OCTAVES: Record<string, number> = { hollow: -1, piano: -1 };
 
 const samples = join(from, 'Samples');
+const files = (folder: string) => readdirSync(join(from, folder)).filter((f) => f.endsWith('.json')).sort().map((f) => json(join(from, folder, f)));
+const sets = files('Setlists').map(importMacSet);
 const library: Library = {
-  songs: readdirSync(join(from, 'Songs')).filter((f) => f.endsWith('.json')).sort().map((f) => importMacSong(json(join(from, 'Songs', f)))),
+  songs: files('Songs').map(importMacSong),
+  sets: sets.map((s) => s.set),
   patterns: json(join(samples, 'patterns.json')),
   sounds: { kits: {}, pads: {}, basses: {} },
 };
@@ -51,4 +54,5 @@ const problems = library.songs.flatMap((s) => [
 writeFileSync(join(out, 'library.json'), `${JSON.stringify(library, null, 1)}\n`);
 console.log(`${library.songs.length} songs, ${library.songs.reduce((n, s) => n + s.sections.length, 0)} sections, ${library.patterns.length} patterns`);
 for (const s of library.songs) if (s.unused.length) console.log(`${s.title}: not in the play order: ${s.unused.map((x) => x.name).join(', ')}`);
+for (const { set, dropped } of sets) if (dropped.length) console.log(`${set.title}: left out ${dropped.join(', ')}`);
 console.log(problems.length ? problems.join('\n') : 'No problems');

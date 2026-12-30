@@ -5,7 +5,7 @@ import type { Level, Pattern, Section, Song, Sounds } from './model.ts';
 
 type Voice = 'kick' | 'snare' | 'hh' | 'pad' | 'bass';
 export interface Note { time: number; voice: Voice; velocity: number; pitch?: number; end?: number; countIn?: boolean }
-export interface TrackSection { id: string; name: string; start: number; end: number; bars: number; bar: number; cells: string[]; lines: string[] }
+export interface TrackSection { id: string; name: string; start: number; end: number; bars: number; bar: number; cells: string[]; lines: string[]; lineEnds: number[] } // lineEnds: 0 to 1 through the section
 export interface Track { title: string; beat: number; countInBeats: number; sections: TrackSection[]; events: Note[]; duration: number }
 
 const parseGrid = (grid: string) =>
@@ -54,7 +54,8 @@ export function compile(song: Song, patterns: Pattern[], from = 0): Track {
     const bars = cells.length * section.repeats;
     const pattern = patterns.find((p) => p.name === section.pattern);
     const drums = pattern && (['kick', 'snare', 'hh'] as const).map((voice) => ({ voice, grid: parseGrid(pattern[voice]) }));
-    sections.push({ id: section.id, name: section.name, start: time, end: time + bars * bar, bars, bar, cells, lines: linesOf(section.lyrics) });
+    const lines = linesOf(section.lyrics);
+    sections.push({ id: section.id, name: section.name, start: time, end: time + bars * bar, bars, bar, cells, lines, lineEnds: lineEnds(section, lines.length) });
     release(time);
     for (let b = 0; b < bars; b++) {
       const symbol = cells[b % cells.length];
@@ -74,6 +75,13 @@ export function compile(song: Song, patterns: Pattern[], from = 0): Track {
   return { title: song.title, beat, countInBeats, sections, events, duration: time };
 }
 
+export function lineEnds(section: Section, count: number): number[] {
+  const weights = Array.from({ length: count }, (_, i) => section.lineWeights?.[i] ?? 1);
+  const total = weights.reduce((a, b) => a + b, 0);
+  let sum = 0;
+  return weights.map((w) => (sum += w) / total);
+}
+
 export const barCount = (song: Song, section: Section) => barsOf(progressionOf(song, section)).length * section.repeats;
 export const songLength = (song: Song) => (song.sections.reduce((n, s) => n + barCount(song, s), 0) * 240) / song.bpm;
 
@@ -90,7 +98,8 @@ export interface Moment {
   nextChord: string | null; // the next chord that's different, or the next section's first
 }
 
-// What to show at a point in the song. Lines spread evenly over their section,
+// What to show at a point in the song. Lines spread evenly over their section
+// unless some were made longer or shorter,
 // and enough are shown at once to cover about four bars, up to four lines.
 export function momentAt(track: Track, position: number): Moment {
   const wholeBeat = Math.max(0, Math.floor(position / track.beat + 1e-6));
@@ -100,7 +109,9 @@ export function momentAt(track: Track, position: number): Moment {
   const section = track.sections[sectionIndex];
   const into = Math.max(0, position - section.start);
   const bar = Math.min(section.bars - 1, Math.floor(into / section.bar + 1e-6));
-  const line = Math.max(0, Math.min(section.lines.length - 1, Math.floor((into / (section.end - section.start)) * section.lines.length + 1e-6)));
+  const through = into / (section.end - section.start);
+  const later = section.lineEnds.findIndex((end) => through < end - 1e-6);
+  const line = later < 0 ? Math.max(0, section.lines.length - 1) : later;
 
   const size = section.lines.length ? Math.min(4, Math.max(1, Math.round((4 * section.lines.length) / section.bars))) : 1;
   const first = Math.floor(line / size) * size;

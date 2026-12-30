@@ -3,8 +3,8 @@
 One library of songs, sets, and visuals: rehearse and edit from a phone,
 perform from a laptop, never touch JSON.
 
-**Status: Phase 1.** Songs can be played, edited, and pasted in from Notes, and
-everything works offline. Login and syncing are built and need the setup below.
+**Status: Phase 1.** Songs can be played, edited, and pasted in from Notes, sets
+can be built and rehearsed, and everything works offline. Login and syncing are built and need the setup below.
 Read [the plan](docs/plan.md).
 
 | Task | Command (in `web/`) |
@@ -33,11 +33,12 @@ Preview deployments keep their songs in a separate file.
 
 ## Where things live
 
-- `src/model.ts`: how a song is stored
+- `src/model.ts`: how songs and sets are stored
 - `src/engine.ts`: turns a song into notes, plays them, and works out what to show
 - `src/paste.ts`: reads a song pasted from Notes
-- `src/importMac.ts`: converts Mac app songs
-- `src/store.ts`: saves songs on the device, with undo and history, and syncs them
+- `src/importMac.ts`: converts Mac app songs and setlists
+- `src/SetScreen.tsx`: builds a set and rehearses it in order
+- `src/store.ts`: saves songs and sets on the device, with undo and history, and syncs them
 - `src/sync.ts`: the rules for combining edits from different devices
 - `api/`: login, and the shared copy of the songs
 - `src/sw.js`: keeps the app and sounds on the device. The build fills in its file list.

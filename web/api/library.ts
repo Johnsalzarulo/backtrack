@@ -8,7 +8,7 @@ const answer = (body: unknown, status = 200, headers: Record<string, string> = {
   Response.json(body, { status, headers: { 'cache-control': 'no-store', ...headers } });
 
 const isChange = (c: Change) => typeof c?.id === 'string' && Number.isInteger(c.baseRev) && c.baseRev >= 0 && typeof c.updatedAt === 'number'
-  && c.song?.id === c.id && Array.isArray(c.song.sections) && Array.isArray(c.song.progressions);
+  && c.song?.id === c.id && ('items' in c.song ? Array.isArray(c.song.items) : Array.isArray(c.song.sections) && Array.isArray(c.song.progressions));
 
 export async function POST(request: Request) {
   if (!isSetUp()) return answer({ error: 'not set up' }, 503);
