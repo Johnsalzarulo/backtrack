@@ -4,7 +4,6 @@
 import { FACES, drawBig } from './bigType.ts';
 import { momentAt } from './engine.ts';
 import type { Track } from './engine.ts';
-import { drawHello } from './hello.ts';
 import { FLUID } from './fluid.ts';
 import { GAMES } from './games.ts';
 import { hitTimes, pulseAt, sinceHit } from './hits.ts';
@@ -200,11 +199,14 @@ export type Scene =
   | { kind: 'song'; track: Track; position: number; image?: CanvasImageSource & { width?: number; height?: number; displayWidth?: number; displayHeight?: number } | null }
   | { kind: 'countdown'; label: string; left: number; total: number; message: string };
 
-const surface = () => { const c = document.createElement('canvas'); return { c, pen: c.getContext('2d')! }; };
+const surface = (read = false) => { const c = document.createElement('canvas'); return { c, pen: c.getContext('2d', { willReadFrequently: read })! }; };
 const size = ({ c }: { c: HTMLCanvasElement }, w: number, h: number) => { if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } };
 
 // These cover the whole screen, past the edges the TV cuts off. The rest stay inside them.
 const BLEEDS = ['haze', 'road', 'culture', 'contours', 'current', 'ferrofluid', 'magnet', 'dungeon'];
+
+// Everywhere up to 4 pixels away, for the edge around letters.
+const AROUND = Array.from({ length: 81 }, (_, i) => [(i % 9) - 4, Math.floor(i / 9) - 4]).filter(([x, y]) => Math.hypot(x, y) < 4.5 && Math.hypot(x, y) > 1.5);
 
 // One of these per screen. It draws lit parts of the picture in one color on black.
 export class Artist {
@@ -213,6 +215,8 @@ export class Artist {
   private picture = surface(); // before the effect
   private pixels = surface(); // the shapes, small
   private layer = surface();
+  private lettering = surface(true);
+  private edge = surface();
   private ink = '#fff'; // everything is drawn in white, and colored at the end
 
   edges = 0; // the share of each side the TV cuts off
@@ -254,7 +258,6 @@ export class Artist {
       const index = Math.floor(position / track.beat + 1e-6);
       beat = { index, age: position - index * track.beat, inBar: m.beat, bar: m.bar };
       const words = lines.length ? look.words : 'none';
-      const strip = WORDS[words]?.strip;
       if (m.countIn) {
         effect = 'none';
         this.onPixels(pen, w, h, (small, sw, sh) => {
@@ -269,11 +272,14 @@ export class Artist {
         pen.drawImage(image, (w - iw * zoom) / 2, (h - ih * zoom) / 2, iw * zoom, ih * zoom);
         pen.filter = 'none';
         if (!look.color) { pen.globalCompositeOperation = 'multiply'; pen.fillRect(-left, -top, fullW, fullH); pen.globalCompositeOperation = 'source-over'; }
-        if (strip !== undefined) this.shapes(pen, 'none', words, track, position, w, h, left, top, inset);
+        // The image is the same color as the words here, so it steps back.
+        if (!look.color && words !== 'none' && !WORDS[words]?.boxed) { pen.fillStyle = '#000'; pen.globalAlpha = 0.5; pen.fillRect(-left, -top, fullW, fullH); pen.globalAlpha = 1; pen.fillStyle = this.ink; }
+        if (words !== 'none') this.words(pen, words, track, position, w, h, inset, true);
       } else {
         // A part with nothing to sing still needs something to look at.
         const empty = look.scene === 'none' && look.words !== 'none' && !lines.length;
-        this.shapes(pen, empty ? 'oscilloscope' : words !== 'none' && strip === undefined ? 'none' : look.scene, words, track, position, w, h, left, top, inset);
+        this.shapes(pen, empty ? 'oscilloscope' : look.scene, words, track, position, w, h, left, top);
+        if (words !== 'none') this.words(pen, words, track, position, w, h, inset, look.scene !== 'none');
       }
     }
 
@@ -296,7 +302,7 @@ export class Artist {
   }
 
   // Smooth ones are drawn straight onto the picture.
-  private shapes(target: Pen, scene: string, words: string, track: Track, position: number, w: number, h: number, left: number, top: number, inset: number) {
+  private shapes(target: Pen, scene: string, words: string, track: Track, position: number, w: number, h: number, left: number, top: number) {
     const { pen, c } = this.pixels;
     const px = Math.min(w, h) / ROWS;
     const [seenW, seenH] = [Math.round(w / px), Math.round(h / px)]; // what can be seen
@@ -323,9 +329,29 @@ export class Artist {
       through, since, on: (v) => since(v) < HOLD[v], pulse,
     }, track, position);
     target.imageSmoothingEnabled = false; target.drawImage(c, -x * sx, -y * sy, sw * sx, sh * sy); target.imageSmoothingEnabled = true;
-    if (words === 'none') return;
-    if (WORDS[words]?.smooth) smooth(0, 0, () => drawHello(target, track, moment, position, seenW, seenH));
-    else this.onPixels(target, w, h, () => drawWords(pen, words, track, moment, position, seenW, seenH, inset));
+  }
+
+  // Drawn on their own, so they can have a dark edge that keeps them clear of what's behind.
+  private words(target: Pen, words: string, track: Track, position: number, w: number, h: number, inset: number, over: boolean) {
+    this.onPixels(target, w, h, (pen, sw, sh) => {
+      const { lettering: { pen: own, c }, edge } = this;
+      size(this.lettering, sw, sh); size(edge, sw, sh);
+      own.clearRect(0, 0, sw, sh);
+      own.fillStyle = own.strokeStyle = this.ink;
+      drawWords(own, words, track, momentAt(track, position), position, sw, sh, inset, over);
+      if (words === 'hello') { // curves have soft edges, and pixels don't
+        const picture = own.getImageData(0, 0, sw, sh);
+        for (let i = 3; i < picture.data.length; i += 4) picture.data[i] = picture.data[i] > 120 ? 255 : 0;
+        own.putImageData(picture, 0, 0);
+      }
+      if (over && !WORDS[words]?.boxed) {
+        edge.pen.globalCompositeOperation = 'source-over'; edge.pen.clearRect(0, 0, sw, sh);
+        for (const [x, y] of AROUND) edge.pen.drawImage(c, x, y);
+        edge.pen.globalCompositeOperation = 'source-in'; edge.pen.fillStyle = '#000'; edge.pen.fillRect(0, 0, sw, sh);
+        pen.drawImage(edge.c, 0, 0);
+      }
+      pen.drawImage(c, 0, 0);
+    });
   }
 
   private snow(pen: Pen, w: number, h: number, now: number) {
@@ -354,7 +380,7 @@ export class Artist {
     pen.lineWidth = line;
     pen.strokeRect(line / 2, line / 2, w - line, h - line);
     pen.beginPath(); pen.arc(w / 2, h / 2, h * 0.36, 0, TAU); pen.stroke();
-    pen.font = FACES.sans.font(h * 0.05); pen.textAlign = 'center'; pen.textBaseline = 'middle';
+    pen.font = FACES.serif.font(h * 0.05); pen.textAlign = 'center'; pen.textBaseline = 'middle';
     ['The circle', 'should be round.', '', 'The outline should', 'just be showing.'].forEach((s, i) => pen.fillText(s, w / 2, h * (0.5 + (i - 2) * 0.065)));
   }
 
@@ -375,7 +401,7 @@ export class Artist {
       pen.lineWidth = 1;
       pen.strokeRect(x + 0.5, y + 0.5, wide - 1, 10);
       for (let i = 0; i < Math.round((1 - left / total) * blocks); i++) pen.fillRect(x + 3 + i * step, y + 3, step - 1, 5);
-      if (message) drawBig(pen, message, 'sans', inset, Math.round(sh * 0.74), width, Math.round(sh * 0.2), { center: true, most: 30 });
+      if (message) drawBig(pen, message, 'serif', inset, Math.round(sh * 0.74), width, Math.round(sh * 0.2), { center: true, most: 30 });
     });
   }
 

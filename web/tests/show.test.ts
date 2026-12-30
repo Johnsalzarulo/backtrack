@@ -12,7 +12,7 @@ import { hitBetween, hitsBetween, sinceHit } from '../src/hits.ts';
 import { PIXELS, SMOOTH } from '../src/instruments.ts';
 import { EFFECTS, SCENES } from '../src/visuals.ts';
 import { layOut } from '../src/bigType.ts';
-import { WORDS, balance, linesIn, plain, typed, wordTimes } from '../src/words.ts';
+import { SMALL, WORDS, balance, linesIn, plain, typed, wordTimes } from '../src/words.ts';
 
 const library: Library = JSON.parse(readFileSync(new URL('../public/library.json', import.meta.url), 'utf8'));
 const items = lineUp(library.sets[0], library.songs, library);
@@ -98,6 +98,11 @@ test('words appear in order, on half beats, and before their line is over', () =
 
 test('the pixel font copes with typed punctuation and accents', () => {
   expect(plain('Don’t   go, café… “now”')).toBe('DON\'T GO, CAFE... "NOW"');
+});
+
+test('the 8-bit lowercase has every letter, with room for tails', () => {
+  for (const c of 'abcdefghijklmnopqrstuvwxyz') { expect(SMALL[c]?.length, c).toBeGreaterThanOrEqual(7); expect(SMALL[c].length, c).toBeLessThanOrEqual(9); }
+  expect(Object.keys(SMALL)).toHaveLength(26);
 });
 
 test('big lyrics fit, keep every word, and break into even rows', () => {

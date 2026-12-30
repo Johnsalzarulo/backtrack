@@ -1,16 +1,17 @@
 // Lyric styles drawn in the same chunky pixels as the scenes, with their own font.
-import { drawBig } from './bigType.ts';
+import { drawBig, layOut } from './bigType.ts';
 import type { Moment, Track } from './engine.ts';
+import { drawHello } from './hello.ts';
 
 type Pen = CanvasRenderingContext2D;
 
-// `strip` words sit along the bottom, over the scene or an image, and use that many
-// pixels of it. 0 is on top of the scene, in the middle. The others need the whole screen.
-// `smooth` ones are real curves, not pixels.
-export const WORDS: Record<string, { name: string; strip?: number; smooth?: boolean }> = {
-  none: { name: 'None' }, 'lyrics-line': { name: 'Big, one line' }, 'lyrics-block': { name: 'Big, whole part' },
-  subtitle: { name: 'Subtitle', strip: 74 }, shout: { name: '8BIT SHOUT', strip: 0 }, dialogue: { name: 'Dialogue box', strip: 94 }, sign: { name: 'Bar sign', strip: 72 },
-  terminal: { name: 'Terminal' }, departures: { name: 'Departures board' }, cipher: { name: 'Cipher' }, hello: { name: 'Hello', smooth: true },
+// All of them go on top of the scene or image. `strip` words sit along the bottom, and
+// the scene leaves that many pixels for them. `boxed` ones bring their own background,
+// and the rest get a dark edge around each letter.
+export const WORDS: Record<string, { name: string; strip?: number; boxed?: boolean }> = {
+  none: { name: 'None' }, 'lyrics-line': { name: '8-bit lowercase' }, italic: { name: 'Italic' }, 'lyrics-block': { name: 'Big, whole part' },
+  subtitle: { name: 'Subtitle', strip: 74, boxed: true }, shout: { name: '8BIT SHOUT', boxed: true }, dialogue: { name: 'Dialogue box', strip: 94, boxed: true }, sign: { name: 'Bar sign', strip: 72, boxed: true },
+  terminal: { name: 'Terminal' }, departures: { name: 'Departures board', boxed: true }, cipher: { name: 'Cipher' }, hello: { name: 'Hello' },
 };
 
 export const INSET = 15; // old TVs cut off the edges
@@ -30,6 +31,19 @@ Z1F01020408101F 00E13151519110E 1040C040404040E 20E11010204081F 31F02040201110E 
 80E11110E11110E 90E11110F01020C ,00000000040408 .00000000000606 '04040800000000 "0A0A0000000000 ?0E110102040004 !04040404040004 -0000000E000000
 >08040201020408 /01010204081010 :00060600060600 ;00060600060204 (02040808080402 )08040202020408 &0C12140815120D #0A0A1F0A1F0A0A *00150E1F0E1500 $040F140E051E04 %18190204081303`
   .split(/\s/).map((s) => [s[0], s.slice(1).match(/../g)!.map((row) => parseInt(row, 16))]));
+
+// Small letters have two more rows, for tails. Only the 8-bit lowercase style has them.
+export const SMALL = Object.fromEntries(`a00000E010F110F b1010161911111E c00000E1110110E d01010D1311110F e00000E111F100E f0609081C080808 g00000F1111110F010E h10101619111111 i04000C0404040E
+j02000602020202120C k10101214181412 l0C04040404040E m00001A15151515 n00001619111111 o00000E1111110E p00001E1111111E1010 q00000F1111110F0101 r00001619101010 s00000F100E011E
+t08081C08080906 u0000111111130D v00001111110A04 w0000111115150A x0000110A040A11 y0000111111110F010E z00001F0204081F`
+  .split(/\s/).map((s) => [s[0], s.slice(1).match(/../g)!.map((row) => parseInt(row, 16))]));
+// Each letter without the empty columns beside it, so narrow ones sit close together.
+const trimmed = (c: string) => {
+  const rows = SMALL[c] ?? FONT[c] ?? [];
+  const used = [0, 1, 2, 3, 4].filter((i) => rows.some((row) => (row >> (4 - i)) & 1));
+  return { rows, from: used[0] ?? 0, wide: used.length ? used.at(-1)! - used[0] + 1 : 2 }; // a space is 2
+};
+const spanOf = (text: string) => [...text].reduce((n, c) => n + trimmed(c).wide + 1, -1);
 
 // Without accents or typographer's marks. The fonts have nothing else.
 export const typed = (text: string) => text.normalize('NFD').replace(/[‘’`]/g, "'").replace(/[“”]/g, '"').replace(/…/g, '...').replace(/[–—]/g, '-').replace(/ß/g, 'ss')
@@ -93,8 +107,8 @@ export function linesIn({ section }: Moment, beat: number): Line[] {
 }
 
 // Draws one of the pixel styles on a screen of w by h chunky pixels. The big ones go
-// as close to its edges as `inset`.
-export function drawWords(pen: Pen, style: string, track: Track, m: Moment, position: number, w: number, h: number, inset = INSET) {
+// as close to its edges as `inset`. `over` means there's something behind it to leave showing.
+export function drawWords(pen: Pen, style: string, track: Track, m: Moment, position: number, w: number, h: number, inset = INSET, over = false) {
   const ink = pen.fillStyle;
   const erase = (x: number, y: number, wide: number, tall: number) => { pen.fillStyle = '#000'; pen.fillRect(x, y, wide, tall); pen.fillStyle = ink; };
   const frame = (x: number, y: number, wide: number, tall: number, k: number) => {
@@ -133,8 +147,22 @@ export function drawWords(pen: Pen, style: string, track: Track, m: Moment, posi
     return { rows: rows.slice(top, top + most), first: rows.slice(0, top).flat().length };
   };
 
-  if (style === 'lyrics-line') drawBig(pen, m.section.lines[m.line], 'sans', inset, inset, w - inset * 2, h - inset * 2);
+  if (style === 'hello') drawHello(pen, line, into, w, h);
+  if (style === 'italic') drawBig(pen, m.section.lines[m.line], 'italic', inset, inset, w - inset * 2, h - inset * 2);
   if (style === 'lyrics-block') drawBig(pen, m.section.lines.join('\n'), 'serif', inset, inset, w - inset * 2, h - inset * 2);
+
+  if (style === 'lyrics-line') {
+    const { size: k, rows } = layOut(line.typed, w - inset * 2, h - inset * 2, 10, 9, spanOf, 2);
+    const top = Math.round((h - (rows.length * 10 - 2) * k) / 2);
+    rows.forEach((row, r) => {
+      let x = inset;
+      for (const c of row) {
+        const { rows: dots, from, wide } = trimmed(c);
+        dots.forEach((dot, j) => { for (let i = 0; i < wide; i++) if ((dot >> (4 - from - i)) & 1) pen.fillRect(x + i * k, top + (r * 10 + j) * k, k, k); });
+        x += (wide + 1) * k;
+      }
+    });
+  }
 
   // The subtitle, as big as it goes.
   if (style === 'shout') {
@@ -206,6 +234,7 @@ export function drawWords(pen: Pen, style: string, track: Track, m: Moment, posi
   }
 
   // A still field of faint letters that keep changing. Words scramble, lock in bold, and sink back.
+  // Over a scene, only the places where words go.
   if (style === 'cipher') {
     const field = (k: number) => ({ k, cw: 6 * k, ch: 8 * k, columns: Math.floor(inner / (6 * k)), most: Math.floor((h - INSET * 2) / (8 * k)) });
     const { k, cw, ch, columns } = [3, 2].map(field).find((f) => lines.every((l) => longest(l.words) <= f.columns && wrap(l.words, f.columns).length <= f.most)) ?? field(1);
@@ -233,7 +262,7 @@ export function drawWords(pen: Pen, style: string, track: Track, m: Moment, posi
       const cell = sung(n);
       if (cell) { if (cell.age < 0.3 && /\w/.test(cell.c)) letter(pen, any(n, 20), x, y, k, Math.max(1, k - 1)); else letter(pen, cell.c, x, y, k); continue; }
       if (!cells.has(n) && ((c && sung(n - 1)) || (c < across - 1 && sung(n + 1)))) continue; // space around words
-      if (Math.sin(c * 0.55 + seconds * 0.5) + Math.sin(r * 0.8 - seconds * 0.37 + c * 0.2) > -0.75) letter(pen, any(n, 1.2 + random(n, 5) * 2.2), x, y, k, 1);
+      if (over ? cells.has(n) : Math.sin(c * 0.55 + seconds * 0.5) + Math.sin(r * 0.8 - seconds * 0.37 + c * 0.2) > -0.75) letter(pen, any(n, 1.2 + random(n, 5) * 2.2), x, y, k, 1);
     }
   }
 
@@ -251,7 +280,12 @@ export function drawWords(pen: Pen, style: string, track: Track, m: Moment, posi
     const [is, was] = [lay(line), lay(lines[m.line - 1])];
     const age = into * track.beat; // seconds
     const [left, top] = [Math.round((w - columns * tw) / 2), Math.round((h - rows * th) / 2)];
+    // Over a scene, the board is only as tall as the part needs.
+    const most = Math.max(...lines.map((l) => wrap(l.words, columns).length));
+    const [first, last] = over ? [Math.max(0, Math.floor((rows - most) / 2)), Math.min(rows, Math.floor((rows - most) / 2) + most)] : [0, rows];
+    if (over) erase(left - 4, top + first * th - 4, columns * tw + 7, (last - first) * th + 6);
     is.forEach((c, i) => {
+      if (i < first * columns || i >= last * columns) return;
       const starts = (i % columns) * 0.018 + Math.floor(i / columns) * 0.05;
       const turning = c !== was[i] && age >= starts && age < starts + 0.18 + random(i, m.line) * 0.22;
       const shown = age < starts ? was[i] : turning ? String.fromCharCode(65 + Math.floor(random(i, Math.floor(age * 24) + m.line * 50) * 26)) : c;
