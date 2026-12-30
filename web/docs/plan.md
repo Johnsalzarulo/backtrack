@@ -218,7 +218,8 @@ Counted from the real show in December 2026. This is the size to design for.
 - 11 songs with 99 parts, and 1 set: 9 songs, 5 videos, 1 countdown, and 3
   audience games that won't carry over
 - Only major and minor chords
-- Lyric lines mostly run 2 to 4 bars each, so spreading lines evenly suits them
+- Lyric lines average 1 to 4 bars in nearly every section, so the screen should
+  show enough lines to cover about four bars
 - 3 drum kits, 3 pad sounds, 3 bass sounds, and 20 drum patterns in use
 - About 305 MB in total: 172 MB of visuals (66 of 67 are GIFs), 122 MB of video
   clips, and 11 MB of sounds
