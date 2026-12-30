@@ -5,8 +5,8 @@ perform from a laptop, never touch JSON.
 
 **Status: Phase 2.** Songs can be played, edited, and pasted in from Notes, sets
 can be built, rehearsed, and performed with a TV window, and everything works
-offline. Login and syncing are built and need the setup below.
-Read [the plan](docs/plan.md).
+offline. Songs, sets, images, and videos sync between devices. Next is a full
+rehearsal on the real rig. Read [the plan](docs/plan.md).
 
 | Task | Command (in `web/`) |
 |---|---|
@@ -53,6 +53,8 @@ Preview deployments keep their songs in a separate file.
   window is in charge and the TV window draws what it's told
 - `src/stage.ts`: everything the audience sees, also used for previews
 - `src/visuals.ts`: the drawn styles and effects
+- `src/SongScreen.tsx`, `src/SectionScreen.tsx`, `src/Drums.tsx`, `src/Look.tsx`: editing
+  a song, a part, its drum beat, and what the audience sees
 - `src/media.ts`: images and videos on the device, and sharing them. `api/media.ts`
   hands out permission, and files go straight to and from Vercel Blob
 - `src/SetScreen.tsx`: builds a set and rehearses it in order

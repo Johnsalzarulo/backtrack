@@ -123,4 +123,4 @@ function App() {
 
 document.addEventListener('gesturestart', (e) => e.preventDefault()); // iPhone pinch zoom
 const root = createRoot(document.getElementById('root')!);
-open().then(() => root.render(<App />), (e) => root.render(<p className="banner" role="alert">Couldn't open your songs: {e.message}</p>));
+open(!location.hash.startsWith('#/tv')).then(() => root.render(<App />), (e) => root.render(<p className="banner" role="alert">Couldn't open your songs: {e.message}</p>));

@@ -42,7 +42,8 @@ const subscribe = (l: () => void) => { listeners.add(l); return () => { listener
 export const useStore = () => useSyncExternalStore(subscribe, () => snapshot);
 export const getLibrary = () => library;
 
-export async function open() {
+// The TV window only listens. Syncing is up to the window that runs the show.
+export async function open(syncing: boolean) {
   const request = indexedDB.open('backtrack', 1);
   request.onupgradeneeded = () => {
     request.result.createObjectStore('songs', { keyPath: 'id' });
@@ -63,16 +64,28 @@ export async function open() {
     await done(table('songs').put(record));
   }
   navigator.storage?.persist?.();
+  tabs.onmessage = ({ data }) => { changedElsewhere(data).catch(() => {}); };
   announce();
+  if (!syncing) return;
   addEventListener('online', sync);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
   sync();
 }
 
+// Every open tab has its own copy of the songs, so they tell each other about changes.
+const tabs = new BroadcastChannel('backtrack-songs');
+async function changedElsewhere(id: string) {
+  const record = await done<Local | undefined>(table('songs', 'readonly').get(id));
+  if (!record || JSON.stringify(record) === JSON.stringify(records.get(id))) return;
+  if (JSON.stringify(record.song) !== JSON.stringify(records.get(id)?.song)) undo.delete(id);
+  records.set(id, record);
+  announce();
+}
+
 function write(record: Local) {
   records.set(record.id, record);
   done(table('songs').put(record)).then(
-    () => { if (saveError) { saveError = ''; announce(); } },
+    () => { tabs.postMessage(record.id); if (saveError) { saveError = ''; announce(); } },
     (e) => { saveError = `Not saved: ${e?.message ?? 'this device is out of space'}`; announce(); },
   );
 }
@@ -124,6 +137,8 @@ export async function sync() {
     announce();
   } catch {
     setSync(navigator.onLine ? 'failed' : 'offline');
+    clearTimeout(timer);
+    timer = window.setTimeout(sync, 30_000);
   } finally {
     syncing = false;
   }

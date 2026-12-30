@@ -1,4 +1,5 @@
 // Images and videos, kept on this device and found by file name.
+import { upload } from '@vercel/blob/client';
 import { useSyncExternalStore } from 'react';
 import { toPath } from './mediaNames.ts';
 import type { Song, Video } from './model.ts';
@@ -26,7 +27,7 @@ let have: ReadonlyMap<string, number> = new Map(); // on this device, with sizes
 const listeners = new Set<() => void>();
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 const announce = () => listeners.forEach((l) => l());
-export async function refreshMedia() {
+async function refreshMedia() {
   const store = await files('readonly');
   const [names, blobs] = await Promise.all([done(store.getAllKeys()) as Promise<string[]>, done(store.getAll()) as Promise<Blob[]>]);
   have = new Map(names.map((n, i) => [n, blobs[i].size]));
@@ -120,19 +121,26 @@ export async function shareMedia() {
       change({ error: '' });
       const waiting = unsent(have.keys(), sharing.files!, seen());
       if (!waiting.length) continue;
-      const { upload } = await import('@vercel/blob/client');
+      let failed: unknown = null; // one bad file doesn't hold up the rest
       for (const [i, name] of waiting.entries()) {
         const blob = await getMedia(name);
         if (!blob) continue; // deleted meanwhile
         const left = waiting.length - i;
         change({ sending: { name, left, percent: 0 } });
-        await upload(folder + toPath(name), blob, {
-          access: 'private', handleUploadUrl: '/api/media', contentType: blob.type || undefined, multipart: blob.size > 20_000_000,
-          onUploadProgress: ({ percentage }) => change({ sending: { name, left, percent: Math.round(percentage) } }),
-        });
+        try {
+          await upload(folder + toPath(name), blob, {
+            access: 'private', handleUploadUrl: '/api/media', contentType: blob.type || undefined, multipart: blob.size > 20_000_000,
+            onUploadProgress: ({ percentage }) => change({ sending: { name, left, percent: Math.round(percentage) } }),
+          });
+        } catch (e) {
+          if (!navigator.onLine) throw e;
+          failed = new Error(`${name}: ${(e as Error).message}`);
+          continue;
+        }
         setSeen(seen().add(name));
         change({ files: new Map(sharing.files).set(name, blob.size) });
       }
+      if (failed) throw failed;
     } while (again);
   } catch (e) {
     change(trouble(e));
@@ -196,7 +204,8 @@ async function download(name: string, size: number) {
     }
     if (got !== size) throw new Error(`${name} didn't download completely`);
     await keep(name, new Blob(parts, { type: response.headers.get('content-type') ?? '' }));
-    await refreshMedia();
+    have = new Map(have).set(name, size);
+    announce();
   } finally {
     const next = queue.shift();
     if (next) next(); else lanes--;
