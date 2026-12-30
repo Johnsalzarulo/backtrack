@@ -49,7 +49,7 @@ interface Now { track: Track; song: Song; set?: { id: string; item: SetItem } }
 
 function App() {
   const { songs, sets, saveError, syncState } = useStore();
-  const [page, id, sectionId] = useRoute();
+  const [page, id, sectionId = '', tab = ''] = useRoute(); // a song's own tabs sit where a section id would
   const offline = useOffline();
   const [now, setNow] = useState<Now | null>(null);
   const [cue, setCue] = useState<{ set: string; item: string } | null>(null); // where a set is up to
@@ -114,8 +114,8 @@ function App() {
       {(problem || saveError) && <p className="banner" role="alert">{problem || saveError}</p>}
       {page === 'new' ? <PasteScreen />
         : set ? <SetScreen key={set.id} set={set} songs={songs} cue={cue?.set === set.id ? cue.item : null} stopped={stopped} onPlay={(item) => playItem(set, item)} />
-        : song && section ? <SectionScreen key={section.id} song={song} section={section} onPlay={(from) => play(song, from)} />
-        : song ? <SongScreen song={song} stoppedAt={stopped?.song === song.id ? stopped.section : null} onPlay={(from) => play(song, from)} />
+        : song && section ? <SectionScreen key={section.id} song={song} section={section} tab={tab} onPlay={(from) => play(song, from)} />
+        : song ? <SongScreen key={song.id} song={song} tab={sectionId} stoppedAt={stopped?.song === song.id ? stopped.section : null} onPlay={(from) => play(song, from)} />
         : <LibraryScreen offline={offline.state} tab={page === 'media' ? 'media' : page === 'sets' || page === 'set' || page === 'show' ? 'sets' : 'songs'} />}
     </>
   );

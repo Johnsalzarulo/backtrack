@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { barCount, songLength } from './engine.ts';
 import { barsOf, isSet, newId, progressionOf } from './model.ts';
 import type { Section, Song, Visuals } from './model.ts';
-import { Choice, Confirm, Number, Row, Rule, Text, clock } from './parts.tsx';
+import { Choice, Confirm, Number, Row, Rule, Tabs, Text, clock } from './parts.tsx';
 import { canUndo, edit, getLibrary, removeDoc, undoEdit, versionsOf } from './store.ts';
 import type { Version } from './store.ts';
 import { Preview } from './Look.tsx';
@@ -14,8 +14,11 @@ export function UndoButton({ id }: { id: string }) {
 
 export const chordLine = (song: Song, section: Section) => progressionOf(song, section).chords.map((c) => c.symbol + (c.bars > 1 ? `×${c.bars}` : '')).join(' ');
 
-export function SongScreen({ song, stoppedAt, onPlay }: { song: Song; stoppedAt: string | null; onPlay: (from: number) => void }) {
+const TABS = { '': 'Parts', sound: 'Sound', visuals: 'Visuals', details: 'Details' };
+
+export function SongScreen({ song, tab, stoppedAt, onPlay }: { song: Song; tab: string; stoppedAt: string | null; onPlay: (from: number) => void }) {
   const { sounds } = getLibrary();
+  const now = tab in TABS ? tab : '';
   const [details, setDetails] = useState(false);
   const set = (tag: string, values: Partial<Song>) => edit(song.id, tag, (s) => ({ ...s, ...values }));
   const look = (values: Visuals) => edit(song.id, 'visuals', (s) => ({ ...s, visuals: { ...s.visuals, ...values } }));
@@ -23,7 +26,7 @@ export function SongScreen({ song, stoppedAt, onPlay }: { song: Song; stoppedAt:
   const addSection = () => edit(song.id, 'add', (s) => {
     const last = s.sections.at(-1);
     const added: Section = last
-      ? { ...last, id: newId(), name: 'New section', lyrics: '', visuals: {} }
+      ? { ...last, id: newId(), name: 'New part', lyrics: '', visuals: {} }
       : { id: newId(), name: 'Verse 1', progression: 'new', repeats: 1, lyrics: '', pattern: 'Backbeat 8ths', pad: 1, bass: 1, visuals: {} };
     return { ...s, progressions: last ? s.progressions : [{ id: 'new', name: 'Verse', chords: [{ symbol: 'C', bars: 4 }] }], sections: [...s.sections, added] };
   });
@@ -44,8 +47,10 @@ export function SongScreen({ song, stoppedAt, onPlay }: { song: Song; stoppedAt:
         </div>
       )}
 
-      <section className="card">
-        <Rule>Sections</Rule>
+      <Tabs label="Song" base={`#/song/${song.id}`} now={now} names={TABS} />
+
+      {now === '' && <section className="card">
+        <Rule>Parts</Rule>
         <ol className="list">
           {song.sections.map((s, i) => (
             <li key={s.id} className={i === stopped ? 'here' : ''}>
@@ -57,7 +62,7 @@ export function SongScreen({ song, stoppedAt, onPlay }: { song: Song; stoppedAt:
             </li>
           ))}
         </ol>
-        <button onClick={addSection}>Add a section</button>
+        <button onClick={addSection}>Add a part</button>
         {song.unused.length > 0 && (
           <>
             <p className="dim">Written but not in the play order. Tap to add to the end.</p>
@@ -66,26 +71,31 @@ export function SongScreen({ song, stoppedAt, onPlay }: { song: Song; stoppedAt:
             ))}</div>
           </>
         )}
-      </section>
+      </section>}
 
-      <section className="card">
-        <Rule>Song</Rule>
-        <Text label="Title" value={song.title} onChange={(title) => set('title', { title })} />
-        <Text label="Key" value={song.key} onChange={(key) => set('key', { key })} />
+      {now === 'sound' && <section className="card">
+        <Rule>Sound</Rule>
         <Number label="BPM" value={song.bpm} min={40} max={240} onChange={(bpm) => set('bpm', { bpm })} />
         <Number label="Count-in" value={song.countIn} min={1} max={4} unit={song.countIn === 1 ? 'bar' : 'bars'} onChange={(countIn) => set('countIn', { countIn })} />
         <Choice label="Drums" value={song.kit} options={Object.keys(sounds.kits)} onChange={(kit) => set('kit', { kit })} />
         <Choice label="Pad" value={song.pad} options={Object.keys(sounds.pads)} onChange={(pad) => set('pad', { pad })} />
         <Choice label="Bass" value={song.bass} options={Object.keys(sounds.basses)} onChange={(bass) => set('bass', { bass })} />
-      </section>
+      </section>}
 
-      <section className="card">
+      {now === 'visuals' && <section className="card">
         <Rule>Visuals</Rule>
-        <p className="dim">What the audience sees. Each section can change it.</p>
+        <p className="dim">What the audience sees. Each part can change it.</p>
         <Choice label="Style" value={song.visuals.visualizer ?? 'constellation'} options={STYLES} onChange={(visualizer) => look({ visualizer })} />
         <Choice label="Screen" value={song.visuals.theme === 'light' ? 'light' : 'dark'} options={{ dark: 'Dark, lit shapes', light: 'Lit, dark shapes' }} onChange={(theme) => look({ theme })} />
         <Choice label="Images" value={song.visuals.tint ?? 'amber'} options={{ amber: 'Amber', color: 'Original colors' }} onChange={(tint) => look({ tint: tint === 'color' ? 'color' : undefined })} />
         {song.sections.length > 0 && <Preview song={song} />}
+      </section>}
+
+      {now === 'details' && <>
+      <section className="card">
+        <Rule>Song</Rule>
+        <Text label="Title" value={song.title} onChange={(title) => set('title', { title })} />
+        <Text label="Key" value={song.key} onChange={(key) => set('key', { key })} />
       </section>
 
       <section className="card">
@@ -94,6 +104,7 @@ export function SongScreen({ song, stoppedAt, onPlay }: { song: Song; stoppedAt:
         {details && <History song={song} />}
         <Confirm ask="Tap again to delete" onConfirm={async () => { await removeDoc(song); location.hash = '#/'; }}>Delete song</Confirm>
       </section>
+      </>}
     </main>
   );
 }
