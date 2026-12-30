@@ -87,7 +87,7 @@ All of these are the demo show from [`examples/`](examples/BackTrack).
 ├── Tests/BackTrackTests/      # Golden-path unit tests
 ├── examples/BackTrack/        # Demo show: copy to ~/BackTrack
 ├── scripts/                   # Tests, iPad simulator, demo sample generator
-├── docs/                      # iPad deploy guide, v1 plan, screenshots
+├── docs/                      # iPad deploy guide, screenshots
 └── AGENTS.md                  # Orientation for coding agents and contributors
 ```
 
@@ -713,11 +713,11 @@ apply. Tune via system volume or `AVSpeechUtterance.volume`.
 
 - `TransmissionPacing.charDuration` — typing reveal speed,
   default 0.04 s per character.
-- `KeyboardHandler.transmissionEchoSeconds` — `YOU SENT: …`
+- `TransmissionController.transmissionEchoSeconds` — `YOU SENT: …`
   minimum duration, default 1.5 s.
-- `KeyboardHandler.transmissionPreIncomingSeconds` — blank
+- `TransmissionController.transmissionPreIncomingSeconds` — blank
   between echo and next incoming, default 0.7 s.
-- `KeyboardHandler.transmissionDeletedFlashSeconds` — DELETED
+- `TransmissionController.transmissionDeletedFlashSeconds` — DELETED
   flash on a manual abort press, default 0.8 s.
 
 **Operator escape hatch**: `←` / `→` / `Space` all advance the
@@ -1190,7 +1190,7 @@ song and mix info; the right column holds what changes moment to moment.
 - **Lyrics**: full text of the active part, sized for arm's length.
 - **Next part peek**: a `NEXT — PARTNAME` line shows the first line of the upcoming part (or the queued part if `↑ ↓` is pending), so the first lyric of a chorus isn't a surprise.
 - **Visuals preview**: a live thumbnail of what the audience sees.
-- **OUT**: system default output device with a signal-present dot.
+- **OUT**: system default output device.
 
 On countdowns, interstitials, and audience interactives, the song blocks
 are replaced by that item's details. In tweak mode the right column
@@ -1505,7 +1505,7 @@ Shared logic lives in **BackTrackCore**; platform shells are separate targets.
 **BackTrackCore** (Mac + iPad)
 
 - `AppState.swift` — observable state (transport, lineup, inventories)
-- `ShowController.swift` — shared transport / setlist / part actions
+- `JSONFolder.swift` — decode-every-file-in-a-folder step shared by the loaders
 - `LineupBuilder.swift` — lineup build + perform-only filter (iPad skips non-songs)
 - `ContentStore.swift` — content paths, library import, visuals/video scan helpers
 - `PlatformCapabilities.swift` — `.full` (Mac) vs `.performOnly` (iPad)
@@ -1520,7 +1520,8 @@ Shared logic lives in **BackTrackCore**; platform shells are separate targets.
 
 - `App.swift` — entry point, coordinator wiring
 - `ContentView.swift` — SwiftUI HUD
-- `KeyboardHandler.swift` — NSEvent local monitor, audience-interactive state machines
+- `KeyboardHandler.swift` — NSEvent local monitor, lineup navigation
+- `TransmissionController.swift`, `LotteryController.swift` — audience-interactive state machines
 - `VisualsView.swift`, `VisualView.swift`, `CountdownView.swift`, `AudienceInteractiveView.swift`
 - `PostEffectsView.swift`, `TelemetryView.swift`, `LyricsVisualizers.swift`, `VideoClipView.swift`
 - `IdleStaticView.swift`, `FileWatcher.swift`, `AudioDevices.swift`, `Tweak.swift`
@@ -1528,6 +1529,7 @@ Shared logic lives in **BackTrackCore**; platform shells are separate targets.
 **BackTrackPadKit** (iPad only)
 
 - `PadCoordinator.swift` — sandbox library, bootstrap, perform-only show wiring
+- `ShowController.swift` — transport / setlist / part actions
 - `PerformView.swift` — touch HUD (lyrics, chords, bar/beat, transport)
 - `LibraryImportView.swift` — copy-on-import from Files / AirDrop
 

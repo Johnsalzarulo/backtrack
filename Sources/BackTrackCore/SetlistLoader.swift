@@ -26,49 +26,20 @@ package enum SetlistLoader {
     }
 
     package static func loadAll(from dir: URL) -> Result {
-        var setlists: [Setlist] = []
-        var issues: [String] = []
-
-        let fm = FileManager.default
-        guard fm.fileExists(atPath: dir.path) else {
-            return Result(setlists: [], issues: [])
+        let (items, issues) = JSONFolder.load(dir) { (raw: SetlistJSON, url: URL) in
+            try compile(raw, sourceURL: url)
         }
-        let entries: [URL]
-        do {
-            entries = try fm.contentsOfDirectory(
-                at: dir,
-                includingPropertiesForKeys: nil
-            ).filter { $0.pathExtension.lowercased() == "json" }
-             .sorted { $0.lastPathComponent < $1.lastPathComponent }
-        } catch {
-            issues.append("failed to read Setlists directory: \(error.localizedDescription)")
-            return Result(setlists: [], issues: issues)
-        }
-
-        for url in entries {
-            do {
-                let data = try Data(contentsOf: url)
-                let raw = try JSONDecoder().decode(SetlistJSON.self, from: data)
-                let setlist = try compile(raw, sourceURL: url)
-                setlists.append(setlist)
-            } catch let err as SetlistValidationError {
-                issues.append("\(url.lastPathComponent): \(err.description)")
-            } catch {
-                issues.append("\(url.lastPathComponent): \(error.localizedDescription)")
-            }
-        }
-
-        return Result(setlists: setlists, issues: issues)
+        return Result(setlists: items, issues: issues)
     }
 
     private static func compile(_ raw: SetlistJSON, sourceURL: URL) throws -> Setlist {
         guard !raw.name.isEmpty else {
-            throw SetlistValidationError("name cannot be empty")
+            throw ContentError("name cannot be empty")
         }
         var items: [SetlistItemRef] = []
         for (idx, raw) in raw.items.enumerated() {
             guard !raw.ref.isEmpty else {
-                throw SetlistValidationError("item \(idx + 1) has empty ref")
+                throw ContentError("item \(idx + 1) has empty ref")
             }
             // Normalize the kind string so authors can write
             // "audience-interactive" / "audience_interactive" / etc.
@@ -87,16 +58,11 @@ package enum SetlistLoader {
             case "audience-interactive", "audienceinteractive":
                 items.append(.audienceInteractive(name: raw.ref))
             default:
-                throw SetlistValidationError(
+                throw ContentError(
                     "item \(idx + 1) ('\(raw.ref)') kind '\(raw.kind)' — expected 'song', 'countdown', 'interstitial', or 'audience-interactive'"
                 )
             }
         }
         return Setlist(sourceURL: sourceURL, name: raw.name, items: items)
     }
-}
-
-package struct SetlistValidationError: Error, CustomStringConvertible {
-    package let description: String
-    package init(_ description: String) { self.description = description }
 }

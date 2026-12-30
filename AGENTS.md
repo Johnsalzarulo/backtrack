@@ -47,9 +47,6 @@ active setlist into a lineup, `Clock` ticks 16th notes and triggers
 - **Countdown fields mirror song fields on purpose** (`bpm`, `kit`, `pattern`,
   `chords`). Keep names and keybindings consistent between the two.
 - **Setlist items use `ref`, not `name`,** and it must match the target's `name`.
-- `scripts/mark_package.py` was a one-time migration that rewrites Core source
-  files. You shouldn't need it.
-- `docs/ipad-performer-v1-plan.md` is a historical plan, not current status.
 
 ## When you change something
 

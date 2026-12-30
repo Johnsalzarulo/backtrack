@@ -3,13 +3,6 @@ import CoreAudio
 import Foundation
 
 enum AudioDevices {
-    static func defaultInputName() -> String? {
-        guard let id = defaultDeviceID(selector: kAudioHardwarePropertyDefaultInputDevice) else {
-            return nil
-        }
-        return name(for: id)
-    }
-
     static func defaultOutputName() -> String? {
         guard let id = defaultDeviceID(selector: kAudioHardwarePropertyDefaultOutputDevice) else {
             return nil

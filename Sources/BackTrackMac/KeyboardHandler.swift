@@ -15,9 +15,15 @@ final class KeyboardHandler {
     let state: AppState
     let clock: Clock
     let audio: AudioEngineController
-    private let show: ShowController
 
     private var monitor: Any?
+
+    private lazy var transmission = TransmissionController(state: state, audio: audio) { [weak self] in
+        self?.nextLineupItem()
+    }
+    private lazy var lottery = LotteryController(state: state, audio: audio) { [weak self] in
+        self?.nextLineupItem()
+    }
 
     // Pending auto-advance for an interstitial that has a `duration`
     // set. Cancelled whenever the lineup cursor moves (so navigating
@@ -50,62 +56,10 @@ final class KeyboardHandler {
     // auto-hiding back to the song's normal visuals.
     private static let telemetryHoldSeconds: TimeInterval = 5
 
-    // Pending transition for the active "transmission" audience-
-    // interactive (e.g. The Breakup). The transmission walks through
-    // a sequence of phases — incoming → replyEcho → preIncomingBlank
-    // → next incoming, or → deletedFlash → lineup advance. Each
-    // transition fires from the previous one's work item; this field
-    // holds the currently-pending one so we can cancel cleanly when
-    // the lineup cursor moves.
-    private var transmissionTimer: DispatchWorkItem?
-
-    // Minimum time "YOU SENT: <reply>" stays on screen after an
-    // audience press. Short replies hit this floor; longer replies
-    // grow the echo phase to match the estimated TTS speaking
-    // duration so Tom's voice isn't cut mid-sentence — see
-    // `estimatedReplyEchoDuration(for:)`.
-    private static let transmissionEchoSeconds: TimeInterval = 1.5
-
-    // Estimated seconds-per-character for the male reply voice at
-    // its current rate (0.9 × default). Tuned empirically against
-    // the shipped scripts — short replies finish comfortably, long
-    // replies have room to land before the phase advances. Bump if
-    // a slower system voice gets cut, drop if pacing drags.
-    private static let transmissionTtsPerChar: TimeInterval = 0.085
-
-    // Pre-delay built into speakReply (matches AudioEngine's value)
-    // — the speech doesn't actually start until this fraction of a
-    // second after the press, so we add it to the echo duration.
-    private static let transmissionReplyPreDelay: TimeInterval = 0.2
-
-    // Echo-phase duration for a given reply text. Returns the max of
-    // the floor and the estimated speech duration plus trailing
-    // padding, so the audience sees the YOU SENT card stay up while
-    // Tom is reading it.
-    private static func estimatedReplyEchoDuration(for text: String) -> TimeInterval {
-        let speaking = TimeInterval(text.count) * transmissionTtsPerChar
-        let estimated = transmissionReplyPreDelay + speaking + 0.4  // 0.4s trailing buffer
-        return max(transmissionEchoSeconds, estimated)
-    }
-    // How long the screen sits blank between the reply echo and the
-    // next incoming — sells the "they're typing on the other end"
-    // pause without dragging.
-    private static let transmissionPreIncomingSeconds: TimeInterval = 0.7
-    // How long "DELETED" flashes before the lineup auto-advances on
-    // an "abort" path (e.g. DELETE on the opening gate).
-    private static let transmissionDeletedFlashSeconds: TimeInterval = 0.8
-
-    // Used to dispatch button presses on a transmission item without
-    // the call-site needing to know the "1=green, 2=red" mapping.
-    private enum TransmissionButton {
-        case green, red
-    }
-
     init(state: AppState, clock: Clock, audio: AudioEngineController) {
         self.state = state
         self.clock = clock
         self.audio = audio
-        self.show = ShowController(state: state, clock: clock)
         // Bridge the closure VisualsView calls when an interstitial's
         // timer or video runs out. Captures self weakly so this
         // doesn't keep KeyboardHandler alive past app teardown.
@@ -142,8 +96,8 @@ final class KeyboardHandler {
         // happens to be on at app launch (typically index 0). Covers
         // the rare case where the very first item is a transmission
         // or lottery.
-        seedTransmissionIfNeeded()
-        seedLotteryIfNeeded()
+        transmission.startIfNeeded()
+        lottery.startIfNeeded()
     }
 
     deinit {
@@ -468,7 +422,7 @@ final class KeyboardHandler {
     private func toggleTransport() {
         switch state.currentLineupItem {
         case .song?:
-            show.toggleTransport()
+            clock.toggleTransport()
         case .countdown?:
             toggleCountdown()
         case .interstitial?:
@@ -534,8 +488,8 @@ final class KeyboardHandler {
         clearTelemetry()
         state.wrongButtonAt = .distantPast
         clearSongEffectOverride()
-        clearTransmission()
-        clearLottery()
+        transmission.stop()
+        lottery.stop()
     }
 
     // Put the cursor on an item and start whatever it runs on arrival.
@@ -546,100 +500,8 @@ final class KeyboardHandler {
         state.pendingPartIndex = nil
 
         scheduleInterstitialAutoAdvanceIfNeeded()
-        seedTransmissionIfNeeded()
-        seedLotteryIfNeeded()
-    }
-
-    // If the new current item is a transmission audience-interactive,
-    // initialize its phase to the first exchange so the audience sees
-    // an INCOMING message the moment the cursor lands. No-op on every
-    // other item kind (and on transmissions whose script is empty,
-    // which the loader rejects anyway).
-    private func seedTransmissionIfNeeded() {
-        guard let interactive = state.currentAudienceInteractive,
-              case .transmission = interactive.kind,
-              let script = interactive.transmission,
-              let firstId = script.firstExchangeId else { return }
-        enterTransmissionIncoming(exchangeId: firstId)
-    }
-
-    // Single entry point for putting the phase into .incoming. Sets
-    // the start time and — if the new exchange has an autoAdvance
-    // block — schedules the timer that fires after typing + hold.
-    // Used by initial seeding, the post-blank transition, and the
-    // gate-skip path. Never call `state.transmissionPhase = .incoming`
-    // directly outside this function.
-    private func enterTransmissionIncoming(exchangeId: String) {
-        let now = Date()
-        state.transmissionPhase = .incoming(exchangeId: exchangeId, startedAt: now)
-        // Look up the exchange so we can both play the arrival sound
-        // and schedule any auto-advance.
-        guard let interactive = state.currentAudienceInteractive,
-              let script = interactive.transmission,
-              let exchange = script.exchange(id: exchangeId) else { return }
-        // Arrival SFX — "doot doot" for incoming messages, the
-        // death arpeggio for GAME OVER beats, nothing for OUTGOING
-        // or gates. See TransmissionExchange.effectiveArrivalSound
-        // for the default rules + per-exchange override.
-        switch exchange.effectiveArrivalSound {
-        case .doot:
-            audio.playMessageReceivedDoot()
-        case .death:
-            audio.playTransmissionEndSound()
-        case .none:
-            break
-        }
-        // TTS reads the message body in parallel with the typing
-        // animation — female voice for INCOMING, male for OUTGOING.
-        // Gate / GAME OVER / custom-header exchanges skip TTS (the
-        // SFX carries them dramatically; the words would just feel
-        // redundant).
-        if !exchange.incoming.isEmpty {
-            switch exchange.header.uppercased() {
-            case "INCOMING":
-                audio.speakIncoming(exchange.incoming)
-            case "OUTGOING":
-                audio.speakOutgoing(exchange.incoming)
-            default:
-                break
-            }
-        }
-        guard let auto = exchange.autoAdvance else { return }
-        // Timer = typing duration + hold seconds. The audience never
-        // sees the message snap to a still state before the hold —
-        // typing finishes, the message holds, then we transition.
-        let typingDuration = TimeInterval(exchange.incoming.count) * TransmissionPacing.charDuration
-        let totalDelay = typingDuration + auto.holdSeconds
-        transmissionTimer?.cancel()
-        let work = DispatchWorkItem { [weak self] in
-            self?.performTransmissionAutoAdvance(to: auto.next)
-        }
-        transmissionTimer = work
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + totalDelay,
-            execute: work
-        )
-    }
-
-    // Auto-advance is structurally similar to a normal press
-    // transition but skips the reply echo (there's no reply to
-    // echo) and uses a silent abort path (no DELETED flash —
-    // auto-advancing to abort means the bit ended naturally, not
-    // that anyone deleted anything).
-    private func performTransmissionAutoAdvance(to next: TransmissionNext) {
-        transmissionTimer?.cancel()
-        transmissionTimer = nil
-        // Silence any in-flight speech before the next phase begins,
-        // so the previous message's voice doesn't trail into the
-        // next exchange or out into the next setlist item.
-        audio.stopSpeaking()
-        switch next {
-        case .abort:
-            state.transmissionPhase = .idle
-            nextLineupItem()
-        case .exchange(let nextId):
-            advanceToNextIncoming(nextId: nextId)
-        }
+        transmission.startIfNeeded()
+        lottery.startIfNeeded()
     }
 
     // Text/image interstitials with a `duration` field auto-advance
@@ -840,9 +702,9 @@ final class KeyboardHandler {
             // key, so the behavior is identical operator-side.
             nextLineupItem()
         case .transmission:
-            handleTransmissionPress(button: .green)
+            transmission.press(button: .green)
         case .lottery:
-            handleLotteryGreenPress()
+            lottery.pressGreen()
         }
     }
 
@@ -865,347 +727,8 @@ final class KeyboardHandler {
             // no-ops — neither a wrong-button error nor an advance.
             break
         case .transmission:
-            handleTransmissionPress(button: .red)
+            transmission.press(button: .red)
         }
-    }
-
-    // MARK: - Transmission state machine
-
-    // Audience press during a transmission. Only the .incoming phase
-    // is interactive — every other phase is mid-transition, playing
-    // out on a timer, and presses during it are no-ops. Terminal
-    // exchanges (no choices) also no-op so a tap on the final
-    // "mommy issues" message doesn't accidentally do anything. And
-    // presses during the typing reveal are also dropped — the
-    // audience shouldn't be able to skip past a message they haven't
-    // had a chance to read.
-    private func handleTransmissionPress(button: TransmissionButton) {
-        guard case .incoming(let exchangeId, let startedAt) = state.transmissionPhase,
-              let interactive = state.currentAudienceInteractive,
-              let script = interactive.transmission,
-              let exchange = script.exchange(id: exchangeId) else { return }
-        if exchange.isTerminal { return }
-        // Lockout while the message is still typing in. Empty-body
-        // exchanges (the opening gate) clear this immediately because
-        // there's nothing to type.
-        let elapsed = Date().timeIntervalSince(startedAt)
-        let charsRevealed = Int(elapsed / TransmissionPacing.charDuration)
-        if charsRevealed < exchange.incoming.count { return }
-        let choice: TransmissionChoice?
-        switch button {
-        case .green: choice = exchange.green
-        case .red:   choice = exchange.red
-        }
-        if let choice = choice {
-            // Normal press path — play the doot, transition phases.
-            audio.playMessageReceivedDoot()
-            applyTransmissionChoice(choice, fromExchange: exchange)
-        } else if exchange.bottomPrompt != nil {
-            // "Begging" press — exchange has a bottom prompt but no
-            // reply choices (e.g. "Mash 🔴 and 🟢 to beg" during the
-            // pre-GAME-OVER beat). Play the doot for feedback so the
-            // audience hears something happening, but don't advance.
-            // The exchange's own autoAdvance timer ends the moment.
-            audio.playMessageReceivedDoot()
-        }
-        // Other case: no choices and no bottomPrompt — silently drop
-        // (true terminal sit-forever exchanges).
-    }
-
-    // Drives the multi-step transition that follows an audience press:
-    //   - On "abort": brief DELETED flash → lineup advance.
-    //   - On a real exchange target: "YOU SENT: <text>" echo (1.0 s)
-    //     → blank (0.7 s) → next .incoming. Each step's work item is
-    //     cancelled if the lineup cursor moves before it fires.
-    //
-    // The echo is suppressed when the press happens on an exchange
-    // with no incoming body (the opening "NEW MESSAGE RECEIVED" gate)
-    // — there's nothing semantically to "reply" to, so showing
-    // "YOU SENT: READ" reads as a bug. Skip straight to the blank
-    // beat → next incoming.
-    private func applyTransmissionChoice(_ choice: TransmissionChoice, fromExchange: TransmissionExchange) {
-        transmissionTimer?.cancel()
-        // Audience interrupted the voice — silence the TTS so it
-        // doesn't continue talking past the moment they've moved on.
-        audio.stopSpeaking()
-        switch choice.next {
-        case .abort:
-            // No reply echo for the DELETE path — semantically it's a
-            // dismissal, not a sent message.
-            state.transmissionPhase = .deletedFlash
-            let advance = DispatchWorkItem { [weak self] in
-                guard let self = self else { return }
-                self.state.transmissionPhase = .idle
-                self.transmissionTimer = nil
-                self.nextLineupItem()
-            }
-            transmissionTimer = advance
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + Self.transmissionDeletedFlashSeconds,
-                execute: advance
-            )
-        case .exchange(let nextId):
-            if fromExchange.incoming.isEmpty || choice.isSilent {
-                // Two cases skip the reply echo:
-                //   - Gate-style exchange (no body to reply to, e.g.
-                //     the opening "NEW MESSAGE RECEIVED" + READ/DELETE).
-                //   - Silent stage-direction choice ("(say nothing)")
-                //     — the audience didn't actually send anything.
-                advanceToNextIncoming(nextId: nextId)
-            } else {
-                // Normal exchange: echo → blank → next incoming.
-                state.transmissionPhase = .replyEcho(text: choice.label, nextExchangeId: nextId)
-                // Speak the reply in the male voice (the player's
-                // voice). speakReply has a small preUtteranceDelay
-                // so it doesn't get smeared by the press-time doot.
-                audio.speakReply(choice.label)
-                let toBlank = DispatchWorkItem { [weak self] in
-                    self?.advanceToNextIncoming(nextId: nextId)
-                }
-                transmissionTimer = toBlank
-                // Echo duration scales with reply length so Tom's
-                // voice has time to finish reading even on the
-                // long replies ("we have so much life ahead",
-                // "i'm sorry you feel that way", etc.) without
-                // dragging on the short ones.
-                let echoDuration = Self.estimatedReplyEchoDuration(for: choice.label)
-                DispatchQueue.main.asyncAfter(
-                    deadline: .now() + echoDuration,
-                    execute: toBlank
-                )
-            }
-        }
-    }
-
-    // Pushes the phase from wherever-it-is into the
-    // .preIncomingBlank → .incoming(nextId) sequence. Shared between
-    // the normal echo path, the gate-skip path, the silent-choice
-    // path, and post-autoAdvance transitions.
-    private func advanceToNextIncoming(nextId: String) {
-        state.transmissionPhase = .preIncomingBlank(nextExchangeId: nextId)
-        let toIncoming = DispatchWorkItem { [weak self] in
-            self?.enterTransmissionIncoming(exchangeId: nextId)
-        }
-        transmissionTimer = toIncoming
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + Self.transmissionPreIncomingSeconds,
-            execute: toIncoming
-        )
-    }
-
-    // Cancels any pending transmission transition and resets the
-    // phase to idle. Called from selectLineupItem so a transmission
-    // that was mid-bit gets fully torn down before the next item
-    // starts. Also stops any in-flight TTS so the voice doesn't
-    // keep reading after the cursor has moved on. Idempotent.
-    private func clearTransmission() {
-        transmissionTimer?.cancel()
-        transmissionTimer = nil
-        state.transmissionPhase = .idle
-        audio.stopSpeaking()
-    }
-
-    // MARK: - Lottery state machine
-
-    // All pending phase-transition and tick-SFX work items for the
-    // active lottery. Held together so a cursor move (or operator
-    // bail via Space) can cancel the entire bit at once instead of
-    // letting a stray tick or fade-out fire after the lineup has
-    // moved on. Cleared by `clearLottery`.
-    private var lotteryTimers: [DispatchWorkItem] = []
-
-    // Convenience: schedule a closure on the main queue after `delay`
-    // and record the work item in `lotteryTimers` so `clearLottery`
-    // can cancel it. All lottery state transitions go through this
-    // (and the tick scheduling below) so cleanup is a single sweep.
-    private func scheduleLottery(after delay: TimeInterval, _ block: @escaping () -> Void) {
-        let work = DispatchWorkItem(block: block)
-        lotteryTimers.append(work)
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
-    }
-
-    // Cancel every pending lottery work item and clear the array.
-    // The state machine never reuses these timers — each phase
-    // entrypoint schedules its own fresh ones.
-    private func cancelLotteryTimers() {
-        for w in lotteryTimers { w.cancel() }
-        lotteryTimers.removeAll()
-    }
-
-    // Cursor arrived on a lottery item — enter the setup screen so
-    // the audience sees the "CONGRATULATIONS! YOU HAVE A CHANCE TO
-    // SPIN THE WHEEL" gate the moment the cursor lands. No-op on
-    // every other item kind.
-    private func seedLotteryIfNeeded() {
-        guard let interactive = state.currentAudienceInteractive,
-              case .lottery = interactive.kind,
-              interactive.lottery != nil else { return }
-        enterLotterySetup()
-    }
-
-    // Tear down any in-flight lottery: cancel pending timers, reset
-    // the phase to .idle. Idempotent. Called from selectLineupItem
-    // and (transitively) from the operator's Space-bail path.
-    private func clearLottery() {
-        cancelLotteryTimers()
-        state.lotteryPhase = .idle
-    }
-
-    // Audience green press. Only the .setup and .wheel phases are
-    // interactive — every other phase is mid-transition or
-    // mid-spin and per spec the audience cannot interrupt. Silent
-    // no-op outside those two phases (the operator bails via
-    // arrows / Space, not the audience buttons).
-    private func handleLotteryGreenPress() {
-        switch state.lotteryPhase {
-        case .setup:
-            enterLotteryWheel()
-        case .wheel:
-            startLotterySpin()
-        case .idle, .spinning, .resultPending, .revealIntro, .prizeDisplay, .fading:
-            break
-        }
-    }
-
-    // Setup screen — celebratory text + flashing stars. Plays the
-    // peppy 1 s entry chime once, schedules auto-advance to the
-    // wheel after `setupHoldSeconds`. Audience green press during
-    // this phase cancels the auto-advance early (via the green
-    // handler routing to enterLotteryWheel, which cancels timers
-    // first).
-    private func enterLotterySetup() {
-        cancelLotteryTimers()
-        state.lotteryPhase = .setup(startedAt: Date())
-        audio.playLotterySetupChime()
-        scheduleLottery(after: LotteryPacing.setupHoldSeconds) { [weak self] in
-            // Only fire if we're still in setup — defensive against a
-            // green press already having advanced us. cancelLottery
-            // already wiped this work item in that case, but belt-
-            // and-suspenders.
-            guard let self = self,
-                  case .setup = self.state.lotteryPhase else { return }
-            self.enterLotteryWheel()
-        }
-    }
-
-    // Wheel rendered static with the "PRESS TO SPIN" prompt. Stays
-    // here until the audience presses green. No auto-advance — the
-    // bit waits for engagement.
-    private func enterLotteryWheel() {
-        cancelLotteryTimers()
-        state.lotteryPhase = .wheel(startedAt: Date())
-    }
-
-    // Audience pressed green on the wheel. Pick a random slice and a
-    // prize (decoupled — slice and prize indices can differ if an
-    // author repeats prizes, though by default they're 1:1), then
-    // schedule every tick of the spin animation and the cascade of
-    // post-spin phase transitions. Once committed, the bit runs to
-    // completion or to a cursor move — no audience interruption.
-    private func startLotterySpin() {
-        guard let interactive = state.currentAudienceInteractive,
-              let lottery = interactive.lottery,
-              lottery.sliceCount >= 2 else { return }
-        cancelLotteryTimers()
-        let slices = lottery.sliceCount
-        let landing = Int.random(in: 0..<slices)
-        // Slice maps 1:1 to prize by index — slice N == prizes[N].
-        // Authors who want weighted distribution can list the same
-        // prize on multiple slices (validation allows duplicates).
-        let prize = lottery.prizes[landing]
-        let startedAt = Date()
-        state.lotteryPhase = .spinning(landing: landing, startedAt: startedAt)
-
-        // Pre-compute every slice-boundary crossing during the spin
-        // and schedule a tick at each. Sampling the piecewise angle
-        // function at 5 ms resolution is more than enough to land
-        // each tick on the right frame at the spec's peak rate
-        // (~14 ticks/sec at full blur).
-        let sliceAngle = 2 * .pi / Double(slices)
-        var lastBoundary = 0
-        let sampleStep: TimeInterval = 0.005
-        var crossings: [TimeInterval] = []
-        var t: TimeInterval = 0
-        while t <= LotteryPacing.spinDuration + sampleStep {
-            let angle = LotteryPacing.spinAngle(elapsed: t, landing: landing, slices: slices)
-            let boundary = Int(angle / sliceAngle)
-            if boundary > lastBoundary {
-                // Multiple boundaries can be crossed in a single
-                // sample window during the high-velocity blur —
-                // record each in order so the tick rate stays
-                // faithful to the rotation.
-                for _ in (lastBoundary + 1)...boundary {
-                    crossings.append(t)
-                }
-                lastBoundary = boundary
-            }
-            t += sampleStep
-        }
-        // Schedule ticks. The very last crossing is the final
-        // resting click — slightly lower-pitched, slightly longer,
-        // so the ear hears "tk-tk-tk-CLUNK" as the wheel stops.
-        for (i, ct) in crossings.enumerated() {
-            let isFinal = (i == crossings.count - 1)
-            scheduleLottery(after: ct) { [weak self] in
-                if isFinal {
-                    self?.audio.playLotteryFinalTick()
-                } else {
-                    self?.audio.playLotteryTick()
-                }
-            }
-        }
-
-        // Phase cascade: spinning → resultPending → revealIntro →
-        // prizeDisplay → fading → next lineup item. Each transition
-        // scheduled relative to the spin start so any drift in the
-        // tick sampler doesn't ripple into the phase clock.
-        let toResult = LotteryPacing.spinDuration
-        let toReveal = toResult + LotteryPacing.resultPendingSeconds
-        let toPrize  = toReveal + LotteryPacing.revealIntroSeconds
-        let toFade   = toPrize + LotteryPacing.prizeDisplaySeconds
-        let toAdvance = toFade + LotteryPacing.fadingSeconds
-
-        scheduleLottery(after: toResult) { [weak self] in
-            self?.enterLotteryResultPending(landing: landing)
-        }
-        scheduleLottery(after: toReveal) { [weak self] in
-            self?.enterLotteryRevealIntro(prize: prize)
-        }
-        scheduleLottery(after: toPrize) { [weak self] in
-            self?.enterLotteryPrizeDisplay(prize: prize)
-        }
-        scheduleLottery(after: toFade) { [weak self] in
-            self?.enterLotteryFading(prize: prize)
-        }
-        scheduleLottery(after: toAdvance) { [weak self] in
-            // Bit complete — advance the lineup like any other
-            // auto-advancing item. nextLineupItem clears lottery
-            // timers as part of selectLineupItem teardown, so any
-            // late stragglers are cancelled there too.
-            self?.nextLineupItem()
-        }
-    }
-
-    private func enterLotteryResultPending(landing: Int) {
-        state.lotteryPhase = .resultPending(landing: landing, startedAt: Date())
-    }
-
-    private func enterLotteryRevealIntro(prize: String) {
-        state.lotteryPhase = .revealIntro(prize: prize, startedAt: Date())
-        // ~2 s triumphant fanfare. The reveal-intro phase is 1.5 s and
-        // the prize jingle (fired at prizeDisplay entry) interrupts
-        // the fanfare's last ~0.5 s for a clean "ta-da!" — exactly
-        // the spec's celebratory-into-punctuation shape.
-        audio.playLotteryRevealFanfare()
-    }
-
-    private func enterLotteryPrizeDisplay(prize: String) {
-        state.lotteryPhase = .prizeDisplay(prize: prize, startedAt: Date())
-        audio.playLotteryPrizeJingle()
-    }
-
-    private func enterLotteryFading(prize: String) {
-        state.lotteryPhase = .fading(prize: prize, startedAt: Date())
     }
 
     // Put the visuals window into (or out of) macOS native full-screen.

@@ -753,7 +753,7 @@ struct ContentView: View {
             // Peek of what's coming next so the first lyric of a chorus /
             // verse isn't a surprise — especially useful when starting from
             // an instrumental intro.
-            if let preview = nextPartPreview {
+            if let preview = state.nextPartPreview {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("NEXT — \(preview.name.uppercased())")
                         .font(.system(.caption, design: .monospaced))
@@ -768,44 +768,12 @@ struct ContentView: View {
         }
     }
 
-    // Next part to play: a queued jump if set, otherwise the next entry
-    // in the song structure. Nil on the last part of the song with no
-    // pending jump (song ends here).
-    private var nextPartPreview: (name: String, firstLine: String)? {
-        guard let song = state.currentSong else { return nil }
-        let nextIdx: Int
-        if let pending = state.pendingPartIndex {
-            nextIdx = pending
-        } else if state.currentPartIndex + 1 < song.structure.count {
-            nextIdx = state.currentPartIndex + 1
-        } else {
-            return nil
-        }
-        guard nextIdx >= 0 && nextIdx < song.structure.count else { return nil }
-        let name = song.structure[nextIdx]
-        guard let part = song.parts[name] else { return nil }
-        let first = part.lyrics.split(separator: "\n").first.map(String.init) ?? ""
-        return (name, first)
-    }
-
     private var outDeviceBlock: some View {
         HStack(spacing: 8) {
-            smallSignalDot(last: state.outLastSignal)
             Text("OUT").foregroundColor(dim)
             Text(state.outputDevice ?? "—")
         }
         .font(.system(.caption, design: .monospaced))
-    }
-
-    private func smallSignalDot(last: Date) -> some View {
-        TimelineView(.animation) { context in
-            let elapsed = context.date.timeIntervalSince(last)
-            let brightness = max(0, 1 - elapsed / 0.35)
-            Circle()
-                .fill(fg)
-                .opacity(max(0.12, brightness))
-                .frame(width: 6, height: 6)
-        }
     }
 }
 

@@ -261,7 +261,7 @@ package final class Clock: ObservableObject {
         let count = song.structure.count
         if state.isPlaying {
             let base = state.pendingPartIndex ?? state.currentPartIndex
-            state.pendingPartIndex = ((base + direction) % count + count) % count
+            state.pendingPartIndex = PartNavigation.wrappedIndex(current: base, direction: direction, count: count)
         } else {
             state.currentPartIndex = PartNavigation.wrappedIndex(
                 current: state.currentPartIndex,

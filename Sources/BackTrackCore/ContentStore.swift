@@ -13,27 +13,22 @@ package enum BackTrackPaths {
 
 package protocol ContentStore {
     var rootURL: URL { get }
-    func songsDirectory() -> URL
-    func setlistsDirectory() -> URL
-    func samplesDirectory() -> URL
-    func patternsURL() -> URL
 }
 
-package struct MacContentStore: ContentStore {
-    package var rootURL: URL { BackTrackPaths.defaultRoot }
+extension ContentStore {
     package func songsDirectory() -> URL { rootURL.appendingPathComponent("Songs") }
     package func setlistsDirectory() -> URL { rootURL.appendingPathComponent("Setlists") }
     package func samplesDirectory() -> URL { rootURL.appendingPathComponent("Samples") }
     package func patternsURL() -> URL { samplesDirectory().appendingPathComponent("patterns.json") }
+}
+
+package struct MacContentStore: ContentStore {
+    package var rootURL: URL { BackTrackPaths.defaultRoot }
 }
 
 package struct SandboxContentStore: ContentStore {
     package let rootURL: URL
     package init(rootURL: URL) { self.rootURL = rootURL }
-    package func songsDirectory() -> URL { rootURL.appendingPathComponent("Songs") }
-    package func setlistsDirectory() -> URL { rootURL.appendingPathComponent("Setlists") }
-    package func samplesDirectory() -> URL { rootURL.appendingPathComponent("Samples") }
-    package func patternsURL() -> URL { samplesDirectory().appendingPathComponent("patterns.json") }
 }
 
 package enum LibraryImporter {
@@ -70,6 +65,11 @@ package enum VisualsLibrary {
             .filter { supportedExtensions.contains($0.pathExtension.lowercased()) }
             .map(\.lastPathComponent)
             .sorted()
+    }
+
+    package static func url(for filename: String, store: ContentStore = MacContentStore()) -> URL? {
+        let url = store.rootURL.appendingPathComponent("Visuals").appendingPathComponent(filename)
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 }
 

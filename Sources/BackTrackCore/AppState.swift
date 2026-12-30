@@ -115,21 +115,21 @@ package final class AppState: ObservableObject {
     @Published package var countdownTransport: CountdownTransport = .stopped
 
     // Runtime style override for the active countdown, set by the "1"
-    // key (audience-facing red button). Cycles .digital → .pie →
+    // key (audience-facing green button). Cycles .digital → .pie →
     // .hourglass → .digital independently of the JSON `style`. Reset to
     // nil whenever the lineup cursor moves so each countdown starts
     // from its authored default.
     @Published package var countdownStyleOverride: CountdownStyle? = nil
 
     // Runtime message-rotation offset for the active countdown, advanced
-    // by the "2" key (audience-facing green button). Each press adds 1;
+    // by the "2" key (audience-facing red button). Each press adds 1;
     // CountdownView lays this over the time-based index so a press
     // immediately reveals the next message instead of waiting for the
     // next interval boundary. Reset to 0 when the lineup cursor moves.
     @Published package var countdownMessageOffset: Int = 0
 
     // Runtime post-effect override for the active song, set by the "1"
-    // key (audience-facing red button) while a song is current. Cycles
+    // key (audience-facing green button) while a song is current. Cycles
     // through .glitch / .tracking / .chroma and reverts to nil after a
     // short timeout (managed by KeyboardHandler) so audience-triggered
     // effects always feel temporary. Layered on top of the part's JSON
@@ -306,11 +306,7 @@ package final class AppState: ObservableObject {
         guard let part = currentPart,
               let name = part.visualFilename(bar: currentBar, beat: currentBeat),
               !name.isEmpty else { return nil }
-        let url = MacContentStore().rootURL
-            .appendingPathComponent("Visuals")
-            .appendingPathComponent(name)
-        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-        return url
+        return VisualsLibrary.url(for: name)
     }
 
     package var nextChord: Chord? {
@@ -324,6 +320,26 @@ package final class AppState: ObservableObject {
         return nextPart.chord(atBar: 0)
     }
 
+    // Next part to play: a queued jump if set, otherwise the next entry
+    // in the song structure. Nil on the last part of the song with no
+    // pending jump (song ends here).
+    package var nextPartPreview: (name: String, firstLine: String)? {
+        guard let song = currentSong else { return nil }
+        let nextIdx: Int
+        if let pending = pendingPartIndex {
+            nextIdx = pending
+        } else if currentPartIndex + 1 < song.structure.count {
+            nextIdx = currentPartIndex + 1
+        } else {
+            return nil
+        }
+        guard nextIdx >= 0, nextIdx < song.structure.count else { return nil }
+        let name = song.structure[nextIdx]
+        guard let part = song.parts[name] else { return nil }
+        let first = part.lyrics.split(separator: "\n").first.map(String.init) ?? ""
+        return (name, first)
+    }
+
     // MARK: - Activity timestamps (HUD dots)
 
     @Published package var kickLastTrigger: Date = .distantPast
@@ -331,7 +347,6 @@ package final class AppState: ObservableObject {
     @Published package var hhLastTrigger: Date = .distantPast
     @Published package var padLastTrigger: Date = .distantPast
     @Published package var bassLastTrigger: Date = .distantPast
-    @Published package var outLastSignal: Date = .distantPast
 
     // MARK: - Sample directories (discovered at load)
 

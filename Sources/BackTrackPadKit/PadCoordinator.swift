@@ -48,8 +48,9 @@ public final class PadCoordinator: ObservableObject {
     }
 
     func reloadContent() {
-        state.songs = SongLoader.loadAll(from: store.songsDirectory()).songs
-        state.songIssues = SongLoader.loadAll(from: store.songsDirectory()).issues
+        let songResult = SongLoader.loadAll(from: store.songsDirectory())
+        state.songs = songResult.songs
+        state.songIssues = songResult.issues
         let setlistResult = SetlistLoader.loadAll(from: store.setlistsDirectory())
         state.setlists = setlistResult.setlists
         state.setlistLoadIssues = setlistResult.issues

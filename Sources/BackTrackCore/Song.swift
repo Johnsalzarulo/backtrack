@@ -99,17 +99,17 @@ package struct VisualList: Codable {
 // Compiled, validated song ready for the playback engine.
 package struct Song {
     package let sourceURL: URL        // path to the JSON file this was loaded from
-    package let name: String
-    package let key: String
-    package let bpm: Double
-    package let kit: String
-    package let padSound: String?
-    package let bassSound: String?
-    package let parts: [String: Part]
-    package let structure: [String]   // part names, in play order
-    package let theme: VisualTheme          // synth-layer palette
-    package let visualizer: VisualizerStyle // synth-layer visualization motif
-    package let countIn: Int                // 0 = none; N > 0 plays N bars of clicks before start
+    package var name: String
+    package var key: String
+    package var bpm: Double
+    package var kit: String
+    package var padSound: String?
+    package var bassSound: String?
+    package var parts: [String: Part]
+    package var structure: [String]   // part names, in play order
+    package var theme: VisualTheme          // synth-layer palette
+    package var visualizer: VisualizerStyle // synth-layer visualization motif
+    package var countIn: Int                // 0 = none; N > 0 plays N bars of clicks before start
 
     // Total bar count across the whole structure, for progress indicators.
     package var totalBars: Int {
@@ -151,7 +151,10 @@ package enum VisualTheme: String, CaseIterable {
 //                    the part's drum pattern. Activates audience-drummer
 //                    mode: clock-driven kick/snare are muted and keys
 //                    1/2 fire kick/snare samples directly.
-package enum VisualizerStyle: String {
+//
+// Tweak mode cycles in declaration order. `audienceDrums` is last because
+// it changes behavior, not just the picture.
+package enum VisualizerStyle: String, CaseIterable {
     case constellation
     case orbit
     case ink
@@ -163,17 +166,6 @@ package enum VisualizerStyle: String {
     case lyricsBlock = "lyrics-block"
     case lyricsLine = "lyrics-line"
     case audienceDrums = "audience-drums"
-
-    // Cycle order for the `M` key. Most distinctive motifs first so
-    // cycling hits the signature styles before the simpler ones.
-    // `audienceDrums` lives at the end — it's a behavioral mode, not
-    // just a renderer, so casual cycling shouldn't land on it.
-    package static let allCases: [VisualizerStyle] = [
-        .constellation, .orbit, .ink,
-        .squares, .dots, .lines, .ripple, .oscilloscope,
-        .lyricsBlock, .lyricsLine,
-        .audienceDrums
-    ]
 }
 
 // How a part's visuals array advances during playback. Only meaningful
@@ -184,19 +176,19 @@ package enum VisualCycleMode: String, CaseIterable {
 }
 
 package struct Part {
-    package let name: String
-    package let pattern: String        // name in patterns.json
-    package let chords: [Chord]        // the progression; looped `repeats` times
-    package let repeats: Int           // how many times the progression cycles (>= 1)
-    package let padLevel: Int          // 0..3
-    package let bassLevel: Int         // 0..3
-    package let lyrics: String         // empty string if not provided
-    package let visuals: [String]           // filenames under Visuals/; empty = none
-    package let visualMode: VisualCycleMode // cycling behavior when visuals.count > 1
-    package let visualizer: VisualizerStyle? // per-part override; nil = inherit from song
-    package let visualEffect: PostEffect    // post-processing effect for this part; .none = no effect
-    package let videoClip: String?          // filename under VideoClips/; nil = no clip
-    package let videoClipVolume: Int        // 0..100; ignored unless videoClip is set
+    package var name: String
+    package var pattern: String        // name in patterns.json
+    package var chords: [Chord]        // the progression; looped `repeats` times
+    package var repeats: Int           // how many times the progression cycles (>= 1)
+    package var padLevel: Int          // 0..3
+    package var bassLevel: Int         // 0..3
+    package var lyrics: String         // empty string if not provided
+    package var visuals: [String]           // filenames under Visuals/; empty = none
+    package var visualMode: VisualCycleMode // cycling behavior when visuals.count > 1
+    package var visualizer: VisualizerStyle? // per-part override; nil = inherit from song
+    package var visualEffect: PostEffect    // post-processing effect for this part; .none = no effect
+    package var videoClip: String?          // filename under VideoClips/; nil = no clip
+    package var videoClipVolume: Int        // 0..100; ignored unless videoClip is set
 
     // Derived: total bar count for this part.
     package var bars: Int { chords.count * repeats }
@@ -225,11 +217,9 @@ package struct Part {
     }
 }
 
-// Tweak-mode field-update helpers: produce a copy of the Song / Part
-// with one field replaced. Used by the tweak-mode cycle handlers in
-// Tweak.swift; immutable struct semantics are preserved.
+// Tweak-mode helpers: return a copy of the song with one field changed.
 
-package extension Song {
+extension Song {
     // True if any part needs a pad voice (padLevel > 0). When true,
     // the song JSON must declare a pad sound name; SongLoader rejects
     // the file otherwise. Tweak mode reads this to omit the `(none)`
@@ -250,144 +240,32 @@ package extension Song {
     // no sound also picks the first available one. Returns nil when the
     // part doesn't exist or there is no sound to pick.
     package func settingPadLevel(_ level: Int, part partName: String, availableSounds: [String]) -> Song? {
-        guard let part = parts[partName] else { return nil }
-        let updated = replacingPart(partName, with: part.with(padLevel: level))
+        guard let updated = withPart(partName, \.padLevel, level) else { return nil }
         guard level > 0, padSound == nil else { return updated }
         guard let sound = availableSounds.first else { return nil }
-        return updated.with(padSound: sound)
+        return updated.with(\.padSound, sound)
     }
 
     // Same as above for bass.
     package func settingBassLevel(_ level: Int, part partName: String, availableSounds: [String]) -> Song? {
-        guard let part = parts[partName] else { return nil }
-        let updated = replacingPart(partName, with: part.with(bassLevel: level))
+        guard let updated = withPart(partName, \.bassLevel, level) else { return nil }
         guard level > 0, bassSound == nil else { return updated }
         guard let sound = availableSounds.first else { return nil }
-        return updated.with(bassSound: sound)
+        return updated.with(\.bassSound, sound)
     }
 
-    package func with(kit value: String) -> Song {
-        Song(sourceURL: sourceURL, name: name, key: key, bpm: bpm,
-             kit: value, padSound: padSound, bassSound: bassSound,
-             parts: parts, structure: structure,
-             theme: theme, visualizer: visualizer, countIn: countIn)
+    package func with<Value>(_ field: WritableKeyPath<Song, Value>, _ value: Value) -> Song {
+        var copy = self
+        copy[keyPath: field] = value
+        return copy
     }
 
-    package func with(padSound value: String?) -> Song {
-        Song(sourceURL: sourceURL, name: name, key: key, bpm: bpm,
-             kit: kit, padSound: value, bassSound: bassSound,
-             parts: parts, structure: structure,
-             theme: theme, visualizer: visualizer, countIn: countIn)
-    }
-
-    package func with(bassSound value: String?) -> Song {
-        Song(sourceURL: sourceURL, name: name, key: key, bpm: bpm,
-             kit: kit, padSound: padSound, bassSound: value,
-             parts: parts, structure: structure,
-             theme: theme, visualizer: visualizer, countIn: countIn)
-    }
-
-    package func with(theme value: VisualTheme) -> Song {
-        Song(sourceURL: sourceURL, name: name, key: key, bpm: bpm,
-             kit: kit, padSound: padSound, bassSound: bassSound,
-             parts: parts, structure: structure,
-             theme: value, visualizer: visualizer, countIn: countIn)
-    }
-
-    package func with(visualizer value: VisualizerStyle) -> Song {
-        Song(sourceURL: sourceURL, name: name, key: key, bpm: bpm,
-             kit: kit, padSound: padSound, bassSound: bassSound,
-             parts: parts, structure: structure,
-             theme: theme, visualizer: value, countIn: countIn)
-    }
-
-    package func with(countIn value: Int) -> Song {
-        Song(sourceURL: sourceURL, name: name, key: key, bpm: bpm,
-             kit: kit, padSound: padSound, bassSound: bassSound,
-             parts: parts, structure: structure,
-             theme: theme, visualizer: visualizer, countIn: value)
-    }
-
-    package func replacingPart(_ partName: String, with replacement: Part) -> Song {
-        var newParts = parts
-        newParts[partName] = replacement
-        return Song(sourceURL: sourceURL, name: name, key: key, bpm: bpm,
-                    kit: kit, padSound: padSound, bassSound: bassSound,
-                    parts: newParts, structure: structure,
-                    theme: theme, visualizer: visualizer, countIn: countIn)
-    }
-}
-
-package extension Part {
-    package func with(pattern value: String) -> Part {
-        Part(name: name, pattern: value, chords: chords, repeats: repeats,
-             padLevel: padLevel, bassLevel: bassLevel,
-             lyrics: lyrics, visuals: visuals, visualMode: visualMode,
-             visualizer: visualizer, visualEffect: visualEffect,
-             videoClip: videoClip, videoClipVolume: videoClipVolume)
-    }
-
-    package func with(padLevel value: Int) -> Part {
-        Part(name: name, pattern: pattern, chords: chords, repeats: repeats,
-             padLevel: value, bassLevel: bassLevel,
-             lyrics: lyrics, visuals: visuals, visualMode: visualMode,
-             visualizer: visualizer, visualEffect: visualEffect,
-             videoClip: videoClip, videoClipVolume: videoClipVolume)
-    }
-
-    package func with(bassLevel value: Int) -> Part {
-        Part(name: name, pattern: pattern, chords: chords, repeats: repeats,
-             padLevel: padLevel, bassLevel: value,
-             lyrics: lyrics, visuals: visuals, visualMode: visualMode,
-             visualizer: visualizer, visualEffect: visualEffect,
-             videoClip: videoClip, videoClipVolume: videoClipVolume)
-    }
-
-    package func with(visuals value: [String]) -> Part {
-        Part(name: name, pattern: pattern, chords: chords, repeats: repeats,
-             padLevel: padLevel, bassLevel: bassLevel,
-             lyrics: lyrics, visuals: value, visualMode: visualMode,
-             visualizer: visualizer, visualEffect: visualEffect,
-             videoClip: videoClip, videoClipVolume: videoClipVolume)
-    }
-
-    package func with(visualMode value: VisualCycleMode) -> Part {
-        Part(name: name, pattern: pattern, chords: chords, repeats: repeats,
-             padLevel: padLevel, bassLevel: bassLevel,
-             lyrics: lyrics, visuals: visuals, visualMode: value,
-             visualizer: visualizer, visualEffect: visualEffect,
-             videoClip: videoClip, videoClipVolume: videoClipVolume)
-    }
-
-    package func with(visualizer value: VisualizerStyle?) -> Part {
-        Part(name: name, pattern: pattern, chords: chords, repeats: repeats,
-             padLevel: padLevel, bassLevel: bassLevel,
-             lyrics: lyrics, visuals: visuals, visualMode: visualMode,
-             visualizer: value, visualEffect: visualEffect,
-             videoClip: videoClip, videoClipVolume: videoClipVolume)
-    }
-
-    package func with(visualEffect value: PostEffect) -> Part {
-        Part(name: name, pattern: pattern, chords: chords, repeats: repeats,
-             padLevel: padLevel, bassLevel: bassLevel,
-             lyrics: lyrics, visuals: visuals, visualMode: visualMode,
-             visualizer: visualizer, visualEffect: value,
-             videoClip: videoClip, videoClipVolume: videoClipVolume)
-    }
-
-    package func with(videoClip value: String?) -> Part {
-        Part(name: name, pattern: pattern, chords: chords, repeats: repeats,
-             padLevel: padLevel, bassLevel: bassLevel,
-             lyrics: lyrics, visuals: visuals, visualMode: visualMode,
-             visualizer: visualizer, visualEffect: visualEffect,
-             videoClip: value, videoClipVolume: videoClipVolume)
-    }
-
-    package func with(videoClipVolume value: Int) -> Part {
-        Part(name: name, pattern: pattern, chords: chords, repeats: repeats,
-             padLevel: padLevel, bassLevel: bassLevel,
-             lyrics: lyrics, visuals: visuals, visualMode: visualMode,
-             visualizer: visualizer, visualEffect: visualEffect,
-             videoClip: videoClip, videoClipVolume: value)
+    // nil when the song has no part by that name.
+    package func withPart<Value>(_ partName: String, _ field: WritableKeyPath<Part, Value>, _ value: Value) -> Song? {
+        guard var part = parts[partName] else { return nil }
+        part[keyPath: field] = value
+        var copy = self
+        copy.parts[partName] = part
+        return copy
     }
 }

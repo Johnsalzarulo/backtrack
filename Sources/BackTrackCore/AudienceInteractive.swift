@@ -165,7 +165,7 @@ package struct TransmissionExchange: Equatable {
     //     the first few words.
     //
     // The press-time doot fires on every audience press during a
-    // transmission (handled separately in KeyboardHandler) — that's
+    // transmission (handled separately in TransmissionController) — that's
     // the "interaction acknowledgment" sound, distinct from this
     // arrival sound.
     package var effectiveArrivalSound: TransmissionArrivalSound {
@@ -214,7 +214,7 @@ package enum TransmissionNext: Equatable {
 }
 
 // Runtime phase for the active transmission. .idle when none is
-// playing. Transitions are driven by KeyboardHandler timers — the
+// playing. Transitions are driven by TransmissionController timers — the
 // view just renders whatever phase is current.
 package enum TransmissionPhase: Equatable {
     case idle
@@ -222,7 +222,7 @@ package enum TransmissionPhase: Equatable {
     // press transitions out of this phase. `startedAt` is the wall-
     // clock moment this phase began — the view uses it to drive a
     // character-by-character typing reveal of the incoming body, and
-    // KeyboardHandler uses it to ignore audience presses that arrive
+    // TransmissionController uses it to ignore audience presses that arrive
     // before the typing finishes (so the audience can't skip ahead
     // before they've seen the message).
     case incoming(exchangeId: String, startedAt: Date)
@@ -237,7 +237,7 @@ package enum TransmissionPhase: Equatable {
 }
 
 // Shared pacing constants for the transmission visualisation. View
-// and KeyboardHandler both need the typing speed — the view to
+// and TransmissionController both need the typing speed — the view to
 // decide how many characters to render, the handler to decide
 // whether a press should be honored or ignored. Keeping it in one
 // place keeps them in sync.
@@ -261,7 +261,7 @@ package struct LotteryScript: Equatable {
 }
 
 // Runtime phase for the active lottery. .idle when none is playing.
-// Transitions are driven by KeyboardHandler timers (auto-advances) and
+// Transitions are driven by LotteryController timers (auto-advances) and
 // audience green presses (manual advances on `.setup` and `.wheel`).
 // All non-idle phases carry the wall-clock moment the phase began —
 // the view reads it to drive animation (spin angle, fade opacity,
@@ -297,7 +297,7 @@ package enum LotteryPhase: Equatable {
     case fading(prize: String, startedAt: Date)
 }
 
-// Shared pacing constants for the lottery. View and KeyboardHandler
+// Shared pacing constants for the lottery. View and LotteryController
 // both reference these so phase transitions in code and animation
 // timing in the view stay in agreement.
 package enum LotteryPacing {

@@ -93,7 +93,7 @@ public struct PerformView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             } else if let item = state.currentLineupItem {
-                Text(item.displayName)
+                Text(item.name)
                     .font(.system(size: 17, weight: .semibold, design: .monospaced))
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -139,7 +139,7 @@ public struct PerformView: View {
                             .foregroundStyle(dim)
                     }
 
-                    if let preview = nextPartPreview {
+                    if let preview = state.nextPartPreview {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("NEXT — \(preview.name.uppercased())")
                                 .font(.system(.caption, design: .monospaced))
@@ -215,23 +215,6 @@ public struct PerformView: View {
         return String(repeating: "█", count: filled) + String(repeating: "░", count: empty)
     }
 
-    private var nextPartPreview: (name: String, firstLine: String)? {
-        guard let song = state.currentSong else { return nil }
-        let nextIdx: Int
-        if let pending = state.pendingPartIndex {
-            nextIdx = pending
-        } else if state.currentPartIndex + 1 < song.structure.count {
-            nextIdx = state.currentPartIndex + 1
-        } else {
-            return nil
-        }
-        guard nextIdx >= 0, nextIdx < song.structure.count else { return nil }
-        let name = song.structure[nextIdx]
-        guard let part = song.parts[name] else { return nil }
-        let first = part.lyrics.split(separator: "\n").first.map(String.init) ?? ""
-        return (name, first)
-    }
-
     private var setlistPicker: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Setlist: \(state.currentSetlist?.name ?? "All songs")")
@@ -258,17 +241,6 @@ public struct PerformView: View {
             .buttonStyle(.borderedProminent)
             Button("▶") { next() }
                 .buttonStyle(.bordered)
-        }
-    }
-}
-
-private extension LineupItem {
-    var displayName: String {
-        switch self {
-        case .song(let s): return s.name
-        case .countdown(let c): return c.name
-        case .interstitial(let i): return i.name
-        case .audienceInteractive(let a): return a.name
         }
     }
 }
