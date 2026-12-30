@@ -3,10 +3,11 @@ import { createRoot } from 'react-dom/client';
 import { Player, compile, loadBand } from './engine.ts';
 import type { Track } from './engine.ts';
 import { LibraryScreen } from './LibraryScreen.tsx';
-import type { Song } from './model.ts';
+import type { SetItem, SetList, Song } from './model.ts';
 import { PasteScreen } from './PasteScreen.tsx';
 import { Playing } from './Playing.tsx';
 import { SectionScreen } from './SectionScreen.tsx';
+import { SetScreen, nextSong } from './SetScreen.tsx';
 import { SongScreen } from './SongScreen.tsx';
 import { getLibrary, open, useStore } from './store.ts';
 import './style.css';
@@ -41,40 +42,72 @@ function useOffline() {
   return { state, update };
 }
 
+interface Now { track: Track; song: Song; set?: { id: string; item: SetItem } }
+
 function App() {
-  const { songs, saveError } = useStore();
+  const { songs, sets, saveError } = useStore();
   const [page, id, sectionId] = useRoute();
   const offline = useOffline();
-  const [track, setTrack] = useState<Track | null>(null);
+  const [now, setNow] = useState<Now | null>(null);
+  const [cue, setCue] = useState<{ set: string; item: string } | null>(null); // where a set is up to
   const [stopped, setStopped] = useState<{ song: string; section: string } | null>(null);
   const [problem, setProblem] = useState('');
   const scroll = useRef(0);
   const song = page === 'song' ? songs.find((s) => s.id === id) : undefined;
+  const set = page === 'set' ? sets.find((s) => s.id === id) : undefined;
   const section = song?.sections.find((s) => s.id === sectionId);
 
   // Get the sounds ready before play is tapped.
   useEffect(() => { if (song) loadBand(song, getLibrary().sounds).catch(() => {}); }, [song]);
+  useEffect(() => {
+    for (const item of set?.items ?? []) {
+      const wanted = item.kind === 'song' && songs.find((s) => s.id === item.ref);
+      if (wanted) loadBand(wanted, getLibrary().sounds).catch(() => {});
+    }
+  }, [set, songs]);
   useEffect(() => setProblem(''), [page, id, sectionId]);
 
-  const finish = () => { player.stop(); setTrack(null); requestAnimationFrame(() => scrollTo(0, scroll.current)); };
-  const play = (s: Song, from: number) => {
-    scroll.current = scrollY;
+  const finish = () => { player.stop(); setNow(null); requestAnimationFrame(() => scrollTo(0, scroll.current)); };
+  const play = (s: Song, from: number, inSet?: Now['set']) => {
+    scroll.current = inSet ? 0 : scrollY;
     setProblem('');
-    const next = compile(s, getLibrary().patterns, from);
-    setTrack(next);
-    player.onEnd = () => { setStopped(null); finish(); };
-    player.play(next, loadBand(s, getLibrary().sounds)).catch((e) => { finish(); setProblem(e.message); });
+    const track = compile(s, getLibrary().patterns, from);
+    setNow({ track, song: s, set: inSet });
+    player.onEnd = () => { setStopped(null); if (inSet) songEnded(inSet); else finish(); };
+    player.play(track, loadBand(s, getLibrary().sounds)).catch((e) => { finish(); setProblem(e.message); });
   };
 
-  if (track && song) return <Playing track={track} player={player} onStop={(at) => { setStopped({ song: song.id, section: at }); finish(); scroll.current = 0; }} />;
+  const playItem = (list: SetList, item: SetItem) => {
+    const s = songs.find((x) => x.id === item.ref);
+    if (!s) return;
+    setCue({ set: list.id, item: item.id });
+    play(s, 0, { id: list.id, item });
+  };
+  // The next song is lined up and waits for a tap, unless this one runs on.
+  const songEnded = ({ id: setId, item }: NonNullable<Now['set']>) => {
+    const list = sets.find((s) => s.id === setId)!;
+    const next = nextSong(list, songs, item.id);
+    setCue(next && { set: setId, item: next.id });
+    if (next && item.then === 'continue') playItem(list, next); else finish();
+  };
+
+  if (now) {
+    const list = now.set && sets.find((s) => s.id === now.set!.id);
+    const next = list && nextSong(list, songs, now.set!.item.id);
+    return (
+      <Playing key={now.set?.item.id} track={now.track} player={player} upNext={songs.find((s) => s.id === next?.ref)?.title ?? 'end'}
+        onStop={(at) => { setStopped({ song: now.song.id, section: at }); finish(); scroll.current = 0; }} />
+    );
+  }
   return (
     <>
       {offline.update && <button className="banner" onClick={() => location.reload()}>New version ready. Tap to update.</button>}
       {(problem || saveError) && <p className="banner" role="alert">{problem || saveError}</p>}
       {page === 'new' ? <PasteScreen />
+        : set ? <SetScreen key={set.id} set={set} songs={songs} cue={cue?.set === set.id ? cue.item : null} stopped={stopped} onPlay={(item) => playItem(set, item)} />
         : song && section ? <SectionScreen key={section.id} song={song} section={section} onPlay={(from) => play(song, from)} />
         : song ? <SongScreen song={song} stoppedAt={stopped?.song === song.id ? stopped.section : null} onPlay={(from) => play(song, from)} />
-        : <LibraryScreen offline={offline.state} />}
+        : <LibraryScreen offline={offline.state} tab={page === 'sets' || page === 'set' ? 'sets' : 'songs'} />}
     </>
   );
 }

@@ -1,12 +1,12 @@
 // Songs live in this device's database. Every change is saved as it happens,
 // then shared with the other devices when there's a connection and a login.
 import { useSyncExternalStore } from 'react';
-import { tidy } from './model.ts';
-import type { Library, Song } from './model.ts';
+import { isSet, tidy } from './model.ts';
+import type { Doc, Library, SetList, Song } from './model.ts';
 import { combine, markSent, needsSending, toChange } from './sync.ts';
 import type { Local, Shared } from './sync.ts';
 
-export interface Version { n?: number; songId: string; savedAt: number; song: Song }
+export interface Version { n?: number; songId: string; savedAt: number; song: Doc }
 
 const VERSION_GAP = 10 * 60 * 1000; // one history entry per ten minutes of editing
 
@@ -20,14 +20,15 @@ let saveError = '';
 export type SyncState = 'off' | 'login' | 'waiting' | 'syncing' | 'done' | 'offline' | 'failed';
 let syncState: SyncState = 'waiting';
 const listeners = new Set<() => void>();
-const undo = new Map<string, Song[]>();
+const undo = new Map<string, Doc[]>();
 const lastVersion = new Map<string, number>();
 let lastEdit = { id: '', tag: '', at: 0 };
 
 const makeSnapshot = () => {
   const live = [...records.values()].filter((r) => !r.deleted || r.other);
   return {
-    songs: live.map((r) => r.song).sort((a, b) => a.title.localeCompare(b.title)),
+    songs: live.map((r) => r.song).filter((d): d is Song => !isSet(d)).sort((a, b) => a.title.localeCompare(b.title)),
+    sets: live.map((r) => r.song).filter(isSet).sort((a, b) => a.title.localeCompare(b.title)),
     clashes: live.filter((r) => r.other),
     saveError, syncState,
   };
@@ -52,9 +53,9 @@ export async function open() {
   if (!response.ok) throw new Error(`library.json: ${response.status}`);
   library = await response.json();
   for (const saved of await done<Local[]>(table('songs', 'readonly').getAll())) records.set(saved.id, saved);
-  // Songs that came with the app are added once, and stay deleted if deleted.
+  // Songs and sets that came with the app are added once, and stay deleted if deleted.
   // Their base is the original, so an untouched copy never counts as an edit.
-  for (const song of library.songs) {
+  for (const song of [...library.songs, ...library.sets]) {
     const saved = records.get(song.id);
     if (saved?.base) continue;
     const record: Local = saved ? { ...saved, base: { song } } : { id: song.id, song, updatedAt: 0, base: { song } };
@@ -76,7 +77,7 @@ function write(record: Local) {
   );
 }
 
-function put(song: Song) {
+function put(song: Doc) {
   const { deleted: _, ...record } = records.get(song.id) ?? { id: song.id };
   write({ ...record, song, updatedAt: Date.now() });
   announce();
@@ -114,9 +115,9 @@ export async function sync() {
         const before = records.get(shared.id);
         const after = combine(before, shared);
         if (JSON.stringify(after) === JSON.stringify(before)) continue;
+        write(after); // before any waiting, so an edit made meanwhile isn't overwritten
         // Keep the copy being replaced, and don't let undo bring it back by surprise.
-        if (before && after.song !== before.song && JSON.stringify(after.song) !== JSON.stringify(before.song)) { await keepVersion(before.song); undo.delete(shared.id); }
-        write(after);
+        if (before && after.song !== before.song && JSON.stringify(after.song) !== JSON.stringify(before.song)) { undo.delete(shared.id); await keepVersion(before.song); }
       }
     }
     syncState = [...records.values()].some(needsSending) ? 'waiting' : 'done';
@@ -141,17 +142,23 @@ export async function settle(id: string, keep: 'mine' | 'other') {
   sync();
 }
 
-const keepVersion = (song: Song) => { lastVersion.set(song.id, Date.now()); return done(table('versions').add({ songId: song.id, savedAt: Date.now(), song } satisfies Version)); };
+const keepVersion = (song: Doc) => { lastVersion.set(song.id, Date.now()); return done(table('versions').add({ songId: song.id, savedAt: Date.now(), song } satisfies Version)); };
 
 // Edits with the same tag in quick succession, such as typing, undo as one.
 export function edit(id: string, tag: string, change: (song: Song) => Song) {
+  editDoc(id, tag, (doc) => (isSet(doc) ? doc : tidy(change(doc))));
+}
+export function editSet(id: string, tag: string, change: (set: SetList) => SetList) {
+  editDoc(id, tag, (doc) => (isSet(doc) ? change(doc) : doc));
+}
+function editDoc(id: string, tag: string, change: (doc: Doc) => Doc) {
   const before = records.get(id)?.song;
   if (!before) return;
   if (Date.now() - (lastVersion.get(id) ?? 0) > VERSION_GAP) keepVersion(before);
   const sameEdit = lastEdit.id === id && lastEdit.tag === tag && Date.now() - lastEdit.at < 2000;
   if (!sameEdit) undo.set(id, [...(undo.get(id) ?? []), before].slice(-100));
   lastEdit = { id, tag, at: Date.now() };
-  put(tidy(change(before)));
+  put(change(before));
 }
 
 export const canUndo = (id: string) => (undo.get(id)?.length ?? 0) > 0;
@@ -161,9 +168,9 @@ export function undoEdit(id: string) {
   if (before) put(before);
 }
 
-export const addSong = (song: Song) => put(song);
+export const addDoc = (song: Doc) => put(song);
 
-export async function removeSong(song: Song) {
+export async function removeDoc(song: Doc) {
   await keepVersion(song);
   write({ ...records.get(song.id)!, song, updatedAt: Date.now(), deleted: true });
   announce();
@@ -173,18 +180,19 @@ export async function removeSong(song: Song) {
 export const versionsOf = async (id: string) =>
   (await done<Version[]>(table('versions', 'readonly').index('songId').getAll(id))).reverse();
 
-export const deletedSongs = () => [...records.values()].filter((r) => r.deleted && !r.other).map((r) => r.song);
+export const deletedDocs = () => [...records.values()].filter((r) => r.deleted && !r.other).map((r) => r.song);
 
-export const makeBackup = () => JSON.stringify({ app: 'backtrack', savedAt: new Date().toISOString(), songs: snapshot.songs }, null, 1);
+export const makeBackup = () => JSON.stringify({ app: 'backtrack', savedAt: new Date().toISOString(), songs: snapshot.songs, sets: snapshot.sets }, null, 1);
 
-// Puts back every song in the file. The current copy of each goes into its history.
+// Puts back every song and set in the file. The current copy of each goes into its history.
 export async function restoreBackup(text: string): Promise<number> {
   const file = JSON.parse(text);
   if (file.app !== 'backtrack' || !Array.isArray(file.songs)) throw new Error("This isn't a BackTrack backup");
   for (const song of file.songs as Song[]) {
     if (!song.id || !song.title || !song.sections || !song.progressions) throw new Error('A song in this backup is damaged');
   }
-  for (const song of file.songs as Song[]) {
+  const docs: Doc[] = [...file.songs, ...(file.sets ?? []).filter((s: SetList) => s.id && s.title && Array.isArray(s.items))];
+  for (const song of docs) {
     const current = records.get(song.id);
     if (current) await keepVersion(current.song);
     put(song);

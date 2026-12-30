@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { barCount } from './engine.ts';
-import { ROOTS, newId, pitchClass, progressionOf } from './model.ts';
+import { barCount, lineEnds } from './engine.ts';
+import { ROOTS, linesOf, newId, pitchClass, progressionOf, realign } from './model.ts';
 import type { Chord, Level, Section, Song } from './model.ts';
 import { Choice, Confirm, Levels, Number, Rule, Text } from './parts.tsx';
 import { UndoButton } from './SongScreen.tsx';
@@ -30,13 +30,14 @@ export function SectionScreen({ song, section, onPlay }: { song: Song; section: 
   };
   return (
     <main className="home">
-      <nav className="top"><a href={`#/song/${song.id}`}>← {song.title}</a><UndoButton song={song} /></nav>
+      <nav className="top"><a href={`#/song/${song.id}`}>← {song.title}</a><UndoButton id={song.id} /></nav>
       <h1>{section.name}</h1>
       <button className="primary big-button" onClick={() => onPlay(index)}><span>Play from here</span><span aria-hidden="true">»</span></button>
 
       <section className="card">
         <Rule>Lyrics</Rule>
-        <textarea aria-label="Lyrics" ref={fit} value={section.lyrics} rows={4} onChange={(e) => set('lyrics', { lyrics: e.target.value })} placeholder="No lyrics in this section" />
+        <textarea aria-label="Lyrics" ref={fit} value={section.lyrics} rows={4} onChange={(e) => set('lyrics', { lyrics: e.target.value, lineWeights: realign(linesOf(section.lyrics), section.lineWeights, linesOf(e.target.value)) })} placeholder="No lyrics in this section" />
+        {linesOf(section.lyrics).length > 1 && <LineTiming song={song} section={section} onChange={(lineWeights) => set('timing', { lineWeights })} />}
       </section>
 
       <Chords song={song} section={section} />
@@ -61,6 +62,40 @@ export function SectionScreen({ song, section, onPlay }: { song: Song; section: 
         </div>
       </section>
     </main>
+  );
+}
+
+const WEIGHTS = [0.5, 0.75, 1, 1.5, 2, 3, 4];
+
+// The section stays the same length, so a longer line makes the others shorter.
+function LineTiming({ song, section, onChange }: { song: Song; section: Section; onChange: (weights?: number[]) => void }) {
+  const [open, setOpen] = useState(false);
+  if (!open) return <button onClick={() => setOpen(true)}>Adjust line timing</button>;
+  const lines = linesOf(section.lyrics);
+  const weights = lines.map((_, i) => section.lineWeights?.[i] ?? 1);
+  const ends = lineEnds(section, lines.length);
+  const bars = barCount(song, section);
+  const nudge = (i: number, by: number) => {
+    const next = weights.with(i, WEIGHTS[WEIGHTS.indexOf(weights[i]) + by]);
+    onChange(next.every((w) => w === 1) ? undefined : next);
+  };
+  return (
+    <>
+      <p className="dim">Make a line longer if the words move on too soon, or shorter if they lag.</p>
+      <ol className="list">
+        {lines.map((l, i) => (
+          <li key={i}>
+            <div><b>{l}</b><span className="dim">{+((ends[i] - (ends[i - 1] ?? 0)) * bars).toFixed(1)} bars</span></div>
+            <button aria-label={`Shorter: ${l}`} disabled={weights[i] === WEIGHTS[0]} onClick={() => nudge(i, -1)}>−</button>
+            <button aria-label={`Longer: ${l}`} disabled={weights[i] === WEIGHTS.at(-1)} onClick={() => nudge(i, 1)}>+</button>
+          </li>
+        ))}
+      </ol>
+      <div className="pair">
+        <button disabled={!section.lineWeights} onClick={() => onChange(undefined)}>Make them even</button>
+        <button onClick={() => setOpen(false)}>Done</button>
+      </div>
+    </>
   );
 }
 

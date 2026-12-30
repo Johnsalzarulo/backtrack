@@ -23,6 +23,7 @@ export interface Section {
   progression: string; // Progression id
   repeats: number;
   lyrics: string;
+  lineWeights?: number[]; // how long each lyric line lasts against the others. All 1 if missing.
   pattern: string;
   pad: Level;
   bass: Level;
@@ -44,6 +45,13 @@ export interface Song {
   unused: Section[]; // written but not in the play order
 }
 
+// Videos and countdowns are kept in their place in a set until Phase 2 can play them.
+export interface SetItem { id: string; kind: 'song' | 'video' | 'countdown'; ref: string; then?: 'continue' } // ref = song id, or a title
+export interface SetList { id: string; title: string; items: SetItem[] }
+
+export type Doc = Song | SetList;
+export const isSet = (doc: Doc): doc is SetList => 'items' in doc;
+
 export interface Pattern { name: string; kick: string; snare: string; hh: string }
 
 // note = the pitch class it was recorded at. octave = how far to shift it.
@@ -55,7 +63,7 @@ export interface Sounds {
   basses: Record<string, Pitched>;
 }
 
-export interface Library { songs: Song[]; patterns: Pattern[]; sounds: Sounds }
+export interface Library { songs: Song[]; sets: SetList[]; patterns: Pattern[]; sounds: Sounds }
 
 export const newId = () => crypto.randomUUID().slice(0, 8);
 
@@ -89,6 +97,17 @@ export function chordsFromBars(bars: string[]): Chord[] {
 
 export const progressionOf = (song: Song, section: Section) => song.progressions.find((p) => p.id === section.progression)!;
 export const linesOf = (lyrics: string) => lyrics.split('\n').map((l) => l.trim()).filter(Boolean);
+
+// After the words change, lines that are still there keep their length.
+export function realign(before: string[], weights: number[] | undefined, after: string[]): number[] | undefined {
+  if (!weights) return undefined;
+  if (before.length === after.length) return weights;
+  let start = 0;
+  while (start < before.length && before[start] === after[start]) start++;
+  let end = 0;
+  while (end < before.length - start && end < after.length - start && before.at(-1 - end) === after.at(-1 - end)) end++;
+  return after.map((_, i) => (i < start ? weights[i] : i >= after.length - end ? weights[i - after.length + before.length] : 1) ?? 1);
+}
 
 // Finds a progression with these chords, or adds one named after the section.
 export function shareProgression(progressions: Progression[], chords: Chord[], sectionName: string): string {

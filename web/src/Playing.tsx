@@ -9,7 +9,7 @@ export const lyricDelay = {
   set: (ms: number) => localStorage.setItem('lyricDelay', String(ms)),
 };
 
-function useKeepAwake() {
+export function useKeepAwake() {
   useEffect(() => {
     let lock: WakeLockSentinel | null = null;
     let over = false;
@@ -25,7 +25,7 @@ function useKeepAwake() {
   }, []);
 }
 
-export function Playing({ track, player, onStop }: { track: Track; player: Player; onStop: (sectionId: string) => void }) {
+export function Playing({ track, player, upNext, onStop }: { track: Track; player: Player; upNext: string; onStop: (sectionId: string) => void }) {
   const [now, setNow] = useState<{ moment: Moment; position: number }>(() => ({ moment: momentAt(track, 0), position: 0 }));
   const [interrupted, setInterrupted] = useState(false);
   const last = useRef('');
@@ -53,7 +53,7 @@ export function Playing({ track, player, onStop }: { track: Track; player: Playe
   return (
     <main className="player">
       <div className="status">
-        <span>Part</span><span>{m.section.name}</span><span className="dim">→ {following?.name ?? 'end'}</span>
+        <span>Part</span><span>{m.section.name}</span><span className="dim">→ {following?.name ?? upNext}</span>
         <span>Bar</span><Meter value={counting ? 0 : (m.bar + 1) / m.section.bars} /><span>{counting ? 0 : m.bar + 1}/{m.section.bars}</span>
         <span>Beat</span><span className="beats">{[0, 1, 2, 3].map((b) => <b key={b} className={b === m.beat ? 'on' : ''} />)}</span><span>{clock(position)}</span>
       </div>

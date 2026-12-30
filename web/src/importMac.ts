@@ -1,6 +1,6 @@
 // Converts a song from the Mac app's JSON.
 import { chordsFromBars, newId, parseChord, shareProgression } from './model.ts';
-import type { Level, Progression, Section, Song, Visuals } from './model.ts';
+import type { Level, Progression, Section, SetItem, SetList, Song, Visuals } from './model.ts';
 
 interface MacPart {
   chords: string[]; pattern: string; repeats?: number; lyrics?: string; pad?: Level; bass?: Level;
@@ -47,4 +47,14 @@ export function importMacSong(mac: MacSong): Song {
     countIn: Math.max(1, mac.countIn ?? 0),
     kit: mac.kit, pad: mac.pad ?? 'soft', bass: mac.bass ?? 'soft', visuals, progressions, sections, unused,
   };
+}
+
+export interface MacSet { name: string; items: { kind: string; ref: string }[] }
+
+// Audience games don't carry over, so they are left out and reported.
+export function importMacSet(mac: MacSet): { set: SetList; dropped: string[] } {
+  const kinds: Record<string, SetItem['kind']> = { song: 'song', interstitial: 'video', countdown: 'countdown' };
+  const dropped = mac.items.filter((i) => !kinds[i.kind]).map((i) => i.ref);
+  const items = mac.items.filter((i) => kinds[i.kind]).map((i, n): SetItem => ({ id: String(n + 1), kind: kinds[i.kind], ref: i.kind === 'song' ? slug(i.ref) : i.ref }));
+  return { set: { id: `set-${slug(mac.name)}`, title: mac.name, items }, dropped };
 }

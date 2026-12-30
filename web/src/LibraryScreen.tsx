@@ -2,9 +2,11 @@ import { useRef, useState } from 'react';
 import { songLength } from './engine.ts';
 import { lyricDelay } from './Playing.tsx';
 import { Rule, clock } from './parts.tsx';
-import { addSong, deletedSongs, makeBackup, restoreBackup, settle, sync, useStore } from './store.ts';
+import { addDoc, deletedDocs, makeBackup, restoreBackup, settle, sync, useStore } from './store.ts';
 import type { SyncState } from './store.ts';
-import type { Song } from './model.ts';
+import { newId } from './model.ts';
+import type { Doc } from './model.ts';
+import { setSummary } from './SetScreen.tsx';
 
 const SYNC: Record<SyncState, string> = {
   off: "not set up yet, so edits stay on this device",
@@ -17,11 +19,11 @@ const SYNC: Record<SyncState, string> = {
 };
 const when = (at: number) => (at ? new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'never');
 
-export function LibraryScreen({ offline }: { offline: string }) {
-  const { songs, clashes, syncState } = useStore();
+export function LibraryScreen({ offline, tab }: { offline: string; tab: 'songs' | 'sets' }) {
+  const { songs, sets, clashes, syncState } = useStore();
   const [delay, setDelay] = useState(lyricDelay.get());
   const [message, setMessage] = useState('');
-  const [deleted, setDeleted] = useState<Song[] | null>(null);
+  const [deleted, setDeleted] = useState<Doc[] | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const nudge = (by: number) => { const ms = Math.min(1000, Math.max(0, delay + by)); lyricDelay.set(ms); setDelay(ms); };
   const backup = async () => {
@@ -34,7 +36,7 @@ export function LibraryScreen({ offline }: { offline: string }) {
   };
   const restore = async (chosen?: File) => {
     if (!chosen) return;
-    try { setMessage(`Put back ${await restoreBackup(await chosen.text())} songs.`); } catch (e) { setMessage((e as Error).message); }
+    try { setMessage(`Put back ${await restoreBackup(await chosen.text())} songs, and any sets.`); } catch (e) { setMessage((e as Error).message); }
   };
   return (
     <main className="home">
@@ -55,12 +57,24 @@ export function LibraryScreen({ offline }: { offline: string }) {
           </div>
         </section>
       ))}
-      <ol className="list">
+      <nav className="levels" aria-label="Library">
+        <a className="button" aria-current={tab === 'songs' ? 'page' : undefined} href="#/">Songs</a>
+        <a className="button" aria-current={tab === 'sets' ? 'page' : undefined} href="#/sets">Sets</a>
+      </nav>
+      {tab === 'sets' && (
+        <>
+          <ol className="list">
+            {sets.map((s) => <li key={s.id}><a href={`#/set/${s.id}`}><b>{s.title}</b><span className="wide dim">{setSummary(s, songs)}</span></a></li>)}
+          </ol>
+          <button className="primary" onClick={() => { const id = newId(); addDoc({ id, title: 'New set', items: [] }); location.hash = `#/set/${id}`; }}>Make a set</button>
+        </>
+      )}
+      {tab === 'songs' && <ol className="list">
         {songs.map((s) => (
           <li key={s.id}><a href={`#/song/${s.id}`}><b>{s.title}</b><span>{clock(songLength(s))}</span><span className="wide dim">{s.bpm} BPM{s.key && `, ${s.key}`}</span></a></li>
         ))}
-      </ol>
-      <a className="button primary" href="#/new">Add a song from Notes</a>
+      </ol>}
+      {tab === 'songs' && <a className="button primary" href="#/new">Add a song from Notes</a>}
 
       <section className="card">
         <Rule>This device</Rule>
@@ -74,9 +88,9 @@ export function LibraryScreen({ offline }: { offline: string }) {
         </div>
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { restore(e.target.files?.[0]); e.target.value = ''; }} />
         {message && <p>{message}</p>}
-        <button onClick={() => setDeleted(deleted ? null : deletedSongs())}>{deleted ? 'Hide' : 'Show'} deleted songs</button>
+        <button onClick={() => setDeleted(deleted ? null : deletedDocs())}>{deleted ? 'Hide' : 'Show'} deleted songs and sets</button>
         {deleted && (deleted.length
-          ? <div className="grid">{deleted.map((s) => <button key={s.id} onClick={() => { addSong(s); setDeleted(deleted.filter((d) => d !== s)); }}>Bring back {s.title}</button>)}</div>
+          ? <div className="grid">{deleted.map((s) => <button key={s.id} onClick={() => { addDoc(s); setDeleted(deleted.filter((d) => d !== s)); }}>Bring back {s.title}</button>)}</div>
           : <p className="dim">None.</p>)}
       </section>
       <section className="card">

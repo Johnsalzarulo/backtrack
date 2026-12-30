@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { barCount, songLength } from './engine.ts';
-import { barsOf, newId, progressionOf } from './model.ts';
+import { barsOf, isSet, newId, progressionOf } from './model.ts';
 import type { Section, Song } from './model.ts';
 import { Choice, Confirm, Number, Row, Rule, Text, clock } from './parts.tsx';
-import { canUndo, edit, getLibrary, removeSong, undoEdit, versionsOf } from './store.ts';
+import { canUndo, edit, getLibrary, removeDoc, undoEdit, versionsOf } from './store.ts';
 import type { Version } from './store.ts';
 
-export function UndoButton({ song }: { song: Song }) {
-  return <button disabled={!canUndo(song.id)} onClick={() => undoEdit(song.id)}>Undo</button>;
+export function UndoButton({ id }: { id: string }) {
+  return <button disabled={!canUndo(id)} onClick={() => undoEdit(id)}>Undo</button>;
 }
 
 export const chordLine = (song: Song, section: Section) => progressionOf(song, section).chords.map((c) => c.symbol + (c.bars > 1 ? `×${c.bars}` : '')).join(' ');
@@ -26,7 +26,7 @@ export function SongScreen({ song, stoppedAt, onPlay }: { song: Song; stoppedAt:
   });
   return (
     <main className="home">
-      <nav className="top"><a href="#/">← Songs</a><UndoButton song={song} /></nav>
+      <nav className="top"><a href="#/">← Songs</a><UndoButton id={song.id} /></nav>
       <h1>{song.title}</h1>
       <dl className="rows">
         <dt>Key</dt><dd>{song.key || '--'}</dd>
@@ -80,15 +80,16 @@ export function SongScreen({ song, stoppedAt, onPlay }: { song: Song; stoppedAt:
         <Rule>History</Rule>
         <button onClick={() => setDetails(!details)}>{details ? 'Hide' : 'Show'} earlier versions</button>
         {details && <History song={song} />}
-        <Confirm ask="Tap again to delete" onConfirm={async () => { await removeSong(song); location.hash = '#/'; }}>Delete song</Confirm>
+        <Confirm ask="Tap again to delete" onConfirm={async () => { await removeDoc(song); location.hash = '#/'; }}>Delete song</Confirm>
       </section>
     </main>
   );
 }
 
+type SongVersion = Version & { song: Song };
 function History({ song }: { song: Song }) {
-  const [versions, setVersions] = useState<Version[] | null>(null);
-  useEffect(() => { versionsOf(song.id).then(setVersions); }, [song]);
+  const [versions, setVersions] = useState<SongVersion[] | null>(null);
+  useEffect(() => { versionsOf(song.id).then((all) => setVersions(all.filter((v): v is SongVersion => !isSet(v.song)))); }, [song]);
   if (!versions) return null;
   if (!versions.length) return <p className="dim">None yet. A copy is kept each time you start editing.</p>;
   return (

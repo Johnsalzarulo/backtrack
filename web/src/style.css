@@ -112,3 +112,12 @@ svg.art { width: 100%; height: auto; display: block; fill: none; stroke-width: 1
 .banner { display: block; width: 100%; background: var(--amber); color: #000; padding: max(12px, env(safe-area-inset-top)) 18px 12px; text-align: center; }
 .clash { border: 1px solid var(--amber); padding: 14px; }
 .clash small { display: block; font-size: 11px; text-transform: none; }
+.levels a.button { flex: 1; }
+.levels a.button + a.button { border-left: 0; }
+a.button[aria-current] { background: var(--amber); color: #000; }
+.list .grip { touch-action: none; min-width: 44px; padding: 0; border-color: transparent; background: none; color: var(--dim); cursor: grab; }
+.list li.held { background: #1d1505; position: relative; z-index: 1; }
+.list li.other-kind b { font-weight: 300; }
+.check { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.check input { width: 26px; min-height: 26px; height: 26px; flex: none; padding: 0; }
+.check input:checked { background: var(--amber); }

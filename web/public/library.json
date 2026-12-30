@@ -2229,6 +2229,89 @@
    "unused": []
   }
  ],
+ "sets": [
+  {
+   "id": "set-full-show",
+   "title": "Full Show",
+   "items": [
+    {
+     "id": "1",
+     "kind": "countdown",
+     "ref": "Pre-show"
+    },
+    {
+     "id": "2",
+     "kind": "video",
+     "ref": "Intro"
+    },
+    {
+     "id": "3",
+     "kind": "song",
+     "ref": "get-yourself-together"
+    },
+    {
+     "id": "4",
+     "kind": "video",
+     "ref": "Gillette"
+    },
+    {
+     "id": "5",
+     "kind": "song",
+     "ref": "carol"
+    },
+    {
+     "id": "6",
+     "kind": "song",
+     "ref": "core-of-the-onion"
+    },
+    {
+     "id": "7",
+     "kind": "video",
+     "ref": "Milk"
+    },
+    {
+     "id": "8",
+     "kind": "song",
+     "ref": "i-dont-want-to-take-pills"
+    },
+    {
+     "id": "9",
+     "kind": "song",
+     "ref": "sleeping-cold"
+    },
+    {
+     "id": "10",
+     "kind": "song",
+     "ref": "double-yellow-lines"
+    },
+    {
+     "id": "11",
+     "kind": "song",
+     "ref": "all-the-love"
+    },
+    {
+     "id": "12",
+     "kind": "song",
+     "ref": "leaving-you-unread"
+    },
+    {
+     "id": "13",
+     "kind": "video",
+     "ref": "Pancakes"
+    },
+    {
+     "id": "14",
+     "kind": "song",
+     "ref": "painting-roses-red"
+    },
+    {
+     "id": "15",
+     "kind": "video",
+     "ref": "End Credits"
+    }
+   ]
+  }
+ ],
  "patterns": [
   {
    "name": "Silent",

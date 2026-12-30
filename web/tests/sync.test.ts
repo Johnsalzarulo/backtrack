@@ -77,3 +77,15 @@ test('typing during a sync is not lost', () => {
   phone.sync(server);
   expect(server.library.s.song.title).toBe('one and more');
 });
+
+test('an undo during a sync is not lost', () => {
+  const { server, phone } = start(song('original'));
+  phone.edit('mistake');
+  phone.local = markSent(phone.local!);
+  const sent = toChange(phone.local);
+  phone.edit('original');
+  server.library = applyChanges(server.library, [sent]).library;
+  phone.sync(server);
+  expect(phone.local!.song.title).toBe('original');
+  expect(server.library.s.song.title).toBe('original');
+});
