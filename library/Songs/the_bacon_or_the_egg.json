@@ -1,0 +1,100 @@
+{
+  "bass" : "80s",
+  "bpm" : 120,
+  "key" : "B major",
+  "kit" : "Basic",
+  "name" : "The Bacon or the Egg",
+  "pad" : "soft",
+  "parts" : {
+    "chorus" : {
+      "bass" : 2,
+      "chords" : [
+        "D#m",
+        "D#m",
+        "F#",
+        "B"
+      ],
+      "lyrics" : "I've raised every bet you've made\nI've sung every note you've played\nI've held on while you've pushed me away\nAll your fears, I've done nothing but stay.",
+      "pad" : 3,
+      "pattern" : "4\/4 Drive",
+      "repeats" : 2,
+      "visualMode" : "beat",
+      "visuals" : [
+        "mindblown.gif",
+        "screm.gif",
+        "bigbird.gif",
+        "napoleon.gif"
+      ]
+    },
+    "intro" : {
+      "bass" : 1,
+      "chords" : [
+        "G#m",
+        "C#m"
+      ],
+      "pad" : 2,
+      "pattern" : "Offbeat hats"
+    },
+    "outro" : {
+      "bass" : 1,
+      "chords" : [
+        "D#m",
+        "B"
+      ],
+      "lyrics" : "I've always been the bacon, I've never been the egg",
+      "pad" : 2,
+      "pattern" : "4\/4 Drive",
+      "visualEffect" : "tracking",
+      "visuals" : "mickeyandminie.gif"
+    },
+    "prechorus" : {
+      "bass" : 1,
+      "chords" : [
+        "D#m",
+        "D#m",
+        "F#",
+        "F#"
+      ],
+      "lyrics" : "Sure there's seconds, with second thoughts.\nSure there's moments, I feel it too.",
+      "pad" : 2,
+      "pattern" : "Stop-time",
+      "visualEffect" : "glitch",
+      "visuals" : "xray.gif"
+    },
+    "verse1" : {
+      "bass" : 1,
+      "chords" : [
+        "G#m",
+        "G#m",
+        "C#m",
+        "C#m"
+      ],
+      "lyrics" : "I feel you. I feel you longing.\nI hear you. I hear your songs.\nI fear you, I fear your sorry.\nIs this the real you? are you deep down sad?",
+      "pattern" : "Offbeat hats",
+      "repeats" : 2,
+      "visuals" : "crazyeyes.gif"
+    },
+    "verse2" : {
+      "chords" : [
+        "G#m",
+        "G#m",
+        "C#m",
+        "C#m"
+      ],
+      "lyrics" : "I see you, in that tiny box.\nWill it leak through? In all we do.\nIt's clear you, can't ever sit still.\nI need some real proof, these thoughts have no facts.",
+      "pad" : 2,
+      "pattern" : "Offbeat hats",
+      "repeats" : 2,
+      "visuals" : "VR.gif"
+    }
+  },
+  "structure" : [
+    "intro",
+    "verse1",
+    "prechorus",
+    "verse2",
+    "prechorus",
+    "chorus",
+    "outro"
+  ]
+}

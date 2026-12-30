@@ -1,0 +1,67 @@
+{
+  "name" : "All The Love",
+  "key" : "D major",
+  "bpm" : 118,
+  "countIn" : 1,
+  "kit" : "Vinyl",
+  "pad" : "soft",
+  "bass" : "soft",
+  "theme" : "light",
+  "visualizer" : "audience-drums",
+  "parts" : {
+    "intro" : {
+      "chords" : ["F#m", "E", "D", "D"],
+      "pattern" : "Hats only",
+      "pad" : 1,
+      "repeats" : 2
+    },
+    "verse1" : {
+      "chords" : ["F#m", "E", "D", "D"],
+      "lyrics" : "We don't have to worry\nAnd we don't have to hold on\nTo pain we left behind\nWounds get healed with time",
+      "pattern" : "Pure kick",
+      "pad" : 2,
+      "bass" : 1,
+      "repeats" : 2
+    },
+    "chorus1" : {
+      "chords" : ["F#m", "E", "D", "D"],
+      "lyrics" : "And now you got all the love and all the shine\nYou've always wanted all the time, now\nAnd now you got all the love and all the shine\nYou always wanted all the time",
+      "pattern" : "Driving 8ths",
+      "pad" : 3,
+      "bass" : 3,
+      "repeats" : 2
+    },
+    "verse2" : {
+      "chords" : ["F#m", "E", "D", "D"],
+      "lyrics" : "We don't have to worry\nAnd we don't have to hold on\nTo pain we left behind\nWounds get healed with time",
+      "pattern" : "Backbeat 8ths",
+      "pad" : 2,
+      "bass" : 2,
+      "repeats" : 2
+    },
+    "drummer_break" : {
+      "chords" : ["F#m", "E", "D", "D"],
+      "pattern" : "Backbeat 8ths",
+      "pad" : 1,
+      "bass" : 1,
+      "repeats" : 2
+    },
+    "chorus2" : {
+      "chords" : ["F#m", "E", "D", "D"],
+      "lyrics" : "And now you got all the love and all the shine\nYou've always wanted all the time, now\nAnd now you got all the love and all the shine\nYou always wanted all the time",
+      "pattern" : "Chorus lift",
+      "pad" : 3,
+      "bass" : 3,
+      "repeats" : 2,
+      "visualEffect" : "chroma"
+    }
+  },
+  "structure" : [
+    "intro",
+    "verse1",
+    "chorus1",
+    "verse2",
+    "drummer_break",
+    "chorus2"
+  ]
+}

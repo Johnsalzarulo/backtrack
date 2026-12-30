@@ -1,0 +1,23 @@
+{
+  "name": "Full Show",
+  "items": [
+    { "kind": "countdown",            "ref": "Pre-show" },
+    { "kind": "audience-interactive", "ref": "Start Show" },
+    { "kind": "interstitial",         "ref": "Intro" },
+    { "kind": "song",         "ref": "Get Yourself Together" },
+    { "kind": "interstitial", "ref": "Gillette" },
+    { "kind": "song",         "ref": "Carol" },
+    { "kind": "audience-interactive", "ref": "The Lottery" },
+    { "kind": "song",      "ref": "Core of the Onion" },
+    { "kind": "interstitial", "ref": "Milk" },
+    { "kind": "song",                 "ref": "I Don't Want To Take Pills" },
+    { "kind": "audience-interactive", "ref": "The Breakup" },
+    { "kind": "song",                 "ref": "Sleeping Cold" },
+    { "kind": "song",                 "ref": "Double Yellow Lines" },
+    { "kind": "song",                 "ref": "All The Love" },
+    { "kind": "song",                 "ref": "Leaving You Unread" },
+    { "kind": "interstitial", "ref": "Pancakes" },
+    { "kind": "song",         "ref": "Painting Roses Red" },
+    { "kind": "interstitial", "ref": "End Credits" }
+  ]
+}

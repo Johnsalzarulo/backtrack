@@ -1,0 +1,15 @@
+{
+  "name": "The Lottery",
+  "kind": "lottery",
+  "prizes": [
+    "SOCIAL ANXIETY",
+    "EXISTENTIAL DREAD",
+    "IMPOSTER SYNDROME",
+    "MILD DEPRESSION",
+    "HYPERVIGILANCE",
+    "DADDY ISSUES",
+    "CODEPENDENCY",
+    "TRUST ISSUES",
+    "AVOIDANT ATTACHMENT"
+  ]
+}

@@ -1,0 +1,157 @@
+{
+  "bass" : "80s",
+  "bpm" : 110,
+  "key" : "D major",
+  "kit" : "Glitch",
+  "name" : "Listen to the Dead",
+  "pad" : "soft",
+  "parts" : {
+    "chorus1" : {
+      "bass" : 3,
+      "chords" : [
+        "Em",
+        "F#m",
+        "G",
+        "G"
+      ],
+      "lyrics" : "We never listen to the dead\nWe never listen to the dead\nWe never listen to the dead\nWe never listen to the dead",
+      "pad" : 3,
+      "pattern" : "4\/4 Drive",
+      "repeats" : 2,
+      "visualizer" : "lyrics-block"
+    },
+    "chorus2" : {
+      "bass" : 3,
+      "chords" : [
+        "Em",
+        "F#m",
+        "G",
+        "G"
+      ],
+      "lyrics" : "We never listen to the dead\nWe never listen to the dead\nWe never listen to the dead\nWe never listen to the dead",
+      "pad" : 3,
+      "pattern" : "4\/4 Drive",
+      "repeats" : 2,
+      "visualizer" : "lyrics-block"
+    },
+    "intro" : {
+      "chords" : [
+        "Em",
+        "F#m",
+        "G",
+        "G"
+      ],
+      "lyrics" : "We never listen to the dead\nWe never listen to the dead\nWe never listen to the dead\nWe never listen to the dead",
+      "pad" : 2,
+      "pattern" : "Backbeat 8ths",
+      "repeats" : 2,
+      "visuals" : "Song Listen to the Dead.jpg"
+    },
+    "outro" : {
+      "bass" : 3,
+      "chords" : [
+        "Bm",
+        "D",
+        "Em",
+        "G"
+      ],
+      "lyrics" : "There were so many before us\nWho thought there's no way they'd ignore us\nBut now this air's hard to breathe, this heat's never ending, the world is dividing\nLosing trees through forests\nYour lectures just bored us\nYou told us listen to the math, but we all missed the point, we all knew better\nTruths become who's the loudest\nFacts seem to follow the money\nWe've been warned before, we all just ignore, we all have to do better, we have to do better",
+      "pad" : 3,
+      "pattern" : "4\/4 Drive",
+      "repeats" : 4
+    },
+    "prechorus1" : {
+      "bass" : 2,
+      "chords" : [
+        "Bm",
+        "Bm",
+        "Em",
+        "Em"
+      ],
+      "lyrics" : "I don't mind, that the daughters didn't make it alive\nI feel fine, I love the way the mercury shines",
+      "pad" : 2,
+      "pattern" : "Stop-time"
+    },
+    "prechorus2" : {
+      "bass" : 2,
+      "chords" : [
+        "Bm",
+        "Bm",
+        "Em",
+        "Em"
+      ],
+      "lyrics" : "I don't mind, as long the band keeps playing on\nI'll be fine, so long as sugar keeps spinning clouds",
+      "pad" : 2,
+      "pattern" : "Stop-time"
+    },
+    "verse1" : {
+      "bass" : 2,
+      "chords" : [
+        "Bm",
+        "A",
+        "D",
+        "D"
+      ],
+      "lyrics" : "There's something in the water\nI can tell it's not quite right\nI saw the same thing with my father\nJust before he lost his sight",
+      "pad" : 1,
+      "pattern" : "Backbeat 8ths",
+      "repeats" : 2
+    },
+    "verse2" : {
+      "bass" : 2,
+      "chords" : [
+        "Bm",
+        "A",
+        "D",
+        "D"
+      ],
+      "lyrics" : "That canary died a mile ago\nBut we keep pressing on\nThey told us all about the last snow\nWe set up camp another night",
+      "pad" : 1,
+      "pattern" : "Backbeat 8ths",
+      "repeats" : 2
+    },
+    "verse3" : {
+      "bass" : 2,
+      "chords" : [
+        "Bm",
+        "A",
+        "D",
+        "D",
+        "Bm",
+        "A",
+        "D",
+        "G"
+      ],
+      "lyrics" : "There's something wrong with the air here\nAll my hair's falling out\nI'm not the only one with nausea\nAround this rock life's so short",
+      "pad" : 1,
+      "pattern" : "Backbeat 8ths"
+    },
+    "verse4" : {
+      "bass" : 2,
+      "chords" : [
+        "Bm",
+        "A",
+        "D",
+        "D"
+      ],
+      "lyrics" : "We've known the truth for some time now\nWe're hanging paper with poison\nThese pretty walls make our skin crawl\nAnother iceberg to fall",
+      "pad" : 1,
+      "pattern" : "Backbeat 8ths",
+      "repeats" : 2
+    }
+  },
+  "structure" : [
+    "intro",
+    "verse1",
+    "verse2",
+    "prechorus1",
+    "chorus1",
+    "verse3",
+    "verse4",
+    "prechorus2",
+    "chorus2",
+    "outro"
+  ],
+  "theme" : "light",
+  "visualizer" : "ripple"
+}

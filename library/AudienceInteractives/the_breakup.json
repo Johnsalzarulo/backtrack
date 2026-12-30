@@ -1,0 +1,49 @@
+{
+  "name": "The Breakup",
+  "kind": "transmission",
+  "exchanges": [
+    {
+      "id": "open",
+      "header": "NEW MESSAGE RECEIVED",
+      "green": { "label": "READ", "next": "e1" },
+      "red":   { "label": "DELETE", "next": "abort" }
+    },
+    {
+      "id": "e1",
+      "incoming": "we need to talk",
+      "green": { "label": "about what?", "next": "e2" },
+      "red":   { "label": "ok", "next": "e2" }
+    },
+    {
+      "id": "e2",
+      "incoming": "this isn't working",
+      "green": { "label": "what do you mean?", "next": "e5" },
+      "red":   { "label": "please don't do this.", "next": "e5" }
+    },
+    {
+      "id": "e5",
+      "incoming": "your trauma is all i ever hear about",
+      "green": { "label": "i'm working on it", "next": "e7" },
+      "red":   { "label": "that's not fair", "next": "e7" }
+    },
+    {
+      "id": "e7",
+      "incoming": "you're not getting\nrepair from me\n\ni don't want to work on it",
+      "green": { "label": "i'll do anything", "next": "e8" },
+      "red":   { "label": "please don't give up", "next": "e8" }
+    },
+    {
+      "id": "e8",
+      "incoming": "therapy won't do anything\nyour issues are too much\n I'm tired",
+      "bottomPrompt": "Mash 🔴 and 🟢 to beg",
+      "autoAdvance": { "holdSeconds": 8, "next": "gameover" }
+    },
+    {
+      "id": "gameover",
+      "header": "GAME OVER",
+      "incoming": "YOUR RELATIONSHIP IS OVER\n\nYou cannot replay",
+      "arrivalSound": "death",
+      "autoAdvance": { "holdSeconds": 11, "next": "abort" }
+    }
+  ]
+}

@@ -1,0 +1,185 @@
+{
+  "bass" : "hard",
+  "bpm" : 140,
+  "key" : "G minor",
+  "kit" : "Basic",
+  "name" : "I Don't Want To Take Pills",
+  "pad" : "hollow",
+  "parts" : {
+    "chorus1" : {
+      "bass" : 3,
+      "chords" : [
+        "A#",
+        "F",
+        "Gm",
+        "Gm"
+      ],
+      "lyrics" : "I don't wanna take pills\nI don't wanna take pills\nI don't wanna take pills\nJust so I can breathe\nI don't wanna take pills\nI don't wanna take pills\nI don't wanna take pills\nJust so I can sleep\nI don't wanna take pills\nI don't wanna take pills\nI don't wanna take pills\nJust so I can be",
+      "pad" : 3,
+      "pattern" : "Boom-bap min",
+      "repeats" : 3,
+      "visualEffect" : "glitch",
+      "visualizer" : "lyrics-line"
+    },
+    "chorus_final" : {
+      "bass" : 3,
+      "chords" : [
+        "A#",
+        "F",
+        "Gm",
+        "Gm"
+      ],
+      "lyrics" : "I don't wanna take pills\nI don't wanna take pills\nI don't wanna take pills\nJust so I can sleep\nI don't wanna take pills\nI don't wanna take pills\nI don't wanna take pills\nJust so I can sleep\nI don't wanna take pills\nI don't wanna take pills\nI don't wanna take pills (just so I can breathe)\nI don't wanna take pills\nI don't wanna take pills\nI don't wanna take pills (just so I can sleep)\nI don't wanna take pills\nI don't wanna take pills\nI don't wanna take pills",
+      "pad" : 3,
+      "pattern" : "4\/4",
+      "repeats" : 4,
+      "visualEffect" : "chroma",
+      "visualizer" : "lyrics-line"
+    },
+    "instrumental" : {
+      "chords" : [
+        "Dm",
+        "Dm",
+        "A#",
+        "A#",
+        "Cm",
+        "Cm",
+        "Gm",
+        "Gm"
+      ],
+      "pad" : 2,
+      "pattern" : "Silent",
+      "visualizer" : "lines",
+      "visuals" : "vintage pills 2.gif"
+    },
+    "intro" : {
+      "chords" : [
+        "Dm",
+        "Dm",
+        "A#",
+        "A#",
+        "Cm",
+        "Cm",
+        "Gm",
+        "Gm"
+      ],
+      "pad" : 2,
+      "pattern" : "Silent",
+      "visualizer" : "lines",
+      "visuals" : "vintage pills 1.gif"
+    },
+    "prechorus1" : {
+      "bass" : 3,
+      "chords" : [
+        "Gm",
+        "Gm",
+        "F",
+        "F",
+        "D#",
+        "D#",
+        "Cm",
+        "Cm"
+      ],
+      "lyrics" : "But tell me what I'm supposed to do\nWhen I can't stand the sight of you\nAnd everything inside of me\nIs screaming run away\nI can see it now that I'm safe and sound\nBut in those moments I'm six and crying\nI know you're trying\nI'm sick and dying",
+      "pad" : 2,
+      "pattern" : "Pure kick",
+      "repeats" : 2,
+      "visualizer" : "lines",
+      "visuals" : "vintage eyeball.gif"
+    },
+    "prechorus2a" : {
+      "bass" : 3,
+      "chords" : [
+        "Gm",
+        "Gm",
+        "F",
+        "F",
+        "D#",
+        "D#",
+        "Cm",
+        "Cm"
+      ],
+      "lyrics" : "But tell me what I'm supposed to do\nWhen I can't tell the lie from truth\nAnd everything inside of me is screaming run away",
+      "pad" : 2,
+      "pattern" : "Pure kick",
+      "visualizer" : "lines",
+      "visuals" : "vintage faces.gif"
+    },
+    "prechorus2b" : {
+      "bass" : 3,
+      "chords" : [
+        "Gm",
+        "Gm",
+        "F",
+        "F",
+        "D#",
+        "D#",
+        "Cm",
+        "Cm"
+      ],
+      "lyrics" : "God, I hate it, it's complicated\nNot fair to you, then I'm scared of you\nIf we don't make it, I wouldn't blame you\nDarling, please don't go",
+      "pad" : 3,
+      "pattern" : "Stop-time",
+      "visualEffect" : "chroma",
+      "visualizer" : "lines",
+      "visuals" : "vintage robot 2.gif"
+    },
+    "verse1" : {
+      "chords" : [
+        "Dm",
+        "Dm",
+        "A#",
+        "A#",
+        "Cm",
+        "Cm",
+        "Gm",
+        "Gm"
+      ],
+      "lyrics" : "I've been feeling like I just can't breathe\nSuffocated by everything\nIt's fair to say I've had a few nervous breakdowns\nI've been struggling to fall asleep\nI've been fighting every piece of me\nNot fair to her how I just spiraled down\nIt's always been the same for me\nThis weight pressing down on me\nI've got to find a way to cope with dying",
+      "pad" : 2,
+      "pattern" : "Heartbeat",
+      "repeats" : 3,
+      "visualEffect" : "glitch",
+      "visualMode" : "bar",
+      "visualizer" : "lines",
+      "visuals" : [
+        "vintage monster.gif",
+        "vintage hidden machine.gif"
+      ]
+    },
+    "verse2" : {
+      "chords" : [
+        "Dm",
+        "Dm",
+        "A#",
+        "A#",
+        "Cm",
+        "Cm",
+        "Gm",
+        "Gm"
+      ],
+      "lyrics" : "I've been living back in '93\nStuck where my mom broke me\nI think there's scars here that might never heal\nI've somehow made it this far\nLiving with this bottomless pit\nI've got to keep walking on broken bones\nI know I've said it 18 ways\nHow I'm just not ok\nI need to be just fine with never feeling fine",
+      "pad" : 2,
+      "pattern" : "Heartbeat",
+      "repeats" : 3,
+      "visualEffect" : "chroma",
+      "visualMode" : "bar",
+      "visuals" : [
+        "vintage monster 2.gif",
+        "vintage robot transformation.gif"
+      ]
+    }
+  },
+  "structure" : [
+    "intro",
+    "verse1",
+    "prechorus1",
+    "chorus1",
+    "instrumental",
+    "verse2",
+    "prechorus2a",
+    "prechorus2b",
+    "chorus_final"
+  ],
+  "visualizer" : "lines"
+}

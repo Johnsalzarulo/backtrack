@@ -1,0 +1,128 @@
+{
+  "bass" : "80s",
+  "bpm" : 128,
+  "key" : "G major",
+  "kit" : "Basic",
+  "name" : "Carol",
+  "pad" : "soft",
+  "parts" : {
+    "bridge" : {
+      "bass" : 2,
+      "chords" : [
+        "G",
+        "Am",
+        "C",
+        "C"
+      ],
+      "pad" : 2,
+      "pattern" : "Stop-time",
+      "repeats" : 4,
+      "videoClip" : "ross my marriage is over.mp4"
+    },
+    "chorus1" : {
+      "bass" : 3,
+      "chords" : [
+        "Em",
+        "C",
+        "G",
+        "G"
+      ],
+      "lyrics" : "Moving out and moving west\nBaby this is painful\nI know it's hard to understand\nHonestly, I just don't need a man",
+      "pad" : 3,
+      "pattern" : "Driving 8ths",
+      "repeats" : 4,
+      "visualizer" : "lyrics-line"
+    },
+    "chorus2" : {
+      "bass" : 3,
+      "chords" : [
+        "Em",
+        "C",
+        "G",
+        "G"
+      ],
+      "lyrics" : "Moving out and moving west\nBaby this is painful\nI know it's hard to understand\nHonestly, I just don't need a man",
+      "pad" : 3,
+      "pattern" : "Driving 8ths",
+      "repeats" : 4,
+      "visualizer" : "lyrics-line"
+    },
+    "chorus_final" : {
+      "bass" : 3,
+      "chords" : [
+        "Em",
+        "C",
+        "G",
+        "G"
+      ],
+      "lyrics" : "Moving out and moving west\nBaby this is painful\nI know it's hard to understand\nHonestly, I just don't need a man",
+      "pad" : 3,
+      "pattern" : "Driving 8ths",
+      "repeats" : 4,
+      "visualEffect" : "chroma",
+      "visualizer" : "lyrics-line"
+    },
+    "instrumental" : {
+      "bass" : 1,
+      "chords" : [
+        "G",
+        "Am",
+        "C",
+        "C"
+      ],
+      "pad" : 1,
+      "pattern" : "Backbeat 8ths"
+    },
+    "intro" : {
+      "bass" : 1,
+      "chords" : [
+        "G",
+        "Am",
+        "C",
+        "C"
+      ],
+      "pad" : 1,
+      "pattern" : "Backbeat 8ths",
+      "repeats" : 2,
+      "visualEffect" : "glitch",
+      "visualizer" : "orbit"
+    },
+    "verse1" : {
+      "bass" : 2,
+      "chords" : [
+        "G",
+        "Am",
+        "C",
+        "C"
+      ],
+      "lyrics" : "Don't you know we're done\nI've been spelling this out now for months\nIt's not like it's been fun\nThis feeling of leaving someone\nForgive me my love\nThere's nothing that we could've done\nWe were both so young\nThere's so much that we didn't know",
+      "pad" : 1,
+      "pattern" : "Backbeat 8ths",
+      "repeats" : 4
+    },
+    "verse2" : {
+      "chords" : [
+        "G",
+        "Am",
+        "C",
+        "C"
+      ],
+      "lyrics" : "You probably think I've changed\nI've finally found who I am\nIt's not that there's no love\nSometimes that's not enough\nI know you're probably scared\nTrust me I know how you feel\nI wish you all the best\nThis feels so good to have off my chest",
+      "pad" : 1,
+      "pattern" : "Backbeat 8ths",
+      "repeats" : 4
+    }
+  },
+  "structure" : [
+    "intro",
+    "verse1",
+    "chorus1",
+    "instrumental",
+    "verse2",
+    "chorus2",
+    "bridge",
+    "chorus_final"
+  ],
+  "theme" : "light",
+  "visualizer" : "orbit"
+}

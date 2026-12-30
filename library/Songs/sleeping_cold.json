@@ -1,0 +1,210 @@
+{
+  "bass" : "soft",
+  "bpm" : 90,
+  "key" : "E minor",
+  "kit" : "Basic",
+  "name" : "Sleeping Cold",
+  "pad" : "soft",
+  "parts" : {
+    "chorus1a" : {
+      "bass" : 2,
+      "chords" : [
+        "C",
+        "C",
+        "Am",
+        "Am"
+      ],
+      "lyrics" : "You feel it in your bones\nI'm just no longer home",
+      "pad" : 3,
+      "pattern" : "Rock basic",
+      "visuals" : "spidercry.gif"
+    },
+    "chorus1b" : {
+      "bass" : 2,
+      "chords" : [
+        "Em",
+        "Em"
+      ],
+      "lyrics" : "It takes two to dance but only one to call it",
+      "pad" : 1,
+      "pattern" : "Pure kick",
+      "visuals" : "dancing_dying.gif"
+    },
+    "chorus1c" : {
+      "bass" : 2,
+      "chords" : [
+        "C",
+        "C",
+        "Am",
+        "Am"
+      ],
+      "lyrics" : "If I could only rewind time\nIf I could only change your mind",
+      "pad" : 3,
+      "pattern" : "Rock basic",
+      "visuals" : "raincrying.gif"
+    },
+    "chorus2a" : {
+      "bass" : 2,
+      "chords" : [
+        "C",
+        "C",
+        "Am",
+        "Am"
+      ],
+      "lyrics" : "You feel it in your bones\nI'm just no longer home",
+      "pad" : 3,
+      "pattern" : "Rock basic",
+      "visuals" : "kilmercrying.gif"
+    },
+    "chorus2b" : {
+      "bass" : 2,
+      "chords" : [
+        "Em",
+        "Em"
+      ],
+      "lyrics" : "It takes two to dance but only one to call it",
+      "pad" : 1,
+      "pattern" : "Pure kick",
+      "visuals" : "dancing_dying.gif"
+    },
+    "chorus2c" : {
+      "bass" : 2,
+      "chords" : [
+        "C",
+        "C",
+        "Am",
+        "Am"
+      ],
+      "lyrics" : "If I could only rewind time\nIf I could only change my mind",
+      "pad" : 3,
+      "pattern" : "Rock basic",
+      "visuals" : "willcrying.gif"
+    },
+    "drum_intro" : {
+      "chords" : [
+        "G",
+        "F#m"
+      ],
+      "pattern" : "Rock minimal"
+    },
+    "interlude" : {
+      "chords" : [
+        "G",
+        "F#m",
+        "Em",
+        "Em"
+      ],
+      "pad" : 1,
+      "pattern" : "Hats only"
+    },
+    "intro" : {
+      "bass" : 1,
+      "chords" : [
+        "G",
+        "F#m",
+        "Em",
+        "Em"
+      ],
+      "pattern" : "Rock minimal",
+      "visuals" : "hallway.gif"
+    },
+    "outro" : {
+      "bass" : 1,
+      "chords" : [
+        "Em",
+        "D",
+        "G"
+      ],
+      "lyrics" : "Maybe, just maybe\nI wouldn't wanna die",
+      "pad" : 1,
+      "pattern" : "Outro wind-down",
+      "visualEffect" : "glitch",
+      "visualizer" : "lyrics-line"
+    },
+    "prechorus1" : {
+      "bass" : 2,
+      "chords" : [
+        "C",
+        "C",
+        "Am",
+        "Am"
+      ],
+      "lyrics" : "I know for sure that things have changed\nDespite the fact we're still in pain\nThe entropy weighs more than faith\nBiking in the sand with flat tires",
+      "pad" : 2,
+      "pattern" : "Rock basic",
+      "repeats" : 2
+    },
+    "prechorus2" : {
+      "bass" : 2,
+      "chords" : [
+        "C",
+        "C",
+        "Am",
+        "Am"
+      ],
+      "lyrics" : "If I'm honest things haven't changed\nI can't keep on suppressing\nI'll double my meds\nWe can have separate beds\nI'll take back every word that I said",
+      "pad" : 2,
+      "pattern" : "Rock basic",
+      "repeats" : 2
+    },
+    "refrain" : {
+      "bass" : 1,
+      "chords" : [
+        "Em",
+        "D",
+        "G"
+      ],
+      "lyrics" : "Maybe, just maybe\nI wouldn't wanna die",
+      "pad" : 2,
+      "pattern" : "Half-time",
+      "visualEffect" : "glitch",
+      "visualizer" : "lyrics-line"
+    },
+    "verse1" : {
+      "bass" : 1,
+      "chords" : [
+        "G",
+        "F#m",
+        "Em",
+        "Em"
+      ],
+      "lyrics" : "Making the bed with just one pillow\nI still smell you\nWe've talked through for hours\nTried buying you flowers\nIt all makes a mockery of love\nThis all came so fast, it took six years\nChecked off all but one of my fears",
+      "pad" : 2,
+      "pattern" : "Rock minimal",
+      "repeats" : 3,
+      "visuals" : "dyingplant.gif"
+    },
+    "verse2" : {
+      "bass" : 1,
+      "chords" : [
+        "G",
+        "F#m",
+        "Em",
+        "Em"
+      ],
+      "lyrics" : "Make it work for the kids\nI'm begging you shameless\nTell me what I did\nI'll let you be blameless\nI'm losing the limb\nThere's no way this is painless\nIt's really a sin\nThere's so much that's so stainless",
+      "pad" : 2,
+      "pattern" : "Rock minimal",
+      "repeats" : 2,
+      "visuals" : "dyingplant.gif"
+    }
+  },
+  "structure" : [
+    "drum_intro",
+    "intro",
+    "verse1",
+    "prechorus1",
+    "chorus1a",
+    "chorus1b",
+    "chorus1c",
+    "refrain",
+    "interlude",
+    "verse2",
+    "prechorus2",
+    "chorus2a",
+    "chorus2b",
+    "chorus2c",
+    "outro"
+  ],
+  "visualizer" : "oscilloscope"
+}

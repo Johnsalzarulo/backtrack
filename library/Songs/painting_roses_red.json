@@ -1,0 +1,145 @@
+{
+  "bass" : "soft",
+  "bpm" : 80,
+  "key" : "G major",
+  "kit" : "Basic",
+  "name" : "Painting Roses Red",
+  "pad" : "hollow",
+  "parts" : {
+    "chorus" : {
+      "bass" : 3,
+      "chords" : [
+        "Em",
+        "C"
+      ],
+      "lyrics" : "Buckets of white paint in a pitch black room\nHours of writing, the ink's been dry\nYears spent sorting the seconds\nThese labels and lists didn't save me one",
+      "pad" : 2,
+      "pattern" : "Rock basic",
+      "repeats" : 4,
+      "visualEffect" : "chroma",
+      "visualMode" : "bar",
+      "visuals" : [
+        "alice painting roses red.gif",
+        "alice doging letters.gif",
+        "alice stare.gif",
+        "alice falling.gif"
+      ]
+    },
+    "instrumental" : {
+      "bass" : 1,
+      "chords" : [
+        "Em",
+        "C"
+      ],
+      "pad" : 2,
+      "pattern" : "Hats only",
+      "repeats" : 2,
+      "visuals" : "alice flowers calm.gif"
+    },
+    "intro" : {
+      "chords" : [
+        "G",
+        "C",
+        "Em",
+        "C"
+      ],
+      "pad" : 1,
+      "pattern" : "Verse hush",
+      "visuals" : "alice peaking behind curtian.gif"
+    },
+    "outro" : {
+      "bass" : 1,
+      "chords" : [
+        "G",
+        "C",
+        "Em",
+        "C"
+      ],
+      "lyrics" : "When words define words they lose their worth\nI'm singing in circles around my death\nI'll try to leave with nothing left\nI'll keep painting roses red",
+      "pad" : 1,
+      "pattern" : "Outro wind-down",
+      "repeats" : 2,
+      "visualEffect" : "glitch",
+      "visualizer" : "lyrics-line"
+    },
+    "prechorus1" : {
+      "bass" : 2,
+      "chords" : [
+        "Em",
+        "C",
+        "Em",
+        "C"
+      ],
+      "lyrics" : "Her kiss would last for weeks\nAnd now they're gone before she leaves\nThese songs would come to me\nBut now they're gone before I sing",
+      "pad" : 2,
+      "pattern" : "Rock basic"
+    },
+    "prechorus2" : {
+      "bass" : 2,
+      "chords" : [
+        "Em",
+        "C",
+        "Em",
+        "C"
+      ],
+      "lyrics" : "Maybe this key will save me from loneliness\nMaybe this chord will fill this void\nIt's all just silence played louder\nIt all turns to white noise with the volume up",
+      "pad" : 2,
+      "pattern" : "Rock basic",
+      "repeats" : 2
+    },
+    "turnaround1" : {
+      "bass" : 1,
+      "chords" : [
+        "G",
+        "C",
+        "Em",
+        "C"
+      ],
+      "pad" : 2,
+      "pattern" : "Verse hush",
+      "visuals" : "alice laying in flowers.gif"
+    },
+    "verse1" : {
+      "bass" : 1,
+      "chords" : [
+        "G",
+        "C",
+        "Em",
+        "C"
+      ],
+      "lyrics" : "Everything to say has all been said\nI've painted all these roses red\nI've told you how I'm young and hopeless\nI've told you how I'm old and broken\nOf everything I've lost this has cost me\nMy lust for life is long long gone",
+      "pad" : 2,
+      "pattern" : "Rock minimal",
+      "repeats" : 3,
+      "visualizer" : "lyrics-line"
+    },
+    "verse2" : {
+      "bass" : 1,
+      "chords" : [
+        "G",
+        "C",
+        "Em",
+        "C"
+      ],
+      "lyrics" : "Every note to play has all been played\nI've been at this all for years now chasing noise\nEvery song to sing has all been sung\nAs if to say our fear already won",
+      "pad" : 2,
+      "pattern" : "Rock minimal",
+      "repeats" : 2,
+      "visuals" : "alice lost in maize.gif"
+    }
+  },
+  "structure" : [
+    "intro",
+    "verse1",
+    "prechorus1",
+    "chorus",
+    "turnaround1",
+    "verse2",
+    "prechorus2",
+    "chorus",
+    "instrumental",
+    "chorus",
+    "outro"
+  ],
+  "visualizer" : "squares"
+}

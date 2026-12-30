@@ -1,0 +1,153 @@
+{
+  "bass" : "soft",
+  "bpm" : 72,
+  "key" : "E major",
+  "kit" : "Basic",
+  "name" : "Leaving You Unread",
+  "pad" : "piano",
+  "parts" : {
+    "bridge" : {
+      "chords" : [
+        "G#m",
+        "F#",
+        "E",
+        "E"
+      ],
+      "lyrics" : "You were my first, but not my last\nKintsugi failed there was too many cracks\nGod, you were gorgeous, but you couldn't hold me",
+      "pad" : 1,
+      "pattern" : "Silent",
+      "repeats" : 1,
+      "visualizer" : "lyrics-line",
+      "visuals" : "drownhand.gif"
+    },
+    "chorus1" : {
+      "bass" : 2,
+      "chords" : [
+        "G#m",
+        "F#",
+        "E",
+        "E"
+      ],
+      "lyrics" : "I left when there was nothing left\nMoved on after holding on\nLong after your love was gone\nI wept when there was nothing left\nI cried through so many nights\nI'm finally finding sleep",
+      "pad" : 2,
+      "pattern" : "Verse hush",
+      "repeats" : 2,
+      "visualizer" : "lyrics-line"
+    },
+    "chorus2" : {
+      "bass" : 2,
+      "chords" : [
+        "G#m",
+        "F#",
+        "E",
+        "E"
+      ],
+      "lyrics" : "I left when there was nothing left\nMoved on after holding on\nLong after your love was gone\nNothing left but contempt and sex\nI mean no disrespect\nWe once had something real",
+      "pad" : 2,
+      "pattern" : "Verse hush",
+      "repeats" : 2,
+      "visualizer" : "lyrics-line",
+      "visuals" : "empty room fresh prince.gif"
+    },
+    "chorus3" : {
+      "bass" : 3,
+      "chords" : [
+        "G#m",
+        "F#",
+        "E",
+        "E"
+      ],
+      "lyrics" : "I left when there was nothing left\nMoved on after holding on\nLong after your love was gone\nNothing left but contempt and sex\nI cried through so many nights\nI'm finally finding sleep",
+      "pad" : 3,
+      "pattern" : "Rock minimal",
+      "repeats" : 2,
+      "visualMode" : "bar",
+      "visualizer" : "lyrics-line",
+      "visuals" : [
+        "endlesshole.gif",
+        "empty room fresh prince.gif",
+        "bucket with a hole.gif"
+      ]
+    },
+    "instrumental" : {
+      "bass" : 1,
+      "chords" : [
+        "G#m",
+        "F#",
+        "E",
+        "E"
+      ],
+      "pad" : 2,
+      "pattern" : "Hats only",
+      "repeats" : 2,
+      "visuals" : "slow motion wave.gif"
+    },
+    "intro" : {
+      "bass" : 1,
+      "chords" : [
+        "E",
+        "C#m",
+        "B",
+        "B"
+      ],
+      "pad" : 1,
+      "pattern" : "Hats only",
+      "repeats" : 2
+    },
+    "verse1" : {
+      "bass" : 1,
+      "chords" : [
+        "E",
+        "C#m",
+        "B",
+        "B"
+      ],
+      "lyrics" : "I'm not sorry for moving on\nI'm sorry it happened so fast\nI know that it hurt you\nI never meant to hurt you\nI'm not sorry for finding love\nI'm sorry it wasn't you\nGod I wish it could be you\nJust couldn't make it work",
+      "pad" : 1,
+      "pattern" : "Hats only",
+      "repeats" : 2,
+      "visualizer" : "lyrics-line"
+    },
+    "verse2" : {
+      "bass" : 1,
+      "chords" : [
+        "E",
+        "C#m",
+        "B",
+        "B"
+      ],
+      "lyrics" : "I'm not sorry I finally left\nI'm sorry I couldn't stay\nI hate who that makes me\nI've heard what the people say\nI'm selfish, weak and vain\nCouldn't push past all the pain\nCouldn't even kill myself",
+      "pad" : 1,
+      "pattern" : "Hats only",
+      "repeats" : 2,
+      "visualizer" : "lyrics-line"
+    },
+    "verse3" : {
+      "bass" : 1,
+      "chords" : [
+        "E",
+        "C#m",
+        "B",
+        "B"
+      ],
+      "lyrics" : "I told you that this is the end\nYou can trash me to all our friends\nDon't text me at 10PM\nIt wasn't an accident\nI'm done with chasing\nDoesn't mean I never miss you\nShe'll never be you\nthat's why I'm moving on",
+      "pad" : 1,
+      "pattern" : "Hats only",
+      "repeats" : 2,
+      "visualizer" : "lyrics-line",
+      "visuals" : "strangewoman.gif"
+    }
+  },
+  "structure" : [
+    "intro",
+    "verse1",
+    "verse2",
+    "chorus1",
+    "verse3",
+    "chorus2",
+    "instrumental",
+    "bridge",
+    "chorus3"
+  ],
+  "visualizer" : "squares"
+}

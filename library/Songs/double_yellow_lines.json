@@ -1,0 +1,136 @@
+{
+  "bass" : "80s",
+  "bpm" : 110,
+  "countIn" : 1,
+  "key" : "D major",
+  "kit" : "Vinyl",
+  "name" : "Double Yellow Lines",
+  "pad" : "soft",
+  "parts" : {
+    "chorus1" : {
+      "bass" : 3,
+      "chords" : [
+        "E",
+        "E",
+        "G",
+        "G",
+        "E",
+        "E",
+        "G",
+        "G"
+      ],
+      "lyrics" : "Your distance is paper thin\nBut it might as well be Nebraska\nSummer break never lasts\nNeither does your laugh",
+      "pad" : 2,
+      "pattern" : "4\/4 Drive",
+      "visuals" : "distance.gif"
+    },
+    "chorus2" : {
+      "bass" : 3,
+      "chords" : [
+        "E",
+        "E",
+        "G",
+        "G",
+        "E",
+        "E",
+        "G",
+        "G"
+      ],
+      "lyrics" : "Your distance is paper thin\nBut it might as well be Nebraska\nSummer break never lasts\nNeither does your laugh",
+      "pad" : 2,
+      "pattern" : "4\/4 Drive",
+      "visuals" : "distance.gif"
+    },
+    "instrumental1" : {
+      "bass" : 1,
+      "chords" : [
+        "D",
+        "D",
+        "Bm",
+        "Bm"
+      ],
+      "pad" : 2,
+      "pattern" : "Backbeat 8ths",
+      "repeats" : 1,
+      "visualEffect" : "chroma",
+      "visuals" : "driving.gif"
+    },
+    "instrumental2" : {
+      "bass" : 3,
+      "chords" : [
+        "D",
+        "A",
+        "G",
+        "G"
+      ],
+      "pad" : 3,
+      "pattern" : "4\/4 Drive",
+      "repeats" : 2,
+      "visuals" : "inyourhead.gif"
+    },
+    "intro" : {
+      "bass" : 1,
+      "chords" : [
+        "D",
+        "D",
+        "Bm",
+        "Bm"
+      ],
+      "pad" : 2,
+      "pattern" : "Backbeat 8ths",
+      "visualEffect" : "chroma",
+      "visuals" : "driving.gif",
+      "repeats" : 2
+    },
+    "outro" : {
+      "bass" : 3,
+      "chords" : [
+        "D",
+        "A",
+        "G",
+        "G"
+      ],
+      "lyrics" : "If I could be in your head, I'd straighten a few things out\nIf I could be in your head, I'd finally understand",
+      "pad" : 3,
+      "pattern" : "4\/4 Drive",
+      "repeats" : 4,
+      "visuals" : "inyourhead.gif"
+    },
+    "verse1" : {
+      "chords" : [
+        "D",
+        "D",
+        "Bm",
+        "Bm"
+      ],
+      "lyrics" : "Your double yellow lines keep me from crossing\nIt's true I could just nudge the wheel\nBut I don't want to face that Kenworth\nThe fear and the lies keep you from crossing\nIt's true you could step by my side\nBut we both know you don't have the self worth",
+      "pattern" : "Backbeat 8ths",
+      "repeats" : 4,
+      "visuals" : "chaplinstill.gif"
+    },
+    "verse2" : {
+      "chords" : [
+        "D",
+        "D",
+        "Bm",
+        "Bm"
+      ],
+      "lyrics" : "Your twisted velvet ropes keep crowds in line\nThis is how you survive\nEven though people could just duck under\nTape stretched across your yard keeps me from crossing\nI just have to walk through it, breaks\nBut I'll be implicated in your crime",
+      "pad" : 1,
+      "pattern" : "Backbeat 8ths",
+      "repeats" : 4,
+      "visualizer" : "lyrics-line"
+    }
+  },
+  "structure" : [
+    "intro",
+    "verse1",
+    "chorus1",
+    "instrumental1",
+    "verse2",
+    "chorus2",
+    "instrumental2",
+    "outro"
+  ],
+  "visualizer" : "ripple"
+}

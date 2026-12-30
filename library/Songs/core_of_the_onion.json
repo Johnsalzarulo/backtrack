@@ -1,0 +1,186 @@
+{
+  "bass" : "80s",
+  "bpm" : 110,
+  "key" : "D major",
+  "kit" : "Glitch",
+  "name" : "Core of the Onion",
+  "pad" : "piano",
+  "parts" : {
+    "chorus1" : {
+      "bass" : 1,
+      "chords" : [
+        "Bm",
+        "Bm",
+        "A",
+        "A",
+        "G",
+        "G",
+        "G",
+        "G"
+      ],
+      "lyrics" : "Come here my darling\nShow me the torrents beneath your waves\nCareful steps are over\nLet's dance with all the rain you have for me\nWe'll both have holes and capsize\nThe water will fill our lungs and we'll sink\nWe'll fight through it all together\nEvery drop of your stormy weather",
+      "pad" : 1,
+      "pattern" : "Rock basic",
+      "repeats" : 2,
+      "visualEffect" : "glitch",
+      "visualizer" : "lyrics-line"
+    },
+    "chorus2" : {
+      "bass" : 3,
+      "chords" : [
+        "Bm",
+        "Bm",
+        "A",
+        "A",
+        "G",
+        "G",
+        "G",
+        "G"
+      ],
+      "lyrics" : "Someday your waters will calm\nWe'll be here stranded together\nWe'll no longer fear these seas\nAnd what lies beneath your deep\nSalt water stripped of its sting\nStorms purify most everything\nThe air will breathe so easily\nIf you'll just see me and love me the same",
+      "pad" : 3,
+      "pattern" : "Driving 8ths",
+      "repeats" : 2,
+      "visualEffect" : "glitch",
+      "visualizer" : "lyrics-line"
+    },
+    "instrumental" : {
+      "chords" : [
+        "Bm",
+        "A",
+        "D",
+        "G"
+      ],
+      "pad" : 1,
+      "pattern" : "Minimal pulse",
+      "repeats" : 3,
+      "videoClip" : "White Lotus Core of the Onion.mp4"
+    },
+    "intro" : {
+      "chords" : [
+        "Bm",
+        "A",
+        "D",
+        "G"
+      ],
+      "pad" : 1,
+      "pattern" : "Hats only",
+      "repeats" : 3,
+      "videoClip" : "White Lotus I am a very needy person.mp4"
+    },
+    "intro_a" : {
+      "chords" : [
+        "Bm",
+        "A",
+        "D",
+        "G"
+      ],
+      "pad" : 1,
+      "pattern" : "Hats only"
+    },
+    "tag1" : {
+      "bass" : 2,
+      "chords" : [
+        "Bm",
+        "A",
+        "G",
+        "G"
+      ],
+      "lyrics" : "Don't you get too close to me\nI just couldn't bear you to see",
+      "pad" : 1,
+      "pattern" : "Pure kick",
+      "repeats" : 2
+    },
+    "tag2" : {
+      "bass" : 2,
+      "chords" : [
+        "Bm",
+        "A",
+        "G",
+        "G"
+      ],
+      "lyrics" : "Don't you get too close to me\nI just couldn't bear you to see",
+      "pad" : 1,
+      "pattern" : "Pure kick",
+      "repeats" : 2,
+      "visualizer" : "lyrics-line",
+      "visualEffect" : "glitch"
+    },
+    "tag3" : {
+      "bass" : 3,
+      "chords" : [
+        "Bm",
+        "A",
+        "G",
+        "G"
+      ],
+      "lyrics" : "Don't you get too close to me\nI just couldn't bear you'd see",
+      "pad" : 1,
+      "pattern" : "Pure kick",
+      "repeats" : 2
+    },
+    "tag4" : {
+      "chords" : [
+        "Bm",
+        "A",
+        "G",
+        "G"
+      ],
+      "lyrics" : "Don't you get too far from me\nI just couldn't bear not see",
+      "pad" : 1,
+      "pattern" : "Hats only",
+      "repeats" : 2
+    },
+    "verse1" : {
+      "chords" : [
+        "Bm",
+        "A",
+        "D",
+        "G"
+      ],
+      "lyrics" : "Over and over I hide what's wrong with me\nStorm's eye is centered right over you and me",
+      "pad" : 1,
+      "pattern" : "Hats + backbeat",
+      "repeats" : 2
+    },
+    "verse2" : {
+      "bass" : 1,
+      "chords" : [
+        "Bm",
+        "A",
+        "D",
+        "G"
+      ],
+      "lyrics" : "Over and over\nI just can't accept this me\nFor now it's stillness\nThe waters reflect you back\nThe more I hate myself\nI know you can't love this",
+      "pad" : 1,
+      "pattern" : "Hats + backbeat",
+      "repeats" : 3
+    },
+    "verse4" : {
+      "bass" : 2,
+      "chords" : [
+        "Bm",
+        "A",
+        "G",
+        "G"
+      ],
+      "lyrics" : "Over and over\nI've tried to fit your shape\nHeld back my waters\nThe dam is starting to break",
+      "pad" : 1,
+      "pattern" : "Hats + backbeat",
+      "repeats" : 2
+    }
+  },
+  "structure" : [
+    "intro_a",
+    "intro",
+    "verse1",
+    "tag1",
+    "verse2",
+    "tag2",
+    "chorus1",
+    "instrumental",
+    "chorus2",
+    "tag4"
+  ],
+  "visualizer" : "ripple"
+}

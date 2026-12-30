@@ -1,0 +1,42 @@
+{
+  "name" : "Pre-show",
+  "duration" : 600,
+  "label" : "Show begins in",
+  "messageInterval" : 6,
+  "style" : "digital",
+  "bpm" : 77,
+  "chords" : ["D", "Bm", "D", "F#m"],
+  "pad" : "piano",
+  "bass" : "soft",
+  "bassLevel" : 1,
+  "sections" : [
+    { "chords" : ["D"], "padLevel" : 1, "repeats" : 2 },
+    { "padLevel" : 1, "repeats" : 8 },
+    { "padLevel" : 3, "repeats" : 4 }
+  ],
+  "messages" : [
+    "You still have time to go to the bathroom",
+    "Text your mom while you wait, especially if she's hurt you",
+    "Adjust your posture. you're slouching.",
+    "Interested in dying young? Try cigarettes!",
+    "If you haven't kissed anyone in a while might be a good time for it.",
+    "If you don't like the show, please tell your friends it was great.",
+    "If you are reading this you will die at some point.",
+    "It's ok to feel your feelings, it's ok to ignore them too.",
+    "Feel your breath, it's sad you've been ignoring it.",
+    "Ok, who farted?",
+    "I'm not going to ask for your money.",
+    "Stop watering dead plants",
+    "Let go, you probably aren't really holding on anyway.",
+    "Brought to you by Lexapro",
+    "This might be the greatest show you've ever seen. Probably not though.",
+    "Sponsored by your student loans",
+    "Brought to you by Antonio's Discount Furniture: why pay more?",
+    "Have you eaten any plants today?",
+    "Skateboarding is not a crime",
+    "I hope you can stay for the show",
+    "Coming soon to a theater near you!",
+    "YOUR MESSAGE HERE — text 661-388-5848 with your suggestions",
+    "You are going to be ok. I hope."
+  ]
+}
