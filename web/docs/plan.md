@@ -19,17 +19,21 @@ play it, hear something wrong, fix it, play it again.
 
 ## How a song is stored
 
-Music and lyrics are separate. In the Mac app, each part holds both, so changing
-a chorus chord means editing every chorus.
+Chords are shared and everything else belongs to the section. In the Mac app, each
+part holds its own copy of the chords, so changing a chorus chord means editing
+every chorus.
 
 - **Song:** title, key, BPM, count-in, kit, pad and bass sounds, default visuals
-- **Music** (such as Verse or Chorus): chords with their lengths, drum pattern,
-  pad and bass levels
-- **Sections**, in play order: which music to use, repeat count, lyrics, visuals
+- **Progressions** (such as Verse or Chorus): chords with their lengths
+- **Sections**, in play order: which progression to use, repeat count, lyrics,
+  drum pattern, pad and bass levels, visuals
 
-Changing a chord updates every section that uses that music, unless "only change
-this one" is chosen, which gives that section its own copy. Visuals belong to the
-section, so three choruses can share chords and look different.
+Changing a chord updates every section that uses that progression, unless "only
+change this one" is chosen, which gives that section its own copy.
+
+Drums and levels stay with the section because that is how the real songs build:
+the 99 parts use 34 progressions between them, but verses and choruses that share
+chords often differ in drums or intensity.
 
 Musical limits, on purpose:
 
@@ -214,6 +218,7 @@ Counted from the real show in December 2026. This is the size to design for.
 - 11 songs with 99 parts, and 1 set: 9 songs, 5 videos, 1 countdown, and 3
   audience games that won't carry over
 - Only major and minor chords
+- Lyric lines mostly run 2 to 4 bars each, so spreading lines evenly suits them
 - 3 drum kits, 3 pad sounds, 3 bass sounds, and 20 drum patterns in use
 - About 305 MB in total: 172 MB of visuals (66 of 67 are GIFs), 122 MB of video
   clips, and 11 MB of sounds
