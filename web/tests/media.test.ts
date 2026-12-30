@@ -1,5 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { freeName, unsent } from '../src/media.ts';
+import { fromPath, toPath } from '../src/mediaNames.ts';
 import { videoOf } from '../src/show.ts';
 
 const blob = vi.hoisted(() => ({ list: vi.fn(), del: vi.fn(), issueSignedToken: vi.fn(async () => ({})), presignUrl: vi.fn(async (_: unknown, o: { pathname: string }) => ({ presignedUrl: `https://files.test/${o.pathname}` })) }));
@@ -53,4 +54,11 @@ test('added videos play in a set, with their own settings', () => {
   expect(videoOf({ ...item, ref: 'Milk', video: { loop: true } }, came)).toEqual({ title: 'Milk', file: 'Milk.mp4', volume: 50, loop: true });
   expect(videoOf({ ...item, ref: 'my cat.mov' }, came)).toEqual({ title: 'my cat', file: 'my cat.mov', volume: 100 });
   expect(videoOf({ ...item, ref: 'Gone' }, came)).toBeUndefined();
+});
+
+test('any file name survives storage', () => {
+  for (const name of ['plain cat.gif', 'tést & 50% #1 (a+b)?.gif', '日本 😀 ~7e.mp4', 'ross my marriage is over.mp4']) {
+    expect(fromPath(toPath(name))).toBe(name);
+    expect(toPath(name)).toMatch(/^[a-z0-9 ._~-]+$/);
+  }
 });

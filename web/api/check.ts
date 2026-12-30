@@ -1,5 +1,6 @@
 // Temporary: tries real storage on a preview. Not for main.
 import { put } from '@vercel/blob/client';
+import { toPath } from '../src/mediaNames.js';
 import { newSession } from './_session.js';
 import { DELETE, GET as READ, POST } from './media.js';
 
@@ -10,7 +11,7 @@ async function run(name: string) {
   const ask = (path: string, init: RequestInit = {}) => new Request(`https://x.test/api/media${path}`, { ...init, headers: { cookie, 'content-type': 'application/json' } });
   const out: Record<string, unknown> = {};
   const step = async (label: string, f: () => Promise<unknown>) => { try { out[label] = await f(); } catch (e) { out[label] = `THREW ${(e as Error).name}: ${(e as Error).message}`; } };
-  const pathname = `preview/media/${name}`;
+  const pathname = `preview/media/${toPath(name)}`;
   const upload = async (bytes: Uint8Array<ArrayBuffer>, multipart = false) => {
     const permit = await (await POST(ask('', { method: 'POST', body: JSON.stringify({ type: 'blob.generate-client-token', payload: { pathname, multipart, clientPayload: null } }) }))).json();
     return (await put(pathname, new Blob([bytes], { type: 'image/gif' }), { access: 'private', token: permit.clientToken, contentType: 'image/gif', multipart })).pathname;
@@ -32,4 +33,4 @@ async function run(name: string) {
   return out;
 }
 export { handler as GET };
-async function handler() { return Response.json({ odd: await run('tést & 50% #1 (a+b)?.gif') }); }
+async function handler() { return Response.json({ spaces: await run('white lotus i am.mp4'), odd: await run('tést & 50% #1 (a+b)?.gif') }); }

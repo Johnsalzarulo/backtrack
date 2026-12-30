@@ -3,6 +3,7 @@
 import { del, issueSignedToken, list, presignUrl } from '@vercel/blob';
 import { handleUpload } from '@vercel/blob/client';
 import type { HandleUploadBody } from '@vercel/blob/client';
+import { fromPath, toPath } from '../src/mediaNames.js';
 import { isOwner, isSetUp } from './_session.js';
 import { folder } from './_storage.js';
 
@@ -19,17 +20,16 @@ export async function GET(request: Request) {
   const name = new URL(request.url).searchParams.get('name');
   if (name !== null) {
     if (!isName(name)) return answer({ error: 'bad request' }, 400);
-    const pathname = PLACE + name;
+    const pathname = PLACE + toPath(name);
     const validUntil = Date.now() + 3_600_000;
-    // Covers any path, because a token can't name one with ? or * in it. The link itself is for one file.
-    const token = await issueSignedToken({ pathname: '*', operations: ['get'], validUntil });
+    const token = await issueSignedToken({ pathname, operations: ['get'], validUntil });
     return answer({ url: (await presignUrl(token, { operation: 'get', pathname, access: 'private', validUntil })).presignedUrl });
   }
   const files: { name: string; size: number }[] = [];
   let cursor: string | undefined;
   do {
     const page = await list({ prefix: PLACE, cursor });
-    files.push(...page.blobs.map((b) => ({ name: b.pathname.slice(PLACE.length), size: b.size })));
+    files.push(...page.blobs.map((b) => ({ name: fromPath(b.pathname.slice(PLACE.length)), size: b.size })));
     cursor = page.hasMore ? page.cursor : undefined;
   } while (cursor);
   return answer({ folder: PLACE, files });
@@ -42,7 +42,8 @@ export async function POST(request: Request) {
   // A form on another site can't send JSON, so this blocks forged requests.
   if (!request.headers.get('content-type')?.startsWith('application/json')) return answer({ error: 'not JSON' }, 415);
   const body = (await request.json().catch(() => null)) as HandleUploadBody | null;
-  if (body?.type !== 'blob.generate-client-token' || !body.payload?.pathname?.startsWith(PLACE) || !isName(body.payload.pathname.slice(PLACE.length))) return answer({ error: 'bad request' }, 400);
+  const path = body?.type === 'blob.generate-client-token' && body.payload?.pathname;
+  if (!body || typeof path !== 'string' || !path.startsWith(PLACE) || !isName(fromPath(path.slice(PLACE.length))) || path !== PLACE + toPath(fromPath(path.slice(PLACE.length)))) return answer({ error: 'bad request' }, 400);
   return answer(await handleUpload({
     body, request,
     onBeforeGenerateToken: async () => ({ allowedContentTypes: ['image/*', 'video/*'], maximumSizeInBytes: LARGEST, addRandomSuffix: false, allowOverwrite: false, validUntil: Date.now() + 3 * 3_600_000 }),
@@ -54,6 +55,6 @@ export async function DELETE(request: Request) {
   if (refused) return refused;
   const name = new URL(request.url).searchParams.get('name');
   if (!isName(name)) return answer({ error: 'bad request' }, 400);
-  await del(PLACE + name);
+  await del(PLACE + toPath(name));
   return answer({ ok: true });
 }

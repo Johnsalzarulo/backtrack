@@ -1,5 +1,6 @@
 // Images and videos, kept on this device and found by file name.
 import { useSyncExternalStore } from 'react';
+import { toPath } from './mediaNames.ts';
 import type { Song, Video } from './model.ts';
 
 let opening: Promise<IDBDatabase> | null = null;
@@ -127,7 +128,7 @@ export async function shareMedia() {
         if (!blob) continue; // deleted meanwhile
         const left = waiting.length - i;
         change({ sending: { name, left, percent: 0 } });
-        await upload(folder + name, blob, {
+        await upload(folder + toPath(name), blob, {
           access: 'private', handleUploadUrl: '/api/media', contentType: blob.type || undefined, multipart: blob.size > 20_000_000,
           onUploadProgress: ({ percentage }) => change({ sending: { name, left, percent: Math.round(percentage) } }),
         });
