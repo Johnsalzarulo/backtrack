@@ -182,6 +182,14 @@ If the phone test fails, consider a thin native wrapper around the web app.
 
 ### 1. Rehearse and edit
 
+- [x] The 11 songs, their sounds, and drum patterns, converted from the Mac app
+- [x] Rehearsal, editing, undo, and history
+- [x] Pasting songs from Notes
+- [x] Offline use, with a manual backup file
+- [ ] Login and sync
+- [ ] Sound uploads
+- [ ] Making one lyric line longer or shorter
+
 Library and login, sound uploads, importing, rehearsal, editing, history, and
 sync. Done when a song can be pasted from Notes, run, stopped, fixed, and run
 again with the fix on every other device, and the performer has rehearsed for a

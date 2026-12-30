@@ -1,0 +1,109 @@
+// How a song is stored. See "How a song is stored" in docs/plan.md.
+
+export interface Chord { symbol: string; bars: number }
+
+export interface Progression { id: string; name: string; chords: Chord[] }
+
+export type Level = 0 | 1 | 2 | 3;
+
+// Carried over from the Mac app. The Phase 2 visuals editor will use these.
+export interface Visuals {
+  theme?: string;
+  visualizer?: string;
+  visuals?: string[];
+  visualMode?: string;
+  visualEffect?: string;
+  videoClip?: string;
+  videoClipVolume?: number;
+}
+
+export interface Section {
+  id: string;
+  name: string;
+  progression: string; // Progression id
+  repeats: number;
+  lyrics: string;
+  pattern: string;
+  pad: Level;
+  bass: Level;
+  visuals: Visuals;
+}
+
+export interface Song {
+  id: string;
+  title: string;
+  key: string;
+  bpm: number;
+  countIn: number; // bars
+  kit: string;
+  pad: string;
+  bass: string;
+  visuals: Visuals;
+  progressions: Progression[];
+  sections: Section[];
+  unused: Section[]; // written but not in the play order
+}
+
+export interface Pattern { name: string; kick: string; snare: string; hh: string }
+
+// note = the pitch class it was recorded at. octave = how far to shift it.
+export interface Pitched { file: string; note: number; octave: number }
+
+export interface Sounds {
+  kits: Record<string, { kick: string; snare: string; hh: string }>; // file paths
+  pads: Record<string, Pitched>;
+  basses: Record<string, Pitched>;
+}
+
+export interface Library { songs: Song[]; patterns: Pattern[]; sounds: Sounds }
+
+export const newId = () => crypto.randomUUID().slice(0, 8);
+
+const LETTERS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+export const ROOTS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+
+export function pitchClass(note: string): number {
+  const shift = note[1] === '#' ? 1 : note[1] === 'b' ? 11 : 0;
+  return (LETTERS[note[0]] + shift) % 12;
+}
+
+export function parseChord(symbol: string): { root: number; minor: boolean } {
+  const m = /^([A-G][#b]?)(m?)$/.exec(symbol);
+  if (!m) throw new Error(`Can't read the chord "${symbol}"`);
+  return { root: pitchClass(m[1]), minor: m[2] === 'm' };
+}
+
+// One entry per bar, with the same chord repeated while it holds.
+export const barsOf = (p: Progression) => p.chords.flatMap((c) => Array<string>(c.bars).fill(c.symbol));
+
+// The reverse: a chord written on several bars in a row becomes one long chord.
+export function chordsFromBars(bars: string[]): Chord[] {
+  const chords: Chord[] = [];
+  for (const symbol of bars) {
+    const last = chords.at(-1);
+    if (last?.symbol === symbol) last.bars++;
+    else chords.push({ symbol, bars: 1 });
+  }
+  return chords;
+}
+
+export const progressionOf = (song: Song, section: Section) => song.progressions.find((p) => p.id === section.progression)!;
+export const linesOf = (lyrics: string) => lyrics.split('\n').map((l) => l.trim()).filter(Boolean);
+
+// Finds a progression with these chords, or adds one named after the section.
+export function shareProgression(progressions: Progression[], chords: Chord[], sectionName: string): string {
+  const same = progressions.find((p) => JSON.stringify(p.chords) === JSON.stringify(chords));
+  if (same) return same.id;
+  const base = sectionName.replace(/\s+\d+\s*\w?$/, '');
+  let name = base;
+  for (let n = 2; progressions.some((p) => p.name === name); n++) name = `${base} (${n})`;
+  const added = { id: newId(), name, chords };
+  progressions.push(added);
+  return added.id;
+}
+
+// Progressions nothing uses any more are dropped.
+export const tidy = (song: Song): Song => ({
+  ...song,
+  progressions: song.progressions.filter((p) => [...song.sections, ...song.unused].some((s) => s.progression === p.id)),
+});

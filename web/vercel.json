@@ -1,4 +1,6 @@
 {
-  "redirects": [{ "source": "/", "destination": "/phase0/", "permanent": false }],
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
   "trailingSlash": true
 }

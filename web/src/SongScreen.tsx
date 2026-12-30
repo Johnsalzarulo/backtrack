@@ -1,0 +1,106 @@
+import { useEffect, useState } from 'react';
+import { barCount, songLength } from './engine.ts';
+import { barsOf, newId, progressionOf } from './model.ts';
+import type { Section, Song } from './model.ts';
+import { Choice, Confirm, Number, Row, Rule, Text, clock } from './parts.tsx';
+import { canUndo, edit, getLibrary, removeSong, undoEdit, versionsOf } from './store.ts';
+import type { Version } from './store.ts';
+
+export function UndoButton({ song }: { song: Song }) {
+  return <button disabled={!canUndo(song.id)} onClick={() => undoEdit(song.id)}>Undo</button>;
+}
+
+export const chordLine = (song: Song, section: Section) => progressionOf(song, section).chords.map((c) => c.symbol + (c.bars > 1 ? `×${c.bars}` : '')).join(' ');
+
+export function SongScreen({ song, stoppedAt, onPlay }: { song: Song; stoppedAt: string | null; onPlay: (from: number) => void }) {
+  const { sounds } = getLibrary();
+  const [details, setDetails] = useState(false);
+  const set = (tag: string, values: Partial<Song>) => edit(song.id, tag, (s) => ({ ...s, ...values }));
+  const stopped = song.sections.findIndex((s) => s.id === stoppedAt);
+  const addSection = () => edit(song.id, 'add', (s) => {
+    const last = s.sections.at(-1);
+    const added: Section = last
+      ? { ...last, id: newId(), name: 'New section', lyrics: '', visuals: {} }
+      : { id: newId(), name: 'Verse 1', progression: 'new', repeats: 1, lyrics: '', pattern: 'Backbeat 8ths', pad: 1, bass: 1, visuals: {} };
+    return { ...s, progressions: last ? s.progressions : [{ id: 'new', name: 'Verse', chords: [{ symbol: 'C', bars: 4 }] }], sections: [...s.sections, added] };
+  });
+  return (
+    <main className="home">
+      <nav className="top"><a href="#/">← Songs</a><UndoButton song={song} /></nav>
+      <h1>{song.title}</h1>
+      <dl className="rows">
+        <dt>Key</dt><dd>{song.key || '--'}</dd>
+        <dt>BPM</dt><dd>{song.bpm}</dd>
+        <dt>Length</dt><dd>{clock(songLength(song))}</dd>
+      </dl>
+      <button className="primary big-button" disabled={!song.sections.length} onClick={() => onPlay(0)}><span>Play from the top</span><span aria-hidden="true">»</span></button>
+      {stopped >= 0 && (
+        <div className="pair">
+          <button onClick={() => onPlay(stopped)}>Play from {song.sections[stopped].name}</button>
+          <a className="button" href={`#/song/${song.id}/${song.sections[stopped].id}`}>Fix {song.sections[stopped].name}</a>
+        </div>
+      )}
+
+      <section className="card">
+        <Rule>Sections</Rule>
+        <ol className="list">
+          {song.sections.map((s, i) => (
+            <li key={s.id} className={i === stopped ? 'here' : ''}>
+              <a href={`#/song/${song.id}/${s.id}`}>
+                <b>{s.name}</b><span className="dim">{barCount(song, s)} bars</span>
+                <span className="wide">{chordLine(song, s)}{s.repeats > 1 && <span className="dim">, {s.repeats} times</span>}</span>
+              </a>
+              <button aria-label={`Play from ${s.name}`} onClick={() => onPlay(i)}>▶</button>
+            </li>
+          ))}
+        </ol>
+        <button onClick={addSection}>Add a section</button>
+        {song.unused.length > 0 && (
+          <>
+            <p className="dim">Written but not in the play order. Tap to add to the end.</p>
+            <div className="grid">{song.unused.map((s) => (
+              <button key={s.id} onClick={() => edit(song.id, 'use', (x) => ({ ...x, unused: x.unused.filter((u) => u.id !== s.id), sections: [...x.sections, s] }))}>{s.name}</button>
+            ))}</div>
+          </>
+        )}
+      </section>
+
+      <section className="card">
+        <Rule>Song</Rule>
+        <Text label="Title" value={song.title} onChange={(title) => set('title', { title })} />
+        <Text label="Key" value={song.key} onChange={(key) => set('key', { key })} />
+        <Number label="BPM" value={song.bpm} min={40} max={240} onChange={(bpm) => set('bpm', { bpm })} />
+        <Number label="Count-in" value={song.countIn} min={1} max={4} unit={song.countIn === 1 ? 'bar' : 'bars'} onChange={(countIn) => set('countIn', { countIn })} />
+        <Choice label="Drums" value={song.kit} options={Object.keys(sounds.kits)} onChange={(kit) => set('kit', { kit })} />
+        <Choice label="Pad" value={song.pad} options={Object.keys(sounds.pads)} onChange={(pad) => set('pad', { pad })} />
+        <Choice label="Bass" value={song.bass} options={Object.keys(sounds.basses)} onChange={(bass) => set('bass', { bass })} />
+      </section>
+
+      <section className="card">
+        <Rule>History</Rule>
+        <button onClick={() => setDetails(!details)}>{details ? 'Hide' : 'Show'} earlier versions</button>
+        {details && <History song={song} />}
+        <Confirm ask="Tap again to delete" onConfirm={async () => { await removeSong(song); location.hash = '#/'; }}>Delete song</Confirm>
+      </section>
+    </main>
+  );
+}
+
+function History({ song }: { song: Song }) {
+  const [versions, setVersions] = useState<Version[] | null>(null);
+  useEffect(() => { versionsOf(song.id).then(setVersions); }, [song]);
+  if (!versions) return null;
+  if (!versions.length) return <p className="dim">None yet. A copy is kept each time you start editing.</p>;
+  return (
+    <ol className="list">
+      {versions.map((v) => (
+        <li key={v.n}>
+          <Row label={new Date(v.savedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}>
+            <span>{v.song.bpm} BPM, {v.song.sections.reduce((n, s) => n + barsOf(progressionOf(v.song, s)).length * s.repeats, 0)} bars</span>
+          </Row>
+          <button onClick={() => edit(song.id, `restore ${v.n}`, () => v.song)}>Use</button>
+        </li>
+      ))}
+    </ol>
+  );
+}
