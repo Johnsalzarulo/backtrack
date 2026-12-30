@@ -2312,6 +2312,149 @@
    ]
   }
  ],
+ "videos": [
+  {
+   "title": "End Credits",
+   "file": "endcredits.mp4",
+   "volume": 100
+  },
+  {
+   "title": "Gillette",
+   "file": "Gillette.mp4",
+   "volume": 100,
+   "notes": "Old Gillette ad break.\nLet the room reset for a sec — back into the second half after this."
+  },
+  {
+   "title": "Intro",
+   "file": "Intro.mov",
+   "volume": 100,
+   "loop": true,
+   "notes": "Hello Audience\nI am a band. I make music and art.\nI call myself Fair Use.\nEverything you will see and hear is my original creation.\nExcept when it's obviously not.\n\nYou might be thinking, isn't this just really complicated karaoke?\nYes, yes it is.\n\nWhy go through all this trouble? Why do I make this art?\nThe answer is a question:\n\"Why does a tree grow?\"\n\nI hope we can feel something together."
+  },
+  {
+   "title": "Milk",
+   "file": "Milk.mp4",
+   "volume": 50
+  },
+  {
+   "title": "Pancakes",
+   "file": "pancakes.mp4",
+   "volume": 100
+  }
+ ],
+ "countdowns": [
+  {
+   "title": "Pre-show",
+   "seconds": 600,
+   "label": "Show begins in",
+   "messageSeconds": 6,
+   "messages": [
+    "You still have time to go to the bathroom",
+    "Text your mom while you wait, especially if she's hurt you",
+    "Adjust your posture. you're slouching.",
+    "Interested in dying young? Try cigarettes!",
+    "If you haven't kissed anyone in a while might be a good time for it.",
+    "If you don't like the show, please tell your friends it was great.",
+    "If you are reading this you will die at some point.",
+    "It's ok to feel your feelings, it's ok to ignore them too.",
+    "Feel your breath, it's sad you've been ignoring it.",
+    "Ok, who farted?",
+    "I'm not going to ask for your money.",
+    "Stop watering dead plants",
+    "Let go, you probably aren't really holding on anyway.",
+    "Brought to you by Lexapro",
+    "This might be the greatest show you've ever seen. Probably not though.",
+    "Sponsored by your student loans",
+    "Brought to you by Antonio's Discount Furniture: why pay more?",
+    "Have you eaten any plants today?",
+    "Skateboarding is not a crime",
+    "I hope you can stay for the show",
+    "Coming soon to a theater near you!",
+    "You are going to be ok. I hope."
+   ],
+   "music": {
+    "id": "pre-show",
+    "title": "Pre-show",
+    "key": "",
+    "bpm": 77,
+    "countIn": 0,
+    "kit": "Basic",
+    "pad": "piano",
+    "bass": "soft",
+    "visuals": {},
+    "progressions": [
+     {
+      "id": "b8e9349f",
+      "name": "Part",
+      "chords": [
+       {
+        "symbol": "D",
+        "bars": 1
+       }
+      ]
+     },
+     {
+      "id": "4f34f782",
+      "name": "Part (2)",
+      "chords": [
+       {
+        "symbol": "D",
+        "bars": 1
+       },
+       {
+        "symbol": "Bm",
+        "bars": 1
+       },
+       {
+        "symbol": "D",
+        "bars": 1
+       },
+       {
+        "symbol": "F#m",
+        "bars": 1
+       }
+      ]
+     }
+    ],
+    "sections": [
+     {
+      "id": "1",
+      "name": "Part 1",
+      "progression": "b8e9349f",
+      "repeats": 2,
+      "lyrics": "",
+      "pattern": "Silent",
+      "pad": 1,
+      "bass": 1,
+      "visuals": {}
+     },
+     {
+      "id": "2",
+      "name": "Part 2",
+      "progression": "4f34f782",
+      "repeats": 8,
+      "lyrics": "",
+      "pattern": "Silent",
+      "pad": 1,
+      "bass": 1,
+      "visuals": {}
+     },
+     {
+      "id": "3",
+      "name": "Part 3",
+      "progression": "4f34f782",
+      "repeats": 4,
+      "lyrics": "",
+      "pattern": "Silent",
+      "pad": 3,
+      "bass": 1,
+      "visuals": {}
+     }
+    ],
+    "unused": []
+   }
+  }
+ ],
  "patterns": [
   {
    "name": "Silent",

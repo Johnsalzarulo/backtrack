@@ -1,11 +1,12 @@
 // Turns a song into a timed list of notes and plays it with Web Audio. The note
 // rules match the Mac app's Generators.swift, Clock.swift, and AudioEngine.swift.
 import { barsOf, linesOf, parseChord, progressionOf } from './model.ts';
-import type { Level, Pattern, Section, Song, Sounds } from './model.ts';
+import type { Countdown, Level, Pattern, Section, Song, Sounds } from './model.ts';
 
 type Voice = 'kick' | 'snare' | 'hh' | 'pad' | 'bass';
 export interface Note { time: number; voice: Voice; velocity: number; pitch?: number; end?: number; countIn?: boolean }
-export interface TrackSection { id: string; name: string; start: number; end: number; bars: number; bar: number; cells: string[]; lines: string[]; lineEnds: number[] } // lineEnds: 0 to 1 through the section
+export interface TrackSection { id: string; name: string; start: number; end: number; bars: number; bar: number; cells: string[]; lines: string[]; lineEnds: number[]; pad: Level; look: Look } // lineEnds: 0 to 1 through the section
+export interface Look { style: string; effect: string; lit: boolean; color: boolean; images: string[]; every: 'bar' | 'beat'; clip?: string; clipVolume: number }
 export interface Track { title: string; beat: number; countInBeats: number; sections: TrackSection[]; events: Note[]; duration: number }
 
 const parseGrid = (grid: string) =>
@@ -55,7 +56,7 @@ export function compile(song: Song, patterns: Pattern[], from = 0): Track {
     const pattern = patterns.find((p) => p.name === section.pattern);
     const drums = pattern && (['kick', 'snare', 'hh'] as const).map((voice) => ({ voice, grid: parseGrid(pattern[voice]) }));
     const lines = linesOf(section.lyrics);
-    sections.push({ id: section.id, name: section.name, start: time, end: time + bars * bar, bars, bar, cells, lines, lineEnds: lineEnds(section, lines.length) });
+    sections.push({ id: section.id, name: section.name, start: time, end: time + bars * bar, bars, bar, cells, lines, lineEnds: lineEnds(section, lines.length), pad: section.pad, look: lookOf(song, section) });
     release(time);
     for (let b = 0; b < bars; b++) {
       const symbol = cells[b % cells.length];
@@ -73,6 +74,23 @@ export function compile(song: Song, patterns: Pattern[], from = 0): Track {
   }
   release(time);
   return { title: song.title, beat, countInBeats, sections, events, duration: time };
+}
+
+// A countdown runs like a song: its music loops until the time is up.
+export function compileCountdown({ music, seconds, title }: Countdown, patterns: Pattern[]): Track {
+  if (!music) return { title, beat: 1, countInBeats: 0, sections: [], events: [], duration: seconds };
+  const rounds = Math.ceil(seconds / songLength(music));
+  const track = compile({ ...music, sections: Array.from({ length: rounds }, () => music.sections).flat() }, patterns);
+  const events = track.events.filter((e) => e.time < seconds).map((e) => (e.end === undefined ? e : { ...e, end: Math.min(e.end, seconds) }));
+  return { ...track, events, duration: seconds };
+}
+
+export function lookOf(song: Song, { visuals: v }: Section): Look {
+  return {
+    style: v.visualizer ?? song.visuals.visualizer ?? 'constellation', effect: v.visualEffect ?? 'none',
+    lit: song.visuals.theme === 'light', color: song.visuals.tint === 'color',
+    images: v.visuals ?? [], every: v.visualMode === 'beat' ? 'beat' : 'bar', clip: v.videoClip, clipVolume: Math.min(1, (v.videoClipVolume ?? 100) / 100),
+  };
 }
 
 export function lineEnds(section: Section, count: number): number[] {
@@ -272,6 +290,8 @@ export class Player {
     output.gain.setTargetAtTime(0, this.ctx!.currentTime, 0.015);
     setTimeout(() => output.disconnect(), 200);
   }
+
+  get running() { return this.started; }
 
   // Seconds into the track that are coming out of the speaker right now.
   get position() {

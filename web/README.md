@@ -3,8 +3,9 @@
 One library of songs, sets, and visuals: rehearse and edit from a phone,
 perform from a laptop, never touch JSON.
 
-**Status: Phase 1.** Songs can be played, edited, and pasted in from Notes, sets
-can be built and rehearsed, and everything works offline. Login and syncing are built and need the setup below.
+**Status: Phase 2.** Songs can be played, edited, and pasted in from Notes, sets
+can be built, rehearsed, and performed with a TV window, and everything works
+offline. Login and syncing are built and need the setup below.
 Read [the plan](docs/plan.md).
 
 | Task | Command (in `web/`) |
@@ -16,6 +17,13 @@ Read [the plan](docs/plan.md).
 
 Vercel publishes `main`. The [Phase 0 test](phase0/README.md) is still at
 `/phase0/`, because it has the Mac and TV windows.
+
+## Performing
+
+Open a set and choose **Perform this set**. Open the TV window, drag it to the TV,
+and click it to go full screen. Pick your `BackTrack` folder once to copy the
+images and videos into the browser. They stay on that computer. `Space` starts and
+stops, and `←` `→` move through the set, from either window.
 
 ## Login and sync
 
@@ -37,6 +45,11 @@ Preview deployments keep their songs in a separate file.
 - `src/engine.ts`: turns a song into notes, plays them, and works out what to show
 - `src/paste.ts`: reads a song pasted from Notes
 - `src/importMac.ts`: converts Mac app songs and setlists
+- `src/show.ts`, `src/ShowScreen.tsx`, `src/TvScreen.tsx`: the show. The performer's
+  window is in charge and the TV window draws what it's told
+- `src/stage.ts`: everything the audience sees, also used for previews
+- `src/visuals.ts`: the drawn styles and effects
+- `src/media.ts`: images and videos kept on the device, found by file name
 - `src/SetScreen.tsx`: builds a set and rehearses it in order
 - `src/store.ts`: saves songs and sets on the device, with undo and history, and syncs them
 - `src/sync.ts`: the rules for combining edits from different devices

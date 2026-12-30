@@ -33,11 +33,11 @@ export function Number({ label, value, min, max, unit, onChange }: { label: stri
   );
 }
 
-export function Choice({ label, value, options, onChange }: { label: string; value: string; options: string[]; onChange: (v: string) => void }) {
+export function Choice({ label, value, options, onChange }: { label: string; value: string; options: string[] | Record<string, string>; onChange: (v: string) => void }) { // a record gives each value a readable name
   return (
     <Row label={label}>
       <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
-        {options.map((o) => <option key={o}>{o}</option>)}
+        {(Array.isArray(options) ? options.map((o) => [o, o]) : Object.entries(options)).map(([v, name]) => <option key={v} value={v}>{name}</option>)}
       </select>
     </Row>
   );
