@@ -4,8 +4,11 @@ import type { KeyboardEvent, PointerEvent } from 'react';
 import { songLength } from './engine.ts';
 import { newId } from './model.ts';
 import type { SetItem, SetList, Song } from './model.ts';
+import { FileView, AddMedia, Volume } from './Look.tsx';
+import { isVideo, keyOf, plainName, useMedia, useSharing } from './media.ts';
 import { Confirm, Rule, Text, clock } from './parts.tsx';
 import { useKeepAwake } from './Playing.tsx';
+import { videoOf } from './show.ts';
 import { UndoButton } from './SongScreen.tsx';
 import { editSet, getLibrary, removeDoc } from './store.ts';
 
@@ -26,6 +29,11 @@ interface Props { set: SetList; songs: Song[]; cue: string | null; stopped: { so
 
 export function SetScreen({ set, songs, cue, stopped, onPlay }: Props) {
   const [adding, setAdding] = useState(false);
+  const [open, setOpen] = useState(''); // the video being changed
+  const have = useMedia();
+  const { files } = useSharing();
+  const { videos, countdowns } = getLibrary();
+  const newVideos = [...new Set([...have.keys(), ...files?.keys() ?? []])].filter((n) => isVideo(n) && !videos.some((v) => keyOf(v.file) === n)).sort();
   useKeepAwake(); // so the screen is still on when the next song is due
   const cued = set.items.find((i) => i.id === cue && songOf(i, songs)) ?? nextSong(set, songs);
   const cuedSong = cued && songOf(cued, songs);
@@ -51,15 +59,26 @@ export function SetScreen({ set, songs, cue, stopped, onPlay }: Props) {
         <ol className="list">
           {set.items.map((item, i) => {
             const song = songOf(item, songs);
-            const name = song?.title ?? (item.kind === 'song' ? 'Deleted song' : item.ref);
+            const video = item.kind === 'video' ? videoOf(item, videos) : undefined;
+            const name = song?.title ?? video?.title ?? (item.kind === 'song' ? 'Deleted song' : item.ref);
+            const change = (tag: string, values: SetItem['video']) => items(tag, (all) => all.map((x) => (x.id === item.id ? { ...x, video: { ...x.video, ...values } } : x)));
             return (
-              <li key={item.id} {...row(i, `${item.id === cued?.id ? 'here ' : ''}${song ? '' : 'other-kind'}`)}>
+              <li key={item.id} {...row(i, `${item.id === cued?.id ? 'here ' : ''}${song ? '' : 'other-kind'}${open === item.id ? ' file-open' : ''}`)}>
                 <button className="grip" aria-label={`Move ${name}`} {...grip(i)}>≡</button>
                 {song
                   ? <a href={`#/song/${song.id}`}><b>{name}</b><span className="dim">{clock(songLength(song))}</span>{item.then && <span className="wide dim">runs into the next song</span>}</a>
                   : <div><b>{name}</b><span className="dim">{item.kind === 'song' ? '' : item.kind}</span></div>}
                 {song && !adding && <button aria-label={`Play ${name}`} onClick={() => onPlay(item)}>▶</button>}
+                {video && !adding && <button aria-label={`Change ${name}`} aria-expanded={open === item.id} onClick={() => setOpen(open === item.id ? '' : item.id)}>…</button>}
                 {adding && <button aria-label={`Remove ${name}`} onClick={() => items('remove', (all) => all.filter((x) => x.id !== item.id))}>×</button>}
+                {video && !adding && open === item.id && (
+                  <div className="panel">
+                    <FileView name={video.file} />
+                    <Volume value={video.volume} onChange={(volume) => change('volume', { volume })} />
+                    <label className="check"><input type="checkbox" checked={Boolean(video.loop)} onChange={(e) => change('loop', { loop: e.target.checked })} />Repeat until I move on</label>
+                    <label className="dim">What to say over it<textarea rows={4} value={video.notes ?? ''} onChange={(e) => change('notes', { notes: e.target.value })} /></label>
+                  </div>
+                )}
               </li>
             );
           })}
@@ -72,9 +91,11 @@ export function SetScreen({ set, songs, cue, stopped, onPlay }: Props) {
               <button key={s.id} onClick={() => items(`add ${s.id}`, (all) => [...all, { id: newId(), kind: 'song', ref: s.id }])}>{s.title}</button>
             ))}</div>
             <p className="dim">Videos and countdowns</p>
-            <div className="grid">{(['video', 'countdown'] as const).flatMap((kind) => getLibrary()[kind === 'video' ? 'videos' : 'countdowns'].map(({ title }) => (
-              <button key={kind + title} onClick={() => items(`add ${title}`, (all) => [...all, { id: newId(), kind, ref: title }])}>{title}</button>
-            )))}</div>
+            <div className="grid">{[...videos.map((v) => ['video', v.title] as const), ...newVideos.map((n) => ['video', n] as const), ...countdowns.map((c) => ['countdown', c.title] as const)].map(([kind, ref]) => (
+              <button key={kind + ref} onClick={() => items(`add ${ref}`, (all) => [...all, { id: newId(), kind, ref }])}>{isVideo(ref) ? plainName(ref) : ref}</button>
+            ))}</div>
+            <p className="dim">Or add a new video.</p>
+            <AddMedia accept="video/*" onAdded={(names) => items('add videos', (all) => [...all, ...names.filter(isVideo).map((n) => ({ id: newId(), kind: 'video' as const, ref: keyOf(n) }))])} />
             <p className="dim">The set waits for you after each song. Tick any that should run straight into the next.</p>
             <div>{set.items.map((item) => songOf(item, songs) && (
               <label className="check" key={item.id}>

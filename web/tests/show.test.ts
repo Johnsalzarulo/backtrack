@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { compileCountdown } from '../src/engine.ts';
 import type { Library } from '../src/model.ts';
 import { lineUp } from '../src/show.ts';
-import { clipAt } from '../src/stage.ts';
+import { clipAt, steer } from '../src/stage.ts';
 import { STYLES, EFFECTS, sinceHit } from '../src/visuals.ts';
 
 const library: Library = JSON.parse(readFileSync(new URL('../public/library.json', import.meta.url), 'utf8'));
@@ -47,4 +47,13 @@ test('finds the last hit, and ignores the count-in', () => {
   expect(sinceHit(track!, 'hh', track!.beat)).toBe(Infinity);
   const kick = track!.events.find((e) => e.voice === 'kick')!;
   expect(sinceHit(track!, 'kick', kick.time + 0.05)).toBeCloseTo(0.05);
+});
+
+test('videos catch up smoothly, and only skip when far behind', () => {
+  expect(steer(0.01, true, 99)).toBe(1);
+  expect(steer(0.1, true, 99)).toBeCloseTo(1.1);
+  expect(steer(-0.3, true, 99)).toBeCloseTo(0.7);
+  expect(steer(2, true, 99)).toBe('skip');
+  expect(steer(-1, true, 99)).toBe(0.5); // ahead: slow down
+  expect(steer(2, true, 0.5)).toBe(1.25); // a skip just happened
 });

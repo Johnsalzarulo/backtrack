@@ -1,6 +1,6 @@
 // Draws what the audience sees. The shapes and how they move come from the Mac
-// app's VisualsView.swift and PostEffectsView.swift, redrawn as an old amber
-// terminal: chunky pixels, afterglow, and scanlines.
+// app's VisualsView.swift and PostEffectsView.swift, redrawn in chunky amber
+// pixels. No fake scanlines or glow, because the show plays on a real CRT.
 import { momentAt } from './engine.ts';
 import type { Track } from './engine.ts';
 
@@ -13,7 +13,7 @@ export const EFFECTS: Record<string, string> = { none: 'None', glitch: 'Glitch',
 const AMBER = '#f7b93e';
 const FONT = (size: number, weight = 300) => `${weight} ${size}px 'Roboto Mono', ui-monospace, Menlo, monospace`;
 const TAU = Math.PI * 2;
-const ROWS = 216; // how many pixels tall the shapes are drawn
+const ROWS = 216; // pixels along the shorter side of the shapes
 
 type Pen = CanvasRenderingContext2D;
 type Voice = 'kick' | 'snare' | 'hh' | 'pad' | 'bass';
@@ -43,13 +43,13 @@ function random(index: number, seed: number) {
 }
 
 // Slightly uneven shapes, as if cut by hand.
-function blob(pen: Pen, x: number, y: number, r: number, wobble: number, seed: number, time: number) {
+function blob(pen: Pen, x: number, y: number, r: number, wobble: number, seed: number, time: number, sx = 1, sy = 1) {
   if (r <= 0) return;
   pen.beginPath();
   for (let i = 0; i < 48; i++) {
     const a = (i / 48) * TAU;
     const off = Math.sin(a + seed + time * 0.55) * 0.5 + Math.sin(a * 2 + seed * 1.3 + time * 0.38) * 0.35 + (random(i >> 1, seed) - 0.5) * 0.4;
-    pen.lineTo(x + Math.cos(a) * (r + off * wobble), y + Math.sin(a) * (r + off * wobble));
+    pen.lineTo(x + Math.cos(a) * (r + off * wobble) * sx, y + Math.sin(a) * (r + off * wobble) * sy);
   }
   pen.closePath();
 }
@@ -67,27 +67,28 @@ function box(pen: Pen, x: number, y: number, halfW: number, halfH: number, wobbl
   pen.closePath();
 }
 
-interface Beat { x: number; y: number; w: number; h: number; m: number; time: number; bar: number; pads: number; through: number; on: (v: Voice) => boolean; pulse: (v: Voice) => number; since: (v: Voice) => number }
+// m is the shorter side. sx and sy spread positions out to fill any shape of screen.
+interface Beat { sx: number; sy: number; x: number; y: number; w: number; h: number; m: number; time: number; bar: number; pads: number; through: number; on: (v: Voice) => boolean; pulse: (v: Voice) => number; since: (v: Voice) => number }
 
 const SHAPES: Record<string, (pen: Pen, b: Beat, track: Track, position: number) => void> = {
-  constellation(pen, { x, y, m, time, on, pads }) {
-    const star = (v: Voice, dx: number, dy: number, r: number, seed: number) => { if (on(v)) { blob(pen, x + dx * m, y + dy * m, r * m, r * m * 0.12, seed, time); pen.fill(); } };
+  constellation(pen, { x, y, m, sx, sy, time, on, pads }) {
+    const star = (v: Voice, dx: number, dy: number, r: number, seed: number) => { if (on(v)) { blob(pen, x + dx * m * sx, y + dy * m * sy, r * m, r * m * 0.12, seed, time); pen.fill(); } };
     star('kick', 0, 0, 0.09, 11); star('snare', 0.26, -0.18, 0.055, 23); star('bass', -0.34, 0.15, 0.065, 41); star('hh', 0.36, 0.28, 0.038, 61);
     for (let i = 0; i < pads; i++) star('pad', Math.cos(i * 2.39996 + 1.1) * 0.44, Math.sin(i * 2.39996 + 1.1) * 0.44, 0.03, 90 + i);
   },
-  orbit(pen, { x, y, m, time, pulse, pads, through }) {
-    pen.lineWidth = m * 0.006; pen.beginPath(); pen.arc(x, y, m * 0.5, 0, TAU); pen.stroke();
-    pen.lineWidth = m * 0.022; pen.beginPath(); pen.arc(x, y, m * 0.5, -TAU / 4, -TAU / 4 + TAU * through); pen.stroke();
+  orbit(pen, { x, y, m, sx, sy, time, pulse, pads, through }) {
+    pen.lineWidth = m * 0.006; pen.beginPath(); pen.ellipse(x, y, m * 0.5 * sx, m * 0.5 * sy, 0, 0, TAU); pen.stroke();
+    pen.lineWidth = m * 0.022; pen.beginPath(); pen.ellipse(x, y, m * 0.5 * sx, m * 0.5 * sy, 0, -TAU / 4, -TAU / 4 + TAU * through); pen.stroke();
     const body = (v: Voice, orbit: number, r: number, period: number, phase: number, seed: number) => {
       const a = (time / period + phase) * TAU - TAU / 4;
       const p = pulse(v);
       const size = r * m * (1 + 1.8 * p);
-      blob(pen, x + Math.cos(a) * m * (orbit - 0.045 * p), y + Math.sin(a) * m * (orbit - 0.045 * p), size, size * 0.1, seed, time); pen.fill();
+      blob(pen, x + Math.cos(a) * m * sx * (orbit - 0.045 * p), y + Math.sin(a) * m * sy * (orbit - 0.045 * p), size, size * 0.1, seed, time); pen.fill();
     };
     body('kick', 0.13, 0.05, 4, 0.1, 11); body('snare', 0.2, 0.036, 6, 0.3, 23); body('hh', 0.27, 0.025, 8, 0.1, 61); body('bass', 0.36, 0.04, 12, 0.1, 41);
     for (let i = 0; i < pads / 2; i++) body('pad', 0.43, 0.03, 16, i / (pads / 2), 30 + i);
   },
-  ink(pen, { x, y, m, time, bar, pulse }) {
+  ink(pen, { x, y, m, sx, sy, time, bar, pulse }) {
     const [kick, snare, hh, bass, pad] = [pulse('kick'), pulse('snare'), pulse('hh'), pulse('bass'), pulse('pad')];
     pen.beginPath();
     for (let i = 0; i < 120; i++) {
@@ -100,20 +101,20 @@ const SHAPES: Record<string, (pen: Pen, b: Beat, track: Track, position: number)
     for (let i = 0; i < 6; i++) {
       const a = random(i, bar + 3) * TAU;
       const d = (0.34 + 0.12 * random(i, bar + 7)) * m;
-      pen.beginPath(); pen.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, m * (0.008 + 0.014 * random(i, bar + 13)), 0, TAU); pen.fill();
+      pen.beginPath(); pen.arc(x + Math.cos(a) * d * sx, y + Math.sin(a) * d * sy, m * (0.008 + 0.014 * random(i, bar + 13)), 0, TAU); pen.fill();
     }
   },
-  squares(pen, { x, y, m, time, on, pads }) {
+  squares(pen, { x, y, m, sx, sy, time, on, pads }) {
     const square = (half: number, seed: number) => box(pen, x, y, half * m, half * m, m * 0.012, seed, time);
-    if (on('pad')) for (let i = 0; i < pads; i++) { const a = (i / pads) * TAU; box(pen, x + Math.cos(a) * m * 0.42, y + Math.sin(a) * m * 0.42, m * 0.035, m * 0.035, m * 0.004, 30 + i, time); pen.fill(); }
+    if (on('pad')) for (let i = 0; i < pads; i++) { const a = (i / pads) * TAU; box(pen, x + Math.cos(a) * m * sx * 0.42, y + Math.sin(a) * m * sy * 0.42, m * 0.035, m * 0.035, m * 0.004, 30 + i, time); pen.fill(); }
     if (on('bass')) { pen.lineWidth = m * 0.018; square(0.32, 41); pen.stroke(); }
     if (on('hh')) { pen.lineWidth = m * 0.012; square(0.23, 61); pen.stroke(); }
     if (on('kick')) { square(0.19, 11); pen.fill(); }
     if (on('snare')) { square(0.075, 23); pen.globalCompositeOperation = on('kick') ? 'xor' : 'source-over'; pen.fill(); pen.globalCompositeOperation = 'source-over'; }
   },
-  dots(pen, { x, y, m, time, pulse, pads }) {
-    const ring = (v: Voice, radius: number, r: number, count: number) => { for (let i = 0; i < count; i++) { const a = (i / count) * TAU; blob(pen, x + Math.cos(a) * radius * m, y + Math.sin(a) * radius * m, r * m * pulse(v), 0, i, time); pen.fill(); } };
-    for (let i = 0; i < pads; i++) { const a = i * 2.39996 + 0.3; blob(pen, x + Math.cos(a) * m * 0.46, y + Math.sin(a) * m * 0.46, m * 0.032 * pulse('pad'), 0, i, time); pen.fill(); }
+  dots(pen, { x, y, m, sx, sy, time, pulse, pads }) {
+    const ring = (v: Voice, radius: number, r: number, count: number) => { for (let i = 0; i < count; i++) { const a = (i / count) * TAU; blob(pen, x + Math.cos(a) * radius * m * sx, y + Math.sin(a) * radius * m * sy, r * m * pulse(v), 0, i, time); pen.fill(); } };
+    for (let i = 0; i < pads; i++) { const a = i * 2.39996 + 0.3; blob(pen, x + Math.cos(a) * m * sx * 0.46, y + Math.sin(a) * m * sy * 0.46, m * 0.032 * pulse('pad'), 0, i, time); pen.fill(); }
     ring('bass', 0.36, 0.022, 12); ring('hh', 0.27, 0.014, 8);
     blob(pen, x, y, m * 0.22 * pulse('kick'), m * 0.01, 11, time); pen.fill();
     blob(pen, x, y, m * 0.09 * pulse('snare'), m * 0.005, 23, time); pen.fill();
@@ -123,8 +124,8 @@ const SHAPES: Record<string, (pen: Pen, b: Beat, track: Track, position: number)
     for (let i = 0; i < pads; i++) bar('pad', -0.2 - i * 0.04, w * 0.1, 0.01, 30 + i);
     bar('bass', -0.11, w * 0.4, 0.016, 41); bar('kick', 0, w * 0.47, 0.045, 11); bar('snare', 0.11, w * 0.22, 0.014, 23); bar('hh', 0.22, w * 0.06, 0.012, 61);
   },
-  ripple(pen, { x, y, m, time, on, pads }) {
-    const ring = (v: Voice, r: number, width: number, seed: number) => { if (on(v)) { pen.lineWidth = width * m; blob(pen, x, y, r * m, m * 0.006, seed, time); pen.stroke(); } };
+  ripple(pen, { x, y, m, sx, sy, time, on, pads }) {
+    const ring = (v: Voice, r: number, width: number, seed: number) => { if (on(v)) { pen.lineWidth = width * m; blob(pen, x, y, r * m, m * 0.006, seed, time, sx, sy); pen.stroke(); } };
     for (let i = 0; i < pads; i++) ring('pad', 0.16 + (0.32 * i) / (pads - 1), 0.007, 30 + i);
     ring('bass', 0.49, 0.022, 41); ring('kick', 0.38, 0.032, 11); ring('snare', 0.24, 0.022, 23); ring('hh', 0.1, 0.014, 61);
   },
@@ -217,7 +218,6 @@ export class Artist {
   private picture = surface(); // before the effect
   private pixels = surface(); // the shapes, small
   private layer = surface();
-  private last = { style: '', position: 0 };
 
   constructor(canvas: HTMLCanvasElement) { this.canvas = canvas; this.out = canvas.getContext('2d')!; }
 
@@ -268,23 +268,20 @@ export class Artist {
     this.finish(effect, beat, w, h, now, lit);
   }
 
-  // Drawn small, then blown up. Each frame fades the one before, like phosphor.
+  // Drawn small, then blown up.
   private shapes(target: Pen, style: string, track: Track, position: number, w: number, h: number, bar: number) {
     const { pen, c } = this.pixels;
-    const sw = Math.round((ROWS * w) / h);
-    size(this.pixels, sw, ROWS);
-    const jumped = style !== this.last.style || Math.abs(position - this.last.position) > 0.5;
-    pen.globalCompositeOperation = 'destination-out';
-    pen.fillStyle = `rgba(0,0,0,${jumped ? 1 : Math.min(1, 0.02 + (position - this.last.position) * 9)})`;
-    pen.fillRect(0, 0, sw, ROWS);
-    pen.globalCompositeOperation = 'source-over';
-    this.last = { style, position };
+    const px = Math.min(w, h) / ROWS;
+    const [sw, sh] = [Math.round(w / px), Math.round(h / px)];
+    size(this.pixels, sw, sh);
+    pen.clearRect(0, 0, sw, sh);
     pen.fillStyle = pen.strokeStyle = AMBER;
+    const m = Math.min(sw, sh) * 0.86;
     pen.lineJoin = 'round';
     const since = (v: Voice) => sinceHit(track, v, position);
     const section = momentAt(track, position).section;
     (SHAPES[style] ?? SHAPES.constellation)(pen, {
-      x: sw / 2, y: ROWS / 2, w: sw * 0.9, h: ROWS * 0.86, m: ROWS * 0.86, time: position, bar, pads: [6, 4, 6, 8][section.pad],
+      x: sw / 2, y: sh / 2, w: sw * 0.88, h: sh * 0.86, m, sx: (sw * 0.88) / m, sy: (sh * 0.86) / m, time: position, bar, pads: [6, 4, 6, 8][section.pad],
       through: (position - section.start) / (section.end - section.start), since,
       on: (v) => since(v) < HOLD[v], pulse: (v) => Math.max(0, 1 - since(v) / DECAY[v]),
     }, track, position);
@@ -295,9 +292,8 @@ export class Artist {
 
   private snow(pen: Pen, w: number, h: number, now: number) {
     const { pen: small, c } = this.pixels;
-    const [sw, sh] = [Math.round((ROWS * w) / h), ROWS];
+    const [sw, sh] = [Math.round((ROWS * w) / Math.min(w, h)), Math.round((ROWS * h) / Math.min(w, h))];
     size(this.pixels, sw, sh);
-    this.last.style = '';
     const data = small.createImageData(sw, sh);
     let n = (Math.imul(Math.floor(now * 15) + 1, 2654435761) | 1) >>> 0;
     for (let i = 0; i < sw * sh; i++) {
@@ -376,25 +372,9 @@ export class Artist {
     } else out.drawImage(source, 0, 0);
 
     if (lit) {
-      // Swap lit and unlit: dark shapes on a glowing screen.
+      // Swap lit and unlit: dark shapes on a lit screen.
       out.globalCompositeOperation = 'difference'; out.fillStyle = AMBER; out.fillRect(0, 0, w, h);
       out.globalCompositeOperation = 'source-over';
     }
-    this.glass(w, h);
-  }
-
-  // A soft glow and scanlines over everything.
-  private glass(w: number, h: number) {
-    const { out, layer } = this;
-    layer.pen.globalCompositeOperation = 'copy';
-    layer.pen.drawImage(this.canvas, 0, 0, w / 8, h / 8);
-    layer.pen.globalCompositeOperation = 'multiply'; layer.pen.fillStyle = '#ff7a30'; layer.pen.fillRect(0, 0, w / 8, h / 8); // glows orange, so amber doesn't turn green
-    layer.pen.globalCompositeOperation = 'source-over';
-    out.globalCompositeOperation = 'lighter'; out.globalAlpha = 0.3;
-    out.drawImage(layer.c, 0, 0, w / 8, h / 8, 0, 0, w, h);
-    out.globalCompositeOperation = 'source-over'; out.globalAlpha = 1;
-    out.fillStyle = 'rgba(0,0,0,0.22)';
-    const row = h / ROWS;
-    for (let i = 0; i < ROWS; i++) out.fillRect(0, Math.round(i * row + row * 0.62), w, Math.max(1, Math.round(row * 0.36)));
   }
 }

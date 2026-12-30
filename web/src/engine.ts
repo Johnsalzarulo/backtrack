@@ -119,10 +119,11 @@ export interface Moment {
 // What to show at a point in the song. Lines spread evenly over their section
 // unless some were made longer or shorter,
 // and enough are shown at once to cover about four bars, up to four lines.
-export function momentAt(track: Track, position: number): Moment {
+// `from` is the section that follows the count-in, if it isn't the first.
+export function momentAt(track: Track, position: number, from = 0): Moment {
   const wholeBeat = Math.max(0, Math.floor(position / track.beat + 1e-6));
   const counting = wholeBeat < track.countInBeats;
-  let sectionIndex = counting ? 0 : track.sections.findIndex((s) => position < s.end - 1e-6);
+  let sectionIndex = counting ? from : track.sections.findIndex((s) => position < s.end - 1e-6);
   if (sectionIndex < 0) sectionIndex = track.sections.length - 1;
   const section = track.sections[sectionIndex];
   const into = Math.max(0, position - section.start);
@@ -225,9 +226,12 @@ export class Player {
   private next = 0;
   private timer = 0;
   private started = false;
+  private cut: { when: number; at: number; zero: number; next: number; output: GainNode } | null = null; // a jump that's on its way
+  private past = { until: 0, zero: 0 }; // the clock before the last jump, for sound still on its way to the speaker
+  private band!: Band;
 
   // Call straight from a tap. Browsers block sound otherwise.
-  async play(track: Track, loading: Promise<Band>) {
+  async play(track: Track, loading: Promise<Band>, start = 0) { // start = the section after the count-in
     this.stop();
     this.track = track;
     // Play even when the iPhone's silent switch is on. After a failed start, let
@@ -246,17 +250,65 @@ export class Player {
     await this.checkClock(ctx);
     if (this.track !== track) return; // stopped while loading
 
+    this.band = band;
     this.output = makeOutput(ctx);
     this.zero = ctx.currentTime + 0.15;
     this.next = 0;
+    this.past = { until: 0, zero: 0 };
     this.started = true;
-    const schedule = () => {
-      const horizon = ctx.currentTime + LOOKAHEAD;
-      while (this.next < track.events.length && this.zero + track.events[this.next].time < horizon) playNote(ctx, this.output, band, track.events[this.next++], this.zero);
-      if (ctx.currentTime >= this.zero + track.duration) { this.stop(); this.onEnd(); }
-    };
-    schedule();
-    this.timer = window.setInterval(schedule, 200);
+    if (start) this.jump(track.sections[start].start, track.countInBeats * track.beat);
+    this.schedule();
+    this.timer = window.setInterval(() => this.schedule(), 200);
+  }
+
+  private schedule() {
+    const { ctx, track } = this;
+    if (!ctx || !track) return;
+    this.finishJump();
+    const { cut } = this;
+    const horizon = ctx.currentTime + LOOKAHEAD;
+    const { events } = track;
+    const until = cut ? cut.at - 1e-6 : Infinity;
+    while (this.next < events.length && events[this.next].time < until && this.zero + events[this.next].time < horizon) playNote(ctx, this.output, this.band, events[this.next++], this.zero);
+    if (cut) while (cut.next < events.length && cut.zero + events[cut.next].time < horizon) playNote(ctx, cut.output, this.band, events[cut.next++], cut.zero);
+    if (!cut && ctx.currentTime >= this.zero + track.duration) { this.stop(); this.onEnd(); }
+  }
+
+  private finishJump() {
+    const { cut } = this;
+    if (!cut || this.ctx!.currentTime < cut.when + 0.01) return;
+    this.output.disconnect();
+    this.past = { until: cut.when, zero: this.zero };
+    Object.assign(this, { output: cut.output, zero: cut.zero, next: cut.next, cut: null });
+  }
+
+  // At one point in the track, carry on from another without missing a beat.
+  // Jumping again before it happens replaces the first jump.
+  jump(to: number, at: number) {
+    const { ctx, track } = this;
+    if (!ctx || !track || !this.started) return;
+    this.finishJump();
+    this.cut?.output.disconnect();
+    const when = this.zero + at;
+    const { gain } = this.output;
+    gain.cancelScheduledValues(0);
+    gain.setValueAtTime(MASTER_VOLUME, Math.max(ctx.currentTime, when - 0.005));
+    gain.linearRampToValueAtTime(0, when + 0.005);
+    const next = track.events.findIndex((e) => e.time >= to - 1e-6);
+    this.cut = { when, at, zero: when - to, next: next < 0 ? track.events.length : next, output: makeOutput(ctx) };
+    this.schedule();
+  }
+
+  // The next start of a bar, far enough ahead to still be scheduled.
+  get nextBar() {
+    const { track, ctx } = this;
+    if (!track || !ctx || !this.started) return 0;
+    this.finishJump();
+    const { cut } = this;
+    const bar = track.beat * 4;
+    const now = ctx.currentTime - this.zero;
+    if (cut && now < cut.at - 0.03) return cut.at;
+    return Math.min(track.duration, Math.max(track.countInBeats * track.beat, Math.ceil((now + 0.05) / bar) * bar));
   }
 
   private newContext(retry: boolean) {
@@ -286,15 +338,22 @@ export class Player {
     this.track = null;
     if (!this.started) return;
     this.started = false;
-    const { output } = this;
-    output.gain.setTargetAtTime(0, this.ctx!.currentTime, 0.015);
-    setTimeout(() => output.disconnect(), 200);
+    const outputs = [this.output, ...(this.cut ? [this.cut.output] : [])];
+    this.cut = null;
+    for (const { gain } of outputs) { gain.cancelScheduledValues(0); gain.setTargetAtTime(0, this.ctx!.currentTime, 0.015); }
+    setTimeout(() => outputs.forEach((o) => o.disconnect()), 200);
   }
 
   get running() { return this.started; }
 
   // Seconds into the track that are coming out of the speaker right now.
   get position() {
-    return this.started ? this.ctx!.currentTime - (this.ctx!.outputLatency || 0) - this.zero : 0;
+    if (!this.started) return 0;
+    const heard = this.ctx!.currentTime - (this.ctx!.outputLatency || 0);
+    if (heard < this.past.until) return heard - this.past.zero;
+    return heard - (this.cut && heard >= this.cut.when ? this.cut.zero : this.zero);
+  }
+
+  get jumping() { return Boolean(this.cut && this.ctx!.currentTime - (this.ctx!.outputLatency || 0) < this.cut.when);
   }
 }

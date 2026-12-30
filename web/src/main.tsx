@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Player, compile, loadBand } from './engine.ts';
 import type { Track } from './engine.ts';
+import { shareMedia } from './media.ts';
 import { LibraryScreen } from './LibraryScreen.tsx';
 import type { SetItem, SetList, Song } from './model.ts';
 import { PasteScreen } from './PasteScreen.tsx';
@@ -47,7 +48,7 @@ function useOffline() {
 interface Now { track: Track; song: Song; set?: { id: string; item: SetItem } }
 
 function App() {
-  const { songs, sets, saveError } = useStore();
+  const { songs, sets, saveError, syncState } = useStore();
   const [page, id, sectionId] = useRoute();
   const offline = useOffline();
   const [now, setNow] = useState<Now | null>(null);
@@ -60,6 +61,9 @@ function App() {
   const show = page === 'show' ? sets.find((s) => s.id === id) : undefined;
   const section = song?.sections.find((s) => s.id === sectionId);
 
+  // Images and videos go after the songs. Opening the media list checks for new ones.
+  const share = page === 'media' || (syncState === 'done' && page !== 'tv');
+  useEffect(() => { if (share) shareMedia(); }, [share, syncState === 'done', page === 'media']);
   // Get the sounds ready before play is tapped.
   useEffect(() => { if (song) loadBand(song, getLibrary().sounds).catch(() => {}); }, [song]);
   useEffect(() => {
@@ -112,7 +116,7 @@ function App() {
         : set ? <SetScreen key={set.id} set={set} songs={songs} cue={cue?.set === set.id ? cue.item : null} stopped={stopped} onPlay={(item) => playItem(set, item)} />
         : song && section ? <SectionScreen key={section.id} song={song} section={section} onPlay={(from) => play(song, from)} />
         : song ? <SongScreen song={song} stoppedAt={stopped?.song === song.id ? stopped.section : null} onPlay={(from) => play(song, from)} />
-        : <LibraryScreen offline={offline.state} tab={page === 'sets' || page === 'set' || page === 'show' ? 'sets' : 'songs'} />}
+        : <LibraryScreen offline={offline.state} tab={page === 'media' ? 'media' : page === 'sets' || page === 'set' || page === 'show' ? 'sets' : 'songs'} />}
     </>
   );
 }

@@ -46,7 +46,7 @@ export interface Song {
   unused: Section[]; // written but not in the play order
 }
 
-export interface SetItem { id: string; kind: 'song' | 'video' | 'countdown'; ref: string; then?: 'continue' } // ref = song id, or a title
+export interface SetItem { id: string; kind: 'song' | 'video' | 'countdown'; ref: string; then?: 'continue'; video?: Pick<Video, 'loop' | 'notes'> & { volume?: number } } // ref = song id, a title, or a video's file name. video = changes for this set
 export interface SetList { id: string; title: string; items: SetItem[] }
 
 export type Doc = Song | SetList;

@@ -156,8 +156,9 @@ Phase 0 already uses it.
 - Thin line drawings for decoration. Each instrument has one color, used for
   nothing else: kick red, snare white, hats blue, pads green, bass purple.
 - The TV keeps the Mac app's solid, moving shapes, redrawn as an old amber
-  terminal: chunky pixels, afterglow, scanlines. The Mac app's light theme becomes
-  dark shapes on a lit screen. Images and GIFs are tinted amber unless the song
+  terminal: chunky pixels, and no fake scanlines or glow, since the show plays on a
+  real CRT. It fills a window of any shape, from 4:3 to a wide projector. The Mac
+  app's light theme becomes dark shapes on a lit screen. Images and GIFs are tinted amber unless the song
   says otherwise. Videos keep their own colors.
 - Lyrics always win. Decoration never shrinks them.
 
@@ -212,7 +213,7 @@ rehearsed on the real rig, more than once, with wifi off and nothing breaking.
 - [x] Images and videos added from the laptop's own disk
 - [x] The ready for show check
 - [ ] Rehearsed on the real rig
-- [ ] Images and videos shared between devices (needs login)
+- [x] Images and videos shared between devices, and new videos in sets and sections
 - [ ] Editing countdowns and video screens
 
 Then the Mac app retires.

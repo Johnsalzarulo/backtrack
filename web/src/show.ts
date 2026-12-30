@@ -1,25 +1,34 @@
 // Runs a show. This window is in charge of the sound, the clock, and the place
 // in the set. The TV window only draws what it is told here.
-import { Player, compile, compileCountdown, loadBand } from './engine.ts';
+import { Player, compile, compileCountdown, loadBand, momentAt } from './engine.ts';
 import type { Track } from './engine.ts';
-import { getMedia } from './media.ts';
+import { getMedia, isVideo, plainName } from './media.ts';
 import type { Countdown, Library, SetItem, SetList, Song, Video } from './model.ts';
 import { Clips, clipAt } from './stage.ts';
 import type { StageItem } from './stage.ts';
 
 export const CHANNEL = 'backtrack-show';
 export type FromShow = { type: 'item'; item: StageItem | null } | { type: 'state'; playing: boolean; position: number; at: number };
-export type FromTv = { type: 'hello' } | { type: 'alive' } | { type: 'key'; key: string };
-export const KEYS = [' ', 'ArrowLeft', 'ArrowRight'];
+export type FromTv = { type: 'hello' } | { type: 'alive'; shape: number } | { type: 'key'; key: string };
+// The TV window's width over its height, so small copies match it.
+export const tvShape = () => Number(localStorage.getItem('tvShape')) || 4 / 3;
+export const KEYS = [' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 
 export interface ShowItem {
   id: string; title: string; kind: SetItem['kind']; then?: 'continue';
   song?: Song; video?: Video; countdown?: Countdown; track?: Track; stage: StageItem | null; // null: nothing to play
 }
 
+// The video a set item plays: one that came with the app, or any added file.
+export function videoOf({ ref, video }: SetItem, videos: Video[]): Video | undefined {
+  const found = videos.find((v) => v.title === ref) ?? (isVideo(ref) ? { title: plainName(ref), file: ref, volume: 100 } : undefined);
+  return found && { ...found, ...video };
+}
+
 // Everything is worked out when the show opens, so later edits can't change it.
 export function lineUp(set: SetList, songs: Song[], { videos, countdowns, patterns }: Library): ShowItem[] {
-  return set.items.map(({ id, kind, ref, then }): ShowItem => {
+  return set.items.map((entry): ShowItem => {
+    const { id, kind, ref, then } = entry;
     const item = { id, kind, then, title: ref, stage: null };
     if (kind === 'song') {
       const song = songs.find((s) => s.id === ref);
@@ -31,8 +40,8 @@ export function lineUp(set: SetList, songs: Song[], { videos, countdowns, patter
       const countdown = countdowns.find((c) => c.title === ref);
       return countdown ? { ...item, countdown, track: compileCountdown(countdown, patterns), stage: { kind, countdown } } : item;
     }
-    const video = videos.find((v) => v.title === ref);
-    return video ? { ...item, video, stage: { kind, file: video.file, loop: video.loop } } : item;
+    const video = videoOf(entry, videos);
+    return video ? { ...item, title: video.title, video, stage: { kind, file: video.file, loop: video.loop } } : item;
   });
 }
 
@@ -45,8 +54,11 @@ export class Show {
   readonly player = new Player();
   readonly items: ShowItem[];
   private library: Library;
+  part = 0; // the section Space starts from
+  queued: number | null = null; // the section coming at the next bar
+  readonly screen = document.createElement('div'); // the videos with sound, shown in the small copy
   private video = document.createElement('video');
-  private clips = new Clips(null, false);
+  private clips = new Clips(this.screen, false);
   private channel = new BroadcastChannel(CHANNEL);
   private timer = 0;
   private turn = 0; // goes up whenever something starts or stops
@@ -57,10 +69,14 @@ export class Show {
     this.player.onEnd = () => this.ended();
     this.player.onInterrupt = () => { this.halt(); this.error = 'Something paused the sound. Press Space to start this one again.'; this.changed(); };
     this.video.onended = () => this.ended();
+    this.video.playsInline = true;
+    this.video.hidden = true;
+    this.screen.append(this.video);
     this.channel.onmessage = ({ data }: MessageEvent<FromTv>) => {
       const wasOpen = this.tvOpen;
       this.tvSeen = Date.now();
       if (data.type === 'hello') this.sendItem();
+      if (data.type === 'alive' && Math.abs(data.shape - tvShape()) > 0.01) { localStorage.setItem('tvShape', String(data.shape)); this.changed(); }
       if (data.type === 'key') this.press(data.key);
       if (!wasOpen) this.changed();
     };
@@ -78,9 +94,12 @@ export class Show {
   // False while sounds are still loading.
   get live() { return this.playing && (this.item?.kind === 'video' ? !this.video.paused : this.player.running); }
 
+  get videoShowing() { return [...this.screen.querySelectorAll('video')].some((v) => !v.hidden); }
+
   private tick() {
     this.sendState();
     const { item } = this;
+    if (this.queued !== null && !this.player.jumping) { this.queued = null; this.onChange(); }
     this.clips.sync(this.live && item?.kind === 'song' ? clipAt(item.track!, this.player.position) : null);
   }
 
@@ -106,7 +125,9 @@ export class Show {
     this.turn++;
     this.playing = false;
     this.player.stop();
+    this.queued = null;
     this.video.pause();
+    this.video.hidden = true;
     this.clips.sync(null);
   }
 
@@ -120,18 +141,23 @@ export class Show {
     if (item.kind === 'video') {
       if (!this.video.src) { failed(new Error(`${item.video!.file} isn't on this device`)); return; }
       this.video.currentTime = 0;
+      this.video.hidden = false;
       this.video.play().then(() => this.changed(), failed);
     } else {
-      this.player.play(item.track!, loadBand(item.song ?? item.countdown?.music ?? this.library.songs[0], this.library.sounds)).then(() => this.changed(), failed);
+      this.player.play(item.track!, loadBand(item.song ?? item.countdown?.music ?? this.library.songs[0], this.library.sounds), item.kind === 'song' ? this.part : 0).then(() => this.changed(), failed);
     }
     this.changed();
   }
+
+  // Picks up files that arrived after this item came up.
+  reload() { if (!this.playing) this.prepare(); }
 
   // Songs and countdowns wait for Space. Videos start as soon as they come up.
   async go(to: number, start = false) {
     if (!this.items[to]) return;
     this.halt();
     this.index = to;
+    this.part = 0;
     this.error = '';
     const { turn } = this;
     this.changed();
@@ -158,6 +184,23 @@ export class Show {
     if (key === ' ') { if (this.playing) { this.halt(); this.changed(); } else this.begin(); }
     if (key === 'ArrowRight') this.go(this.index + 1);
     if (key === 'ArrowLeft') this.go(this.index - 1);
+    if (key === 'ArrowUp') this.movePart(1);
+    if (key === 'ArrowDown') this.movePart(-1);
+  }
+
+  // As in the Mac app: up is the next part and down the one before, round and
+  // round. A playing song changes at the next bar, and more presses go further.
+  private movePart(by: number) {
+    const { item, player } = this;
+    if (item?.kind !== 'song' || !item.track) return;
+    const { sections } = item.track;
+    const from = this.playing ? this.queued ?? (player.running ? momentAt(item.track, player.position, this.part).sectionIndex : this.part) : this.part;
+    const to = (from + by + sections.length) % sections.length;
+    if (this.playing && player.running) {
+      player.jump(sections[to].start, player.nextBar);
+      this.queued = to;
+    } else if (!this.playing) this.part = to;
+    this.changed();
   }
 
   // Kick and snare for two bars, to check where the sound comes out.
