@@ -186,7 +186,7 @@ If the phone test fails, consider a thin native wrapper around the web app.
 - [x] Rehearsal, editing, undo, and history
 - [x] Pasting songs from Notes
 - [x] Offline use, with a manual backup file
-- [ ] Login and sync
+- [ ] Login and sync: built, waiting for its Vercel settings
 - [ ] Sound uploads
 - [ ] Making one lyric line longer or shorter
 
@@ -217,8 +217,9 @@ Exporting a song's tempo, structure, and MIDI for recording.
 
 - TypeScript web app in this repo's `web/` folder, installable to the home screen
 - Everything is hosted on Vercel. Merging to `main` publishes the app.
-- Videos, GIFs, and sounds go in Vercel Blob, using its private mode. Songs and
-  sets go in a small database added through Vercel.
+- Everything shared is kept in Vercel Blob, using its private mode: videos, GIFs,
+  and sounds as files, and songs and sets as one readable file with a daily
+  backup. One person's library doesn't need a database.
 - Each device keeps a copy of the library. Browsers can clear stored files, so
   the app always checks they are there instead of assuming.
 - Budget: up to $20 a month in total
@@ -269,5 +270,4 @@ Counted from the real show in December 2026. This is the size to design for.
 
 ## Still open
 
-- Which database to add through Vercel.
 - Vercel's plan limits and prices for storage and login haven't been checked.

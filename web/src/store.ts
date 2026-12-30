@@ -1,9 +1,11 @@
-// Songs live in this device's database. Every change is saved as it happens.
+// Songs live in this device's database. Every change is saved as it happens,
+// then shared with the other devices when there's a connection and a login.
 import { useSyncExternalStore } from 'react';
 import { tidy } from './model.ts';
 import type { Library, Song } from './model.ts';
+import { combine, markSent, needsSending, toChange } from './sync.ts';
+import type { Local, Shared } from './sync.ts';
 
-interface Saved { id: string; song: Song; updatedAt: number; deleted?: boolean }
 export interface Version { n?: number; songId: string; savedAt: number; song: Song }
 
 const VERSION_GAP = 10 * 60 * 1000; // one history entry per ten minutes of editing
@@ -13,17 +15,26 @@ const done = <T>(request: IDBRequest<T>) => new Promise<T>((ok, fail) => { reque
 const table = (name: 'songs' | 'versions', mode: IDBTransactionMode = 'readwrite') => db.transaction(name, mode).objectStore(name);
 
 let library: Library;
-let songs: Song[] = [];
+const records = new Map<string, Local>();
 let saveError = '';
+export type SyncState = 'off' | 'login' | 'waiting' | 'syncing' | 'done' | 'offline' | 'failed';
+let syncState: SyncState = 'waiting';
 const listeners = new Set<() => void>();
 const undo = new Map<string, Song[]>();
 const lastVersion = new Map<string, number>();
 let lastEdit = { id: '', tag: '', at: 0 };
 
-let snapshot = { songs, saveError };
+const makeSnapshot = () => {
+  const live = [...records.values()].filter((r) => !r.deleted || r.other);
+  return {
+    songs: live.map((r) => r.song).sort((a, b) => a.title.localeCompare(b.title)),
+    clashes: live.filter((r) => r.other),
+    saveError, syncState,
+  };
+};
+let snapshot = makeSnapshot();
 function announce() {
-  songs = [...songs].sort((a, b) => a.title.localeCompare(b.title));
-  snapshot = { songs, saveError };
+  snapshot = makeSnapshot();
   listeners.forEach((l) => l());
 }
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
@@ -40,32 +51,101 @@ export async function open() {
   const response = await fetch('/library.json');
   if (!response.ok) throw new Error(`library.json: ${response.status}`);
   library = await response.json();
-  const saved = new Map((await done<Saved[]>(table('songs', 'readonly').getAll())).map((s) => [s.id, s]));
+  for (const saved of await done<Local[]>(table('songs', 'readonly').getAll())) records.set(saved.id, saved);
   // Songs that came with the app are added once, and stay deleted if deleted.
-  for (const song of library.songs) if (!saved.has(song.id)) { const s = { id: song.id, song, updatedAt: 0 }; saved.set(song.id, s); await done(table('songs').put(s)); }
-  songs = [...saved.values()].filter((s) => !s.deleted).map((s) => s.song);
+  // Their base is the original, so an untouched copy never counts as an edit.
+  for (const song of library.songs) {
+    const saved = records.get(song.id);
+    if (saved?.base) continue;
+    const record: Local = saved ? { ...saved, base: { song } } : { id: song.id, song, updatedAt: 0, base: { song } };
+    records.set(song.id, record);
+    await done(table('songs').put(record));
+  }
   navigator.storage?.persist?.();
   announce();
+  addEventListener('online', sync);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+  sync();
 }
 
-function write(saved: Saved) {
-  done(table('songs').put(saved)).then(
+function write(record: Local) {
+  records.set(record.id, record);
+  done(table('songs').put(record)).then(
     () => { if (saveError) { saveError = ''; announce(); } },
     (e) => { saveError = `Not saved: ${e?.message ?? 'this device is out of space'}`; announce(); },
   );
 }
 
 function put(song: Song) {
-  songs = songs.some((s) => s.id === song.id) ? songs.map((s) => (s.id === song.id ? song : s)) : [...songs, song];
-  write({ id: song.id, song, updatedAt: Date.now() });
+  const { deleted: _, ...record } = records.get(song.id) ?? { id: song.id };
+  write({ ...record, song, updatedAt: Date.now() });
   announce();
+  syncSoon();
+}
+
+let timer = 0;
+function syncSoon() {
+  if (syncState === 'done' || syncState === 'offline' || syncState === 'failed') setSync('waiting');
+  clearTimeout(timer);
+  timer = window.setTimeout(sync, 3000);
+}
+function setSync(state: SyncState) { if (state !== syncState) { syncState = state; announce(); } }
+
+let syncing = false;
+export async function sync() {
+  if (syncing) { syncSoon(); return; }
+  clearTimeout(timer);
+  if (!navigator.onLine) { setSync('offline'); return; }
+  syncing = true;
+  try {
+    // Usually one round. A second sends edits that turn out not to clash.
+    for (let round = 0; round < 3; round++) {
+      const edited = [...records.values()].filter(needsSending);
+      const changes = edited.map(toChange);
+      if (round && !changes.length) break;
+      if (syncState !== 'login' && syncState !== 'off') setSync('syncing');
+      for (const record of edited) if (JSON.stringify(record.sent?.song) !== JSON.stringify(record.song)) write(markSent(record));
+      const response = await fetch('/api/library', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ changes }), signal: AbortSignal.timeout(20000) });
+      if (response.status === 401) { setSync('login'); return; }
+      if (response.status === 503 || response.status === 404 || response.status === 405) { setSync('off'); return; }
+      if (!response.ok) throw new Error(String(response.status));
+      const { songs } = (await response.json()) as { songs: Shared[] };
+      for (const shared of songs) {
+        const before = records.get(shared.id);
+        const after = combine(before, shared);
+        if (JSON.stringify(after) === JSON.stringify(before)) continue;
+        // Keep the copy being replaced, and don't let undo bring it back by surprise.
+        if (before && after.song !== before.song && JSON.stringify(after.song) !== JSON.stringify(before.song)) { await keepVersion(before.song); undo.delete(shared.id); }
+        write(after);
+      }
+    }
+    syncState = [...records.values()].some(needsSending) ? 'waiting' : 'done';
+    announce();
+  } catch {
+    setSync(navigator.onLine ? 'failed' : 'offline');
+  } finally {
+    syncing = false;
+  }
+}
+
+// Settles a song that was changed on two devices. The other version goes into its history.
+export async function settle(id: string, keep: 'mine' | 'other') {
+  const record = records.get(id);
+  if (!record?.other) return;
+  const { other, sent: _, ...mine } = record;
+  const base = { song: other.song, ...(other.deleted && { deleted: true }) };
+  await keepVersion(keep === 'mine' ? other.song : mine.song);
+  undo.delete(id);
+  write(keep === 'mine' ? { ...mine, rev: other.rev, base } : { id, song: other.song, updatedAt: other.updatedAt, rev: other.rev, base, ...(other.deleted && { deleted: true }) });
+  announce();
+  sync();
 }
 
 const keepVersion = (song: Song) => { lastVersion.set(song.id, Date.now()); return done(table('versions').add({ songId: song.id, savedAt: Date.now(), song } satisfies Version)); };
 
 // Edits with the same tag in quick succession, such as typing, undo as one.
 export function edit(id: string, tag: string, change: (song: Song) => Song) {
-  const before = songs.find((s) => s.id === id);
+  const before = records.get(id)?.song;
   if (!before) return;
   if (Date.now() - (lastVersion.get(id) ?? 0) > VERSION_GAP) keepVersion(before);
   const sameEdit = lastEdit.id === id && lastEdit.tag === tag && Date.now() - lastEdit.at < 2000;
@@ -85,19 +165,17 @@ export const addSong = (song: Song) => put(song);
 
 export async function removeSong(song: Song) {
   await keepVersion(song);
-  songs = songs.filter((s) => s.id !== song.id);
-  write({ id: song.id, song, updatedAt: Date.now(), deleted: true });
+  write({ ...records.get(song.id)!, song, updatedAt: Date.now(), deleted: true });
   announce();
+  syncSoon();
 }
 
 export const versionsOf = async (id: string) =>
   (await done<Version[]>(table('versions', 'readonly').index('songId').getAll(id))).reverse();
 
-export async function deletedSongs() {
-  return (await done<Saved[]>(table('songs', 'readonly').getAll())).filter((s) => s.deleted).map((s) => s.song);
-}
+export const deletedSongs = () => [...records.values()].filter((r) => r.deleted && !r.other).map((r) => r.song);
 
-export const makeBackup = () => JSON.stringify({ app: 'backtrack', savedAt: new Date().toISOString(), songs }, null, 1);
+export const makeBackup = () => JSON.stringify({ app: 'backtrack', savedAt: new Date().toISOString(), songs: snapshot.songs }, null, 1);
 
 // Puts back every song in the file. The current copy of each goes into its history.
 export async function restoreBackup(text: string): Promise<number> {
@@ -107,8 +185,8 @@ export async function restoreBackup(text: string): Promise<number> {
     if (!song.id || !song.title || !song.sections || !song.progressions) throw new Error('A song in this backup is damaged');
   }
   for (const song of file.songs as Song[]) {
-    const current = songs.find((s) => s.id === song.id);
-    if (current) await keepVersion(current);
+    const current = records.get(song.id);
+    if (current) await keepVersion(current.song);
     put(song);
   }
   return file.songs.length;

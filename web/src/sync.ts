@@ -1,0 +1,64 @@
+// The rules for sharing songs between devices. The server and the app both use
+// this file. No edit is ever silently overwritten.
+import type { Song } from './model.ts';
+
+// What the server keeps for each song. rev goes up by one with every change.
+export interface Shared { id: string; song: Song; rev: number; updatedAt: number; deleted?: boolean }
+export type SharedLibrary = Record<string, Shared>;
+
+// A device's edit, made on top of revision baseRev (0 if it never saw one).
+export interface Change { id: string; song: Song; baseRev: number; updatedAt: number; deleted?: boolean }
+
+// What a device keeps for each song.
+export interface Local {
+  id: string;
+  song: Song;
+  updatedAt: number;
+  deleted?: boolean;
+  rev?: number; // the server revision this is based on
+  base?: { song: Song; deleted?: boolean }; // what the song was at that point
+  sent?: { song: Song; deleted?: boolean }; // last sent, in case more was typed before the answer came
+  other?: Shared; // edited elsewhere too: waiting for a choice
+}
+
+const text = (s: { song: Song; deleted?: boolean }) => JSON.stringify([sorted(s.song), Boolean(s.deleted)]);
+function sorted(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sorted);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k, sorted(v)]));
+  return value;
+}
+export const same = (a: { song: Song; deleted?: boolean }, b: { song: Song; deleted?: boolean }) => text(a) === text(b);
+
+// Server: take every change made on top of the latest revision, and skip the rest.
+// The device sees from the result that its change didn't go in.
+export function applyChanges(library: SharedLibrary, changes: Change[]): { library: SharedLibrary; changed: boolean } {
+  const next = { ...library };
+  let changed = false;
+  for (const { id, song, baseRev, updatedAt, deleted } of changes) {
+    const current = next[id];
+    if ((current?.rev ?? 0) !== baseRev || (current && same(current, { song, deleted }))) continue;
+    next[id] = { id, song, rev: baseRev + 1, updatedAt, ...(deleted && { deleted }) };
+    changed = true;
+  }
+  return { library: next, changed };
+}
+
+// A song changes here if it's new to the server or differs from what was last shared.
+export const needsSending = (local: Local) => !local.other && (local.rev === undefined || !local.base || !same(local, local.base));
+
+export const markSent = (local: Local): Local => ({ ...local, sent: { song: local.song, ...(local.deleted && { deleted: true }) } });
+export const toChange = ({ id, song, rev, updatedAt, deleted }: Local): Change => ({ id, song, baseRev: rev ?? 0, updatedAt, ...(deleted && { deleted }) });
+
+// Device: combine one song from the server with the copy here.
+export function combine(local: Local | undefined, shared: Shared): Local {
+  const { id, song, deleted, rev, updatedAt } = shared;
+  const take: Local = { id, song, updatedAt, rev, base: { song, ...(deleted && { deleted }) }, ...(deleted && { deleted }) };
+  if (!local) return take;
+  const { other: _, sent, ...mine } = local;
+  if (same(local, shared)) return take;
+  const editedHere = !local.base || !same(local, local.base);
+  if (!editedHere) return take;
+  // The server only has something this edit was made on top of: the edit stands.
+  if (local.rev === rev || [local.base, sent].some((s) => s && same(s, shared))) return { ...mine, rev, base: take.base };
+  return { ...local, other: shared };
+}

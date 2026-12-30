@@ -110,3 +110,5 @@ svg.art { width: 100%; height: auto; display: block; fill: none; stroke-width: 1
 .notes { padding-left: 1.2em; }
 .warn { border-color: var(--kick); color: var(--kick); }
 .banner { display: block; width: 100%; background: var(--amber); color: #000; padding: max(12px, env(safe-area-inset-top)) 18px 12px; text-align: center; }
+.clash { border: 1px solid var(--amber); padding: 14px; }
+.clash small { display: block; font-size: 11px; text-transform: none; }

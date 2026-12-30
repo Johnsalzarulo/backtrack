@@ -2,11 +2,23 @@ import { useRef, useState } from 'react';
 import { songLength } from './engine.ts';
 import { lyricDelay } from './Playing.tsx';
 import { Rule, clock } from './parts.tsx';
-import { addSong, deletedSongs, makeBackup, restoreBackup, useStore } from './store.ts';
+import { addSong, deletedSongs, makeBackup, restoreBackup, settle, sync, useStore } from './store.ts';
+import type { SyncState } from './store.ts';
 import type { Song } from './model.ts';
 
+const SYNC: Record<SyncState, string> = {
+  off: "not set up yet, so edits stay on this device",
+  login: 'log in to share songs between devices',
+  waiting: 'edits waiting to be shared',
+  syncing: 'sharing…',
+  done: 'up to date on every device',
+  offline: 'no internet, edits will be shared later',
+  failed: "couldn't reach the server, will try again",
+};
+const when = (at: number) => (at ? new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'never');
+
 export function LibraryScreen({ offline }: { offline: string }) {
-  const { songs } = useStore();
+  const { songs, clashes, syncState } = useStore();
   const [delay, setDelay] = useState(lyricDelay.get());
   const [message, setMessage] = useState('');
   const [deleted, setDeleted] = useState<Song[] | null>(null);
@@ -33,6 +45,16 @@ export function LibraryScreen({ offline }: { offline: string }) {
         <path stroke="#ff4b55" d="M218 35h12l4-14 5 26 6-34 6 40 5-24 4 6h12" />
         <g stroke="#fff"><circle cx="308" cy="35" r="28" /><path d="M308 35 324 16" /></g>
       </svg>
+      {clashes.map((c) => (
+        <section className="card clash" key={c.id}>
+          <Rule>Pick one</Rule>
+          <p>{c.song.title} was changed on two devices. The one you don't pick goes into its history.</p>
+          <div className="pair">
+            <button onClick={() => settle(c.id, 'mine')}>{c.deleted ? 'Delete it' : 'Keep this one'}<small>here, {when(c.updatedAt)}</small></button>
+            <button onClick={() => settle(c.id, 'other')}>{c.other!.deleted ? 'Delete it' : 'Use the other'}<small>elsewhere, {when(c.other!.updatedAt)}</small></button>
+          </div>
+        </section>
+      ))}
       <ol className="list">
         {songs.map((s) => (
           <li key={s.id}><a href={`#/song/${s.id}`}><b>{s.title}</b><span>{clock(songLength(s))}</span><span className="wide dim">{s.bpm} BPM{s.key && `, ${s.key}`}</span></a></li>
@@ -42,15 +64,17 @@ export function LibraryScreen({ offline }: { offline: string }) {
 
       <section className="card">
         <Rule>This device</Rule>
-        <dl className="rows"><dt>Offline</dt><dd>{offline}</dd></dl>
-        <p className="dim">Edits stay on this device for now. Save a backup now and then until syncing is built.</p>
+        <dl className="rows"><dt>Offline</dt><dd>{offline}</dd><dt>Sync</dt><dd>{SYNC[syncState]}</dd></dl>
+        {syncState === 'login' && <a className="button primary" href="/api/auth/login">Log in with Vercel</a>}
+        {(syncState === 'failed' || syncState === 'offline' || syncState === 'waiting') && <button onClick={sync}>Try now</button>}
+        {syncState === 'off' && <p className="dim">Save a backup now and then until it is.</p>}
         <div className="pair">
           <button onClick={backup}>Save a backup</button>
           <button onClick={() => file.current?.click()}>Use a backup</button>
         </div>
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { restore(e.target.files?.[0]); e.target.value = ''; }} />
         {message && <p>{message}</p>}
-        <button onClick={async () => setDeleted(deleted ? null : await deletedSongs())}>{deleted ? 'Hide' : 'Show'} deleted songs</button>
+        <button onClick={() => setDeleted(deleted ? null : deletedSongs())}>{deleted ? 'Hide' : 'Show'} deleted songs</button>
         {deleted && (deleted.length
           ? <div className="grid">{deleted.map((s) => <button key={s.id} onClick={() => { addSong(s); setDeleted(deleted.filter((d) => d !== s)); }}>Bring back {s.title}</button>)}</div>
           : <p className="dim">None.</p>)}
