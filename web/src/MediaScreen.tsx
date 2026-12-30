@@ -29,13 +29,13 @@ export function MediaScreen() {
   };
   const sharing = sending ? `Uploading ${sending.left} ${sending.left === 1 ? 'file' : 'files'}. Keep this open until it's done.`
     : getting ? `Downloading ${getting.left} ${getting.left === 1 ? 'file' : 'files'}, ${getting.percent}%.`
-    : { off: 'Not set up, so files stay on this device.', login: 'Log in on the Songs page to share these with your other devices.', offline: 'No internet. Files will be shared later.', failed: `Sharing stopped: ${error}.`, on: 'Shared with every device you log in on.' }[state];
+    : { checking: 'Checking for shared files…', off: 'Not set up, so files stay on this device.', login: 'Log in on the Songs page to share these with your other devices.', offline: 'No internet. Files will be shared later.', failed: `Sharing stopped: ${error}.`, on: 'Shared with every device you log in on.' }[state];
   return (
     <section className="card">
       <Rule>Images and videos</Rule>
       <p className="dim" role="status">{sharing}</p>
       {state === 'failed' && !sending && <button onClick={shareMedia}>Try now</button>}
-      <AddMedia />
+      <AddMedia label="Add images or videos" />
       {matchMedia('(pointer: fine)').matches && <AddMedia folder />}
       {away.length > 0 && !getting && <button onClick={() => fetchMedia(away)}>Put all on this device ({sizeText(away.reduce((n, f) => n + files!.get(f)!, 0))})</button>}
       {problem && <p className="warn" role="alert">{problem}</p>}

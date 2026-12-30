@@ -62,8 +62,8 @@ function App() {
   const section = song?.sections.find((s) => s.id === sectionId);
 
   // Images and videos go after the songs. Opening the media list checks for new ones.
-  const online = syncState === 'done' && page !== 'tv';
-  useEffect(() => { if (online) shareMedia(); }, [online, page === 'media']);
+  const share = page === 'media' || (syncState === 'done' && page !== 'tv');
+  useEffect(() => { if (share) shareMedia(); }, [share, syncState === 'done', page === 'media']);
   // Get the sounds ready before play is tapped.
   useEffect(() => { if (song) loadBand(song, getLibrary().sounds).catch(() => {}); }, [song]);
   useEffect(() => {

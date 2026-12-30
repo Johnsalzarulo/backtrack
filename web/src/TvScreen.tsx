@@ -17,7 +17,7 @@ export function TvScreen() {
     let state = { playing: false, position: 0, at: 0 };
     channel.onmessage = ({ data }: MessageEvent<FromShow>) => { if (data.type === 'item') stage.set(data.item); else state = data; };
     tell({ type: 'hello' });
-    const alive = setInterval(() => tell({ type: 'alive' }), 1000);
+    const alive = setInterval(() => tell({ type: 'alive', shape: innerWidth / Math.max(1, innerHeight) }), 1000);
     let frame = 0;
     const draw = () => {
       const age = Date.now() - state.at;

@@ -4,6 +4,7 @@ import { compile, songLength } from './engine.ts';
 import { addMedia, fetchMedia, getMedia, isMedia, isVideo, keyOf, plainName, songMedia, useMedia, useSharing } from './media.ts';
 import type { Section, Song, Visuals } from './model.ts';
 import { Choice, Levels, Rule } from './parts.tsx';
+import { tvShape } from './show.ts';
 import { Stage } from './stage.ts';
 import { getLibrary, useStore } from './store.ts';
 import { EFFECTS, STYLES } from './visuals.ts';
@@ -36,7 +37,7 @@ function Moving({ song, section }: { song: Song; section?: Section }) {
     draw();
     return () => { cancelAnimationFrame(frame); stage.close(); };
   }, [song, section, here]);
-  return <div className="preview" ref={root} />;
+  return <div className="preview" style={{ aspectRatio: tvShape() }} ref={root} />;
 }
 
 export function SectionLook({ song, section, onChange }: { song: Song; section: Section; onChange: (tag: string, visuals: Visuals) => void }) {
@@ -107,7 +108,7 @@ export function FileView({ name }: { name: string }) {
 }
 
 // Copies files onto this device, and shares them. With a folder, takes only the wanted ones.
-export function AddMedia({ folder, wanted, accept = 'image/*,video/*', onAdded }: { folder?: boolean; wanted?: string[]; accept?: string; onAdded?: (names: string[]) => void }) {
+export function AddMedia({ folder, wanted, accept = 'image/*,video/*', label = 'From this device', onAdded }: { folder?: boolean; label?: string; wanted?: string[]; accept?: string; onAdded?: (names: string[]) => void }) {
   const [message, setMessage] = useState('');
   const pick = async (list: FileList | null) => {
     const keys = wanted && new Set(wanted.map(keyOf));
@@ -123,7 +124,7 @@ export function AddMedia({ folder, wanted, accept = 'image/*,video/*', onAdded }
   };
   return (
     <>
-      <label className="button">{folder ? 'Pick your BackTrack folder' : 'From this device'}
+      <label className="button">{folder ? 'Pick your BackTrack folder' : label}
         <input type="file" hidden multiple accept={folder ? undefined : accept} {...(folder ? { webkitdirectory: '' } : {})} onChange={(e) => { pick(e.target.files); e.target.value = ''; }} />
       </label>
       {message && <p className="dim" role="status">{message}</p>}

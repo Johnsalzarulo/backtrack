@@ -71,13 +71,13 @@ export async function addMedia(chosen: File[], fromFolder = false): Promise<stri
 
 // Sharing: every file here is uploaded once, and downloaded elsewhere when it's needed.
 export interface Sharing {
-  state: 'off' | 'login' | 'offline' | 'failed' | 'on';
+  state: 'checking' | 'off' | 'login' | 'offline' | 'failed' | 'on';
   files: ReadonlyMap<string, number> | null; // shared files with sizes, once known
   sending: { name: string; left: number; percent: number } | null;
   getting: { left: number; percent: number } | null;
   error: string;
 }
-let sharing: Sharing = { state: 'off', files: null, sending: null, getting: null, error: '' };
+let sharing: Sharing = { state: 'checking', files: null, sending: null, getting: null, error: '' };
 const change = (values: Partial<Sharing>) => { sharing = { ...sharing, ...values }; announce(); };
 export const useSharing = () => useSyncExternalStore(subscribe, () => sharing);
 

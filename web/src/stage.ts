@@ -15,8 +15,18 @@ export function clipAt(track: Track, position: number): ClipCue | null {
   return countIn === null && section.look.clip ? { file: section.look.clip, at: position - section.start, volume: section.look.clipVolume } : null;
 }
 
+// How to keep a video in step. Skipping freezes the picture for a moment, so
+// small gaps are closed by playing slightly faster or slower instead.
+export function steer(gap: number, muted: boolean, sinceSkip: number): 'skip' | number {
+  if ((gap > 0.4 || gap < -1.5) && sinceSkip > 2) return 'skip'; // a little ahead, it can just wait
+  if (muted) return Math.abs(gap) < 0.02 ? 1 : 1 + Math.max(-0.5, Math.min(0.25, Math.round(gap * 50) / 50));
+  return Math.abs(gap) < 0.1 ? 1 : 1 + Math.sign(gap) * 0.03; // too little to hear
+}
+
 // Plays videos in step with a clock.
 export class Clips {
+  private skipped = -Infinity; // when the last skip began
+  private skipTime = 0.2; // how long skips take here
   private all = new Map<string, HTMLVideoElement>();
   private ready = 0;
   private parent: HTMLElement | null;
@@ -54,7 +64,20 @@ export class Clips {
     wanted.loop = loop;
     wanted.hidden = false;
     wanted.volume = cue!.volume;
-    if (Math.abs(wanted.currentTime - at) > (this.muted ? 0.15 : 0.35) && !wanted.seeking) wanted.currentTime = at;
+    if (!wanted.seeking) {
+      const { duration } = wanted;
+      let gap = at - wanted.currentTime;
+      if (loop && Math.abs(gap) > duration / 2) gap -= Math.sign(gap) * duration; // the shorter way round
+      const now = performance.now() / 1000;
+      const how = steer(gap, this.muted, now - this.skipped);
+      if (how === 'skip') {
+        this.skipped = now;
+        wanted.onseeked = () => { this.skipTime = Math.min(1.4, performance.now() / 1000 - now); };
+        // Aim ahead, because the clock keeps going while the video skips.
+        wanted.currentTime = at < 0.3 ? at : Math.min(duration - 0.05, at + this.skipTime);
+        wanted.playbackRate = 1;
+      } else if (wanted.playbackRate !== how) wanted.playbackRate = how;
+    }
     if (wanted.paused) wanted.play().catch(() => {});
     return true;
   }
@@ -73,7 +96,11 @@ export class Stage {
   private pictures = new Map<string, Picture>();
   private canvas = document.createElement('canvas');
 
-  constructor(root: HTMLElement) {
+  private elsewhere: (() => boolean) | null;
+
+  // `elsewhere` says whether a video is already showing on top, so this doesn't play its own.
+  constructor(root: HTMLElement, elsewhere: (() => boolean) | null = null) {
+    this.elsewhere = elsewhere;
     root.classList.add('stage');
     root.prepend(this.canvas);
     this.artist = new Artist(this.canvas);
@@ -86,7 +113,7 @@ export class Stage {
     this.item = item;
     for (const p of this.pictures.values()) p.close();
     this.pictures.clear();
-    this.clips.load(item?.kind === 'video' ? [item.file] : item?.kind === 'song' ? item.track.sections.flatMap((s) => s.look.clip ?? []) : []);
+    if (!this.elsewhere) this.clips.load(item?.kind === 'video' ? [item.file] : item?.kind === 'song' ? item.track.sections.flatMap((s) => s.look.clip ?? []) : []);
     if (item?.kind !== 'song') return;
     const { pictures } = this;
     for (const name of new Set(item.track.sections.flatMap((s) => s.look.images))) {
@@ -103,13 +130,13 @@ export class Stage {
     const { item, clips } = this;
     if (!item || !playing) { clips.sync(null); this.artist.draw({ kind: 'idle' }); return; }
     if (item.kind === 'video') {
-      if (!clips.sync({ file: item.file, at: position, volume: 1 }, item.loop)) this.artist.draw({ kind: 'idle' });
+      if (this.elsewhere ? !this.elsewhere() : !clips.sync({ file: item.file, at: position, volume: 1 }, item.loop)) this.artist.draw({ kind: 'idle' });
     } else if (item.kind === 'countdown') {
       const { label, seconds, messages, messageSeconds } = item.countdown;
       this.artist.draw({ kind: 'countdown', label, total: seconds, left: Math.max(0, seconds - position), message: messages[Math.floor(position / messageSeconds) % messages.length] ?? '' });
     } else {
       const at = Math.max(0, Math.min(position, item.track.duration - 0.001));
-      if (clips.sync(clipAt(item.track, at))) return;
+      if (this.elsewhere ? this.elsewhere() : clips.sync(clipAt(item.track, at))) return;
       const { section, bar, beat } = momentAt(item.track, at);
       const { images, every } = section.look;
       const name = images[(every === 'beat' ? bar * 4 + beat : bar) % images.length];

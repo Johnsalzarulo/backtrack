@@ -6,7 +6,7 @@ import { fetchMedia, keyOf, neededMedia, useMedia, useSharing } from './media.ts
 import type { SetList, Song } from './model.ts';
 import { Meter, Rule, clock } from './parts.tsx';
 import { Playing, useKeepAwake } from './Playing.tsx';
-import { KEYS, Show, lineUp } from './show.ts';
+import { KEYS, Show, lineUp, tvShape } from './show.ts';
 import type { ShowItem } from './show.ts';
 import { Stage } from './stage.ts';
 import { getLibrary } from './store.ts';
@@ -55,7 +55,7 @@ export function ShowScreen({ set, songs, offline }: { set: SetList; songs: Song[
       </header>
       <div className="show-main">
         {!started && <Ready show={show} offline={offline} />}
-        {started && item?.track && item.kind === 'song' && <Playing key={item.id} track={item.track} player={show.player} upNext={next?.title ?? 'end'} />}
+        {started && item?.track && item.kind === 'song' && <Playing key={item.id} track={item.track} player={show.player} upNext={next?.title ?? 'end'} part={show.part} queued={show.queued} />}
         {started && item && item.kind !== 'song' && (
           <>
             <Rule>{item.kind}</Rule>
@@ -73,14 +73,14 @@ export function ShowScreen({ set, songs, offline }: { set: SetList; songs: Song[
             <li key={it.id}><button className={i === index ? 'on' : it.stage ? '' : 'missing'} onClick={() => show.go(i)}>{it.title}{it.kind !== 'song' && ` (${it.kind})`}</button></li>
           ))}
         </ol>
-        <p className="dim">Space starts and stops. ← → move through the set.</p>
+        <p className="dim">Space starts and stops. ← → move through the set. ↑ ↓ move through the parts of a song.</p>
       </aside>
     </div>
   );
 }
 
 const needed = (items: ShowItem[]) => neededMedia(items.flatMap((i) => i.song ?? []), items.flatMap((i) => i.video ?? []));
-const openTv = () => window.open('/#/tv', 'backtrack-tv', 'popup,width=960,height=540');
+const openTv = () => window.open('/#/tv', 'backtrack-tv', `popup,width=${Math.round(600 * tvShape())},height=600`);
 
 // Checked once before the show starts.
 function Ready({ show, offline }: { show: Show; offline: string }) {
@@ -139,10 +139,10 @@ function Mirror({ show, here }: { show: Show; here: number }) {
   const root = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage | null>(null);
   const item = show.item?.stage ?? null;
-  useEffect(() => { const s = new Stage(root.current!); stage.current = s; return () => { s.close(); stage.current = null; }; }, []);
+  useEffect(() => { const s = new Stage(root.current!, () => show.videoShowing); root.current!.append(show.screen); stage.current = s; return () => { s.close(); stage.current = null; }; }, [show]);
   useEffect(() => stage.current?.set(item), [item, here]);
   useFrame(() => stage.current?.draw(show.live, show.position));
-  return <div className="preview" ref={root} />;
+  return <div className="preview" style={{ aspectRatio: tvShape() }} ref={root} />;
 }
 
 const VOICES = ['kick', 'snare', 'hh', 'pad', 'bass'] as const;

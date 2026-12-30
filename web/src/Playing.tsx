@@ -26,8 +26,8 @@ export function useKeepAwake() {
 }
 
 // In a show there's no Stop button, because the keyboard runs it.
-export function Playing({ track, player, upNext, onStop }: { track: Track; player: Player; upNext: string; onStop?: (sectionId: string) => void }) {
-  const [now, setNow] = useState<{ moment: Moment; position: number }>(() => ({ moment: momentAt(track, 0), position: 0 }));
+export function Playing({ track, player, upNext, onStop, part = 0, queued = null }: { track: Track; player: Player; upNext: string; part?: number; queued?: number | null; onStop?: (sectionId: string) => void }) {
+  const [now, setNow] = useState<{ moment: Moment; position: number }>(() => ({ moment: momentAt(track, 0, part), position: 0 }));
   const [interrupted, setInterrupted] = useState(false);
   const last = useRef('');
   useKeepAwake();
@@ -37,14 +37,14 @@ export function Playing({ track, player, upNext, onStop }: { track: Track; playe
     let frame = 0;
     const tick = () => {
       const position = Math.max(0, player.position - lyricDelay.get() / 1000);
-      const moment = momentAt(track, position);
+      const moment = momentAt(track, position, part);
       const key = [moment.countIn, moment.sectionIndex, moment.bar, moment.beat, moment.line].join();
       if (key !== last.current) { last.current = key; setNow({ moment, position }); }
       frame = requestAnimationFrame(tick);
     };
     tick();
     return () => { cancelAnimationFrame(frame); if (onStop) player.onInterrupt = () => {}; };
-  }, [track, player]);
+  }, [track, player, part]);
 
   const { moment: m, position } = now;
   const counting = m.countIn !== null;
@@ -54,7 +54,7 @@ export function Playing({ track, player, upNext, onStop }: { track: Track; playe
   return (
     <main className={onStop ? 'player' : 'player in-show'}>
       <div className="status">
-        <span>Part</span><span>{m.section.name}</span><span className="dim">→ {following?.name ?? upNext}</span>
+        <span>Part</span><span>{m.section.name}</span>{queued === null ? <span className="dim">→ {following?.name ?? upNext}</span> : <span className="queued">⇥ {track.sections[queued].name}</span>}
         <span>Bar</span><Meter value={counting ? 0 : (m.bar + 1) / m.section.bars} /><span>{counting ? 0 : m.bar + 1}/{m.section.bars}</span>
         <span>Beat</span><span className="beats">{[0, 1, 2, 3].map((b) => <b key={b} className={b === m.beat ? 'on' : ''} />)}</span><span>{clock(position)}</span>
       </div>
