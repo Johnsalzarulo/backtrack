@@ -23,6 +23,16 @@ export function sinceHit(track: Track, voice: Voice, position: number): number {
   return low ? position - list[low - 1] : Infinity;
 }
 
+// Its hits between two times, each with a number that stays the same, for random choices.
+export function hitsBetween(track: Track, voice: Voice, from: number, to: number): { time: number; id: number }[] {
+  const list = hitTimes(track, voice);
+  let [low, high] = [0, list.length];
+  while (low < high) { const mid = (low + high) >> 1; if (list[mid] < from) low = mid + 1; else high = mid; }
+  const found = [];
+  for (let i = low; i < list.length && list[i] <= to + 1e-4; i++) if (i === low || list[i] > list[i - 1] + 1e-4) found.push({ time: list[i], id: Math.round((list[i] / track.beat) * 4) });
+  return found;
+}
+
 // Whether it plays from one time up to, but not at, another.
 export const hitBetween = (track: Track, voice: Voice, from: number, to: number) => sinceHit(track, voice, to - 2e-4) <= to - from - 1e-4;
 

@@ -61,6 +61,7 @@ Preview deployments keep their songs in a separate file.
 - `src/visuals.ts`: the drawn scenes, the effects, and the colors. Everything is drawn in
   white on black and colored last, so any effect works with any color
 - `src/instruments.ts`: the scenes that look like lab equipment. Some are smooth lines, not pixels
+- `src/fluid.ts`: the ferrofluid scenes. `src/games.ts`: the ones that look like old games
 - `src/hits.ts`: when each instrument plays, for the drawings
 - `src/words.ts`: the lyric styles in chunky pixels, and their font
 - `src/hello.ts`: the cursive lyric style and its font, which has credits that must stay with it
