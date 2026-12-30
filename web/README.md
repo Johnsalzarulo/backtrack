@@ -27,9 +27,10 @@ with a link to edit the part you stopped in.
 
 For a show, open a set on the laptop and choose **Play this set**. Open the TV window, drag it to the TV,
 and click it to go full screen. If it gets closed, press T to bring it back
-and T again to fill the screen. **Fit the picture to the TV** puts a
-test card on it: choose an old 4:3 TV or a flat one, then raise the edges until the whole
-outline shows. The laptop remembers it. `Space` starts and stops, `←` `→` move
+and T again to fill the screen. **TV settings** appear under
+the small picture while the TV window is open, and work while playing: old 4:3 TV or flat,
+how much of the edges the TV cuts off, whether videos fill the screen, and a test card. The
+laptop remembers them. `Space` starts and stops, `←` `→` move
 through the set, and `↑` `↓` move to the next or previous part of a song, at the
 next bar if it's playing. The keys work from either window.
 

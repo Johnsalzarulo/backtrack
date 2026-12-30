@@ -59,7 +59,7 @@ export class Show {
   tvSeen = 0;
   tvFull = false;
   tvDiffers = false; // the TV window is running another version of the app
-  card = false; // the TV shows the test card when nothing is playing
+  card = false; // the TV shows the test card. The music carries on
   onChange = () => {};
   readonly player: Player;
   readonly items: ShowItem[];

@@ -20,8 +20,9 @@ export function TvScreen() {
     let state = { playing: false, position: 0, at: 0, card: false };
     channel.onmessage = ({ data }: MessageEvent<FromShow>) => { if (data.type === 'item') stage.set(data.item); else state = data; };
     const fit = () => {
-      const { width, height, stretch } = fitTv(innerWidth, innerHeight, tvPicture());
+      const { width, height, stretch } = fitTv(innerWidth, innerHeight, tvPicture().screen);
       Object.assign(root.current!.style, { width: `${width}px`, height: `${height}px`, transform: `scaleX(${stretch})` });
+      stage.fit(tvPicture());
     };
     fit();
     addEventListener('resize', fit);

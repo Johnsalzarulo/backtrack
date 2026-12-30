@@ -8,7 +8,7 @@ import { Choice, Levels, Rule } from './parts.tsx';
 import { PartMedia, setLook } from './Picker.tsx';
 import { Stage } from './stage.ts';
 import { getLibrary } from './store.ts';
-import { tvShape } from './tvWindow.ts';
+import { tvPicture, tvShape } from './tvWindow.ts';
 import { EFFECTS, SCENES } from './visuals.ts';
 import { WORDS } from './words.ts';
 
@@ -32,6 +32,7 @@ function Moving({ song, section }: { song: Song; section?: Section }) {
   useEffect(() => { fetchMedia(names); }, [names.join('/')]);
   useEffect(() => {
     const stage = new Stage(root.current!);
+    stage.fit({ ...tvPicture(), edges: 0 });
     const shown = { ...song, countIn: 0, sections: section ? [section] : song.sections };
     const length = songLength(shown);
     stage.set({ kind: 'song', track: compile(shown, getLibrary().patterns) });
