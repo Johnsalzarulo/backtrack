@@ -928,10 +928,15 @@ right one with one or two presses.
 
 ### Transport between items
 
-When a song reaches its last bar (or a countdown hits 0:00), playback
-**stops** and the cursor advances to the next item, but does not
-auto-start. The next Space starts the next item. Live performers
-want a beat between songs.
+On the Mac, a song **stops** at its last bar and the cursor stays on
+it; press `→` to move on, then Space to start the next item. A
+countdown stays on screen at 0:00, with its motif still looping, until
+you move on. On iPad, the cursor moves to the next song when a song
+ends, but does not auto-start it.
+
+Some items do move on by themselves: videos that don't loop,
+text/image interstitials with a `duration`, and lotteries and
+transmissions when they finish.
 
 ## Run
 
@@ -1403,7 +1408,8 @@ A behavioral mode on the visualizer slot, not just a renderer.
 Setting `"visualizer": "audience-drums"` on a song or part flips
 the visuals window into a two-lane Guitar-Hero-style scrolling
 chart **and** rewires the audio + audience-button behavior so an
-audience member becomes the band's drummer for the duration:
+audience member becomes the band's drummer for the duration (Mac only;
+on iPad, which has no audience buttons, the full pattern plays):
 
 - **Visuals window** renders two lanes (🟢 kick, 🔴 snare). Notes
   derived live from the part's `pattern` fall toward a hit zone

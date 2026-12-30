@@ -879,7 +879,7 @@ package final class AudioEngineController: ObservableObject {
 
     package func selectDrumKit(named name: String) {
         guard let kit = drumKits.first(where: { $0.name == name }) else {
-            appendMissing("drum kit '\(name)' not found")
+            mergeMissing(["drum kit '\(name)' not found"])
             return
         }
         var missing: [String] = []
@@ -889,7 +889,7 @@ package final class AudioEngineController: ObservableObject {
 
     package func selectPadSound(named name: String) {
         guard let kit = padSounds.first(where: { $0.name == name }) else {
-            appendMissing("pad sound '\(name)' not found")
+            mergeMissing(["pad sound '\(name)' not found"])
             return
         }
         var missing: [String] = []
@@ -899,7 +899,7 @@ package final class AudioEngineController: ObservableObject {
 
     package func selectBassSound(named name: String) {
         guard let kit = bassSounds.first(where: { $0.name == name }) else {
-            appendMissing("bass sound '\(name)' not found")
+            mergeMissing(["bass sound '\(name)' not found"])
             return
         }
         var missing: [String] = []
@@ -907,16 +907,15 @@ package final class AudioEngineController: ObservableObject {
         mergeMissing(missing)
     }
 
-    private func appendMissing(_ s: String) {
-        DispatchQueue.main.async { [weak self] in
-            self?.state?.missingSamples.append(s)
-        }
-    }
-
     private func mergeMissing(_ entries: [String]) {
         guard !entries.isEmpty else { return }
         DispatchQueue.main.async { [weak self] in
-            self?.state?.missingSamples.append(contentsOf: entries)
+            guard let state = self?.state else { return }
+            // Sounds are re-selected on every Space press, so only add
+            // problems that aren't listed yet.
+            for entry in entries where !state.missingSamples.contains(entry) {
+                state.missingSamples.append(entry)
+            }
         }
     }
 

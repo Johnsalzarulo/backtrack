@@ -503,7 +503,7 @@ package final class Clock: ObservableObject {
     // audience is the drummer; their button presses provide them).
     // Hi-hat keeps running so the player has a metronomic pulse to hold to.
     private func fireDrums(part: Part, tick: Int) {
-        let audienceDrums = effectiveVisualizer(for: part) == .audienceDrums
+        let audienceDrums = state.audiencePlaysDrums(in: part)
         for e in Generators.drums(pattern: part.pattern, tick: tick) {
             if audienceDrums {
                 if case .kick = e.voice { continue }
@@ -511,13 +511,5 @@ package final class Clock: ObservableObject {
             }
             audio.trigger(e)
         }
-    }
-
-    // Resolves the visualizer for a part, falling back to the song-level
-    // value when the part doesn't override. Mirrors AppState.effectiveVisualizer
-    // but takes the part explicitly so transitions (where state hasn't
-    // flushed yet) resolve correctly.
-    private func effectiveVisualizer(for part: Part) -> VisualizerStyle {
-        part.visualizer ?? state.currentSong?.visualizer ?? .constellation
     }
 }

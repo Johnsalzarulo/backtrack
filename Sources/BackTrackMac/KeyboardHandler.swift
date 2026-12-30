@@ -452,9 +452,10 @@ final class KeyboardHandler {
         switch field {
         case .kit:
             audio.selectDrumKit(named: song.kit)
-        case .padSound:
+        case .padSound, .partPadLevel:
+            // Raising a level can also assign the song's first pad sound.
             if let pad = song.padSound { audio.selectPadSound(named: pad) }
-        case .bassSound:
+        case .bassSound, .partBassLevel:
             if let bass = song.bassSound { audio.selectBassSound(named: bass) }
         default:
             break
@@ -513,15 +514,18 @@ final class KeyboardHandler {
     // any auto-advance the new item needs.
     private func selectLineupItem(at index: Int) {
         guard !state.lineup.isEmpty else { return }
+        leaveCurrentItem()
+        let n = state.lineup.count
+        enterItem(at: ((index % n) + n) % n)
+    }
+
+    // Stop everything the current item has running: transport, pending
+    // timers, audience overrides. Must run before anything that changes
+    // which item is current, or a leftover timer fires on the next one.
+    private func leaveCurrentItem() {
         if state.isPlaying { clock.stop() }
         stopCountdown()
         cancelInterstitialAutoAdvance()
-
-        let n = state.lineup.count
-        state.currentLineupIndex = ((index % n) + n) % n
-        state.currentPartIndex = 0
-        state.currentBar = 0
-        state.pendingPartIndex = nil
         // Audience-button overrides ("1" / "2") are scoped to the
         // active item — moving the cursor wipes them so the next
         // item starts at its JSON-defined defaults.
@@ -532,6 +536,14 @@ final class KeyboardHandler {
         clearSongEffectOverride()
         clearTransmission()
         clearLottery()
+    }
+
+    // Put the cursor on an item and start whatever it runs on arrival.
+    private func enterItem(at index: Int) {
+        state.currentLineupIndex = index
+        state.currentPartIndex = 0
+        state.currentBar = 0
+        state.pendingPartIndex = nil
 
         scheduleInterstitialAutoAdvanceIfNeeded()
         seedTransmissionIfNeeded()
@@ -654,20 +666,12 @@ final class KeyboardHandler {
     // item 0. No-op with 0 or 1 setlist files.
     private func cycleSetlist() {
         guard state.setlists.count > 1 else { return }
-        if state.isPlaying { clock.stop() }
-        stopCountdown()
-        cancelInterstitialAutoAdvance()
+        leaveCurrentItem()
 
         let n = state.setlists.count
         state.currentSetlistIndex = (state.currentSetlistIndex + 1) % n
         state.rebuildLineup()
-
-        state.currentLineupIndex = 0
-        state.currentPartIndex = 0
-        state.currentBar = 0
-        state.pendingPartIndex = nil
-
-        scheduleInterstitialAutoAdvanceIfNeeded()
+        enterItem(at: 0)
     }
 
     // MARK: - Countdown transport

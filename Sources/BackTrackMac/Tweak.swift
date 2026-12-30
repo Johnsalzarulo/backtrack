@@ -210,12 +210,12 @@ extension TweakField {
         case .partPadLevel(let p):
             guard let part = song.parts[p] else { return nil }
             let next = step([0, 1, 2, 3], current: part.padLevel, forwards: forwards)
-            return song.replacingPart(p, with: part.with(padLevel: next))
+            return song.settingPadLevel(next, part: p, availableSounds: universe.padSounds)
 
         case .partBassLevel(let p):
             guard let part = song.parts[p] else { return nil }
             let next = step([0, 1, 2, 3], current: part.bassLevel, forwards: forwards)
-            return song.replacingPart(p, with: part.with(bassLevel: next))
+            return song.settingBassLevel(next, part: p, availableSounds: universe.bassSounds)
 
         case .partVisuals(let p):
             guard let part = song.parts[p] else { return nil }

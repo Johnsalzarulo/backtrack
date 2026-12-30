@@ -137,7 +137,7 @@ final class Coordinator: ObservableObject {
     func reloadSetlists() {
         let result = SetlistLoader.loadAll()
         state.setlists = result.setlists
-        state.setlistIssues = result.issues
+        state.setlistLoadIssues = result.issues
         if state.currentSetlistIndex >= state.setlists.count {
             state.currentSetlistIndex = max(0, state.setlists.count - 1)
         }

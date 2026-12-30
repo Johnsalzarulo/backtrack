@@ -99,8 +99,11 @@ package enum SongLoader {
             key: raw.key ?? "",
             bpm: raw.bpm,
             kit: raw.kit,
-            padSound: usesPad ? raw.pad : nil,
-            bassSound: usesBass ? raw.bass : nil,
+            // Kept even when no part currently uses them: `save` writes
+            // the Song back out, so dropping an unused name here would
+            // erase it from the file.
+            padSound: (raw.pad?.isEmpty ?? true) ? nil : raw.pad,
+            bassSound: (raw.bass?.isEmpty ?? true) ? nil : raw.bass,
             parts: parts,
             structure: raw.structure,
             theme: theme,

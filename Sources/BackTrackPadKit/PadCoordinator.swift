@@ -52,7 +52,7 @@ public final class PadCoordinator: ObservableObject {
         state.songIssues = SongLoader.loadAll(from: store.songsDirectory()).issues
         let setlistResult = SetlistLoader.loadAll(from: store.setlistsDirectory())
         state.setlists = setlistResult.setlists
-        state.setlistIssues = setlistResult.issues
+        state.setlistLoadIssues = setlistResult.issues
         state.rebuildLineup()
     }
 

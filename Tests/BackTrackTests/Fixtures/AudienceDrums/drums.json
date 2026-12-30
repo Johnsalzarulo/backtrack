@@ -1,0 +1,10 @@
+{
+  "name": "Audience Drums",
+  "bpm": 100,
+  "kit": "demo",
+  "visualizer": "audience-drums",
+  "structure": ["groove"],
+  "parts": {
+    "groove": { "pattern": "Basic 4/4", "chords": ["C"] }
+  }
+}

@@ -56,7 +56,12 @@ package final class AppState: ObservableObject {
     @Published package var countdownIssues: [String] = []
     @Published package var interstitialIssues: [String] = []
     @Published package var audienceInteractiveIssues: [String] = []
-    @Published package var setlistIssues: [String] = []
+    // Problems reading setlist files, set by whoever loads them.
+    @Published package var setlistLoadIssues: [String] = []
+    // Refs in the active setlist that don't resolve. Replaced on every
+    // rebuildLineup().
+    @Published package private(set) var lineupIssues: [String] = []
+    package var setlistIssues: [String] { setlistLoadIssues + lineupIssues }
 
     // MARK: - Lineup (the navigable arrangement)
 
@@ -247,7 +252,20 @@ package final class AppState: ObservableObject {
     }
 
     package var effectiveVisualizer: VisualizerStyle {
-        currentPart?.visualizer ?? currentSong?.visualizer ?? .constellation
+        visualizer(for: currentPart)
+    }
+
+    // Takes the part explicitly so Clock can resolve the part it is
+    // entering before `currentPartIndex` has been updated.
+    package func visualizer(for part: Part?) -> VisualizerStyle {
+        part?.visualizer ?? currentSong?.visualizer ?? .constellation
+    }
+
+    // True when the audience plays this part's kick + snare on the
+    // hardware buttons, so the Clock must not. Without buttons (iPad)
+    // the pattern plays in full.
+    package func audiencePlaysDrums(in part: Part) -> Bool {
+        platformCapabilities.hasAudienceButtons && visualizer(for: part) == .audienceDrums
     }
 
     package var effectiveCountdownStyle: CountdownStyle {
@@ -330,7 +348,7 @@ package final class AppState: ObservableObject {
 
     // Resolves the active setlist's refs (or falls back to all songs +
     // all countdowns when none is active) and writes the result to
-    // `lineup` + `setlistIssues`. Called by Coordinator whenever any
+    // `lineup` + `lineupIssues`. Called by Coordinator whenever any
     // input changes — songs reload, countdowns reload, setlists
     // reload, or D-key changes the active setlist.
     //
@@ -353,7 +371,7 @@ package final class AppState: ObservableObject {
             )
         )
         lineup = built.lineup
-        setlistIssues = (setlistIssues + built.resolveIssues).filter { !$0.isEmpty }
+        lineupIssues = built.resolveIssues
         if currentLineupIndex >= lineup.count {
             currentLineupIndex = max(0, lineup.count - 1)
         }

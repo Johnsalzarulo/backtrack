@@ -245,6 +245,27 @@ package extension Song {
         parts.values.contains { $0.bassLevel > 0 }
     }
 
+    // Set a part's pad level. SongLoader rejects a song whose parts use
+    // pad without a pad sound name, so raising the level on a song with
+    // no sound also picks the first available one. Returns nil when the
+    // part doesn't exist or there is no sound to pick.
+    package func settingPadLevel(_ level: Int, part partName: String, availableSounds: [String]) -> Song? {
+        guard let part = parts[partName] else { return nil }
+        let updated = replacingPart(partName, with: part.with(padLevel: level))
+        guard level > 0, padSound == nil else { return updated }
+        guard let sound = availableSounds.first else { return nil }
+        return updated.with(padSound: sound)
+    }
+
+    // Same as above for bass.
+    package func settingBassLevel(_ level: Int, part partName: String, availableSounds: [String]) -> Song? {
+        guard let part = parts[partName] else { return nil }
+        let updated = replacingPart(partName, with: part.with(bassLevel: level))
+        guard level > 0, bassSound == nil else { return updated }
+        guard let sound = availableSounds.first else { return nil }
+        return updated.with(bassSound: sound)
+    }
+
     package func with(kit value: String) -> Song {
         Song(sourceURL: sourceURL, name: name, key: key, bpm: bpm,
              kit: value, padSound: padSound, bassSound: bassSound,
