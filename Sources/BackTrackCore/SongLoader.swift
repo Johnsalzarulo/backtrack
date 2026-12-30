@@ -19,40 +19,10 @@ package enum SongLoader {
     }
 
     package static func loadAll(from dir: URL) -> Result {
-        var songs: [Song] = []
-        var issues: [String] = []
-
-        let fm = FileManager.default
-        guard fm.fileExists(atPath: dir.path) else {
-            // Folder doesn't exist yet; not an error, just no songs.
-            return Result(songs: [], issues: [])
+        let (items, issues) = JSONFolder.load(dir) { (raw: SongJSON, url: URL) in
+            try compile(raw, sourceURL: url)
         }
-        let entries: [URL]
-        do {
-            entries = try fm.contentsOfDirectory(
-                at: dir,
-                includingPropertiesForKeys: nil
-            ).filter { $0.pathExtension.lowercased() == "json" }
-             .sorted { $0.lastPathComponent < $1.lastPathComponent }
-        } catch {
-            issues.append("failed to read Songs directory: \(error.localizedDescription)")
-            return Result(songs: [], issues: issues)
-        }
-
-        for url in entries {
-            do {
-                let data = try Data(contentsOf: url)
-                let raw = try JSONDecoder().decode(SongJSON.self, from: data)
-                let song = try compile(raw, sourceURL: url)
-                songs.append(song)
-            } catch let error as SongValidationError {
-                issues.append("\(url.lastPathComponent): \(error.description)")
-            } catch {
-                issues.append("\(url.lastPathComponent): \(error.localizedDescription)")
-            }
-        }
-
-        return Result(songs: songs, issues: issues)
+        return Result(songs: items, issues: issues)
     }
 
     // MARK: - Compilation
@@ -71,17 +41,17 @@ package enum SongLoader {
 
         // Structure must reference only defined parts.
         for ref in raw.structure where parts[ref] == nil {
-            throw SongValidationError("unknown part '\(ref)' referenced in structure")
+            throw ContentError("unknown part '\(ref)' referenced in structure")
         }
         if raw.structure.isEmpty {
-            throw SongValidationError("structure is empty")
+            throw ContentError("structure is empty")
         }
         // Require pad/bass sound names when any part actually uses them.
         if usesPad, (raw.pad?.isEmpty ?? true) {
-            throw SongValidationError("parts use pad but song has no \"pad\" sound name")
+            throw ContentError("parts use pad but song has no \"pad\" sound name")
         }
         if usesBass, (raw.bass?.isEmpty ?? true) {
-            throw SongValidationError("parts use bass but song has no \"bass\" sound name")
+            throw ContentError("parts use bass but song has no \"bass\" sound name")
         }
 
         let theme: VisualTheme = try parseTheme(raw.theme, context: "song") ?? .dark
@@ -90,7 +60,7 @@ package enum SongLoader {
 
         let countIn = raw.countIn ?? 0
         guard countIn >= 0 else {
-            throw SongValidationError("countIn must be >= 0 (got \(countIn))")
+            throw ContentError("countIn must be >= 0 (got \(countIn))")
         }
 
         return Song(
@@ -99,8 +69,11 @@ package enum SongLoader {
             key: raw.key ?? "",
             bpm: raw.bpm,
             kit: raw.kit,
-            padSound: usesPad ? raw.pad : nil,
-            bassSound: usesBass ? raw.bass : nil,
+            // Kept even when no part currently uses them: `save` writes
+            // the Song back out, so dropping an unused name here would
+            // erase it from the file.
+            padSound: (raw.pad?.isEmpty ?? true) ? nil : raw.pad,
+            bassSound: (raw.bass?.isEmpty ?? true) ? nil : raw.bass,
             parts: parts,
             structure: raw.structure,
             theme: theme,
@@ -166,24 +139,24 @@ package enum SongLoader {
 
     private static func compile(part: PartJSON, name: String) throws -> Part {
         guard Generators.allPatternNames().contains(part.pattern) else {
-            throw SongValidationError(
+            throw ContentError(
                 "part '\(name)' references pattern '\(part.pattern)' which isn't defined in patterns.json"
             )
         }
         guard !part.chords.isEmpty else {
-            throw SongValidationError("part '\(name)' chords cannot be empty")
+            throw ContentError("part '\(name)' chords cannot be empty")
         }
         let repeats = part.repeats ?? 1
         guard repeats >= 1 else {
-            throw SongValidationError("part '\(name)' repeats must be >= 1")
+            throw ContentError("part '\(name)' repeats must be >= 1")
         }
         let padLevel = part.pad ?? 0
         let bassLevel = part.bass ?? 0
         guard (0...3).contains(padLevel) else {
-            throw SongValidationError("part '\(name)' pad level \(padLevel) out of range (0-3)")
+            throw ContentError("part '\(name)' pad level \(padLevel) out of range (0-3)")
         }
         guard (0...3).contains(bassLevel) else {
-            throw SongValidationError("part '\(name)' bass level \(bassLevel) out of range (0-3)")
+            throw ContentError("part '\(name)' bass level \(bassLevel) out of range (0-3)")
         }
 
         var parsed: [Chord] = []
@@ -191,7 +164,7 @@ package enum SongLoader {
             do {
                 parsed.append(try ChordParser.parse(symbol))
             } catch let err as ChordParseError {
-                throw SongValidationError("part '\(name)' chord '\(symbol)' — \(err.description)")
+                throw ContentError("part '\(name)' chord '\(symbol)' — \(err.description)")
             }
         }
 
@@ -203,23 +176,18 @@ package enum SongLoader {
         case "beat":
             visualMode = .beat
         case let other?:
-            throw SongValidationError(
+            throw ContentError(
                 "part '\(name)' visualMode '\(other)' — expected 'bar' or 'beat'"
             )
         }
 
         let visualizer = try parseVisualizer(part.visualizer, context: "part '\(name)'")
 
-        let visualEffect: PostEffect
-        do {
-            visualEffect = try PostEffectParser.parse(part.visualEffect, context: "part '\(name)'") ?? .none
-        } catch let err as PostEffectParseError {
-            throw SongValidationError(err.description)
-        }
+        let visualEffect = try PostEffectParser.parse(part.visualEffect, context: "part '\(name)'") ?? .none
 
         let videoClipVolume = part.videoClipVolume ?? 100
         guard (0...200).contains(videoClipVolume) else {
-            throw SongValidationError("part '\(name)' videoClipVolume \(videoClipVolume) out of range (0-200)")
+            throw ContentError("part '\(name)' videoClipVolume \(videoClipVolume) out of range (0-200)")
         }
 
         return Part(
@@ -252,7 +220,7 @@ package enum SongLoader {
             return theme
         }
         let known = VisualTheme.allCases.map(\.rawValue).joined(separator: ", ")
-        throw SongValidationError(
+        throw ContentError(
             "\(context) theme '\(raw)' — expected one of: \(known)"
         )
     }
@@ -287,13 +255,8 @@ package enum SongLoader {
             return style
         }
         let known = VisualizerStyle.allCases.map(\.rawValue).joined(separator: ", ")
-        throw SongValidationError(
+        throw ContentError(
             "\(context) visualizer '\(raw)' — expected one of: \(known)"
         )
     }
-}
-
-package struct SongValidationError: Error, CustomStringConvertible {
-    package let description: String
-    package init(_ description: String) { self.description = description }
 }

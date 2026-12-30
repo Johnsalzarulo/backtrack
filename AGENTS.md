@@ -1,7 +1,7 @@
 # Working on BackTrack
 
 Orientation for coding agents and new contributors. The [README](README.md)
-is the full reference for behavior and JSON schemas; this file covers how
+covers setup and controls, and `docs/` has the JSON schemas; this file covers how
 the code is organized and what is easy to get wrong.
 
 ## Commands
@@ -24,6 +24,8 @@ There are no third-party dependencies.
   `KeyboardHandler.swift` owns every hotkey, `ContentView.swift` is the HUD,
   `VisualsView.swift` is the audience window.
 - `Sources/BackTrackPadKit`: iPad UI. `BackTrackPad/` is only its entry point.
+- `web/`: the planned web rebuild. Plan only, in `web/docs/plan.md`; don't add
+  app code until the owner says to start.
 - `examples/BackTrack`: the demo show. `ExampleLibraryTests` fails if it stops
   loading cleanly.
 
@@ -47,16 +49,13 @@ active setlist into a lineup, `Clock` ticks 16th notes and triggers
 - **Countdown fields mirror song fields on purpose** (`bpm`, `kit`, `pattern`,
   `chords`). Keep names and keybindings consistent between the two.
 - **Setlist items use `ref`, not `name`,** and it must match the target's `name`.
-- `scripts/mark_package.py` was a one-time migration that rewrites Core source
-  files. You shouldn't need it.
-- `docs/ipad-performer-v1-plan.md` is a historical plan, not current status.
 
 ## When you change something
 
 - New song, countdown, or interactive field: update the model, its loader, and
-  the matching schema table in the README. Songs also need `SongLoader.toJSON`,
-  or tweak mode will drop the field on save.
+  the matching schema table in `docs/content.md` or `docs/audience.md`. Songs also
+  need `SongLoader.toJSON`, or tweak mode will drop the field on save.
 - New hotkey: update `KeyboardHandler`, the HUD's keybinding grid in
   `ContentView`, and the README table.
 - New audience interactive: follow
-  [Adding a new kind](README.md#adding-a-new-kind).
+  [Adding a new kind](docs/audience.md#adding-a-new-kind).

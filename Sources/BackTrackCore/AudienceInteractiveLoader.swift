@@ -20,44 +20,15 @@ package enum AudienceInteractiveLoader {
     }
 
     package static func loadAll(from dir: URL) -> Result {
-        var interactives: [AudienceInteractive] = []
-        var issues: [String] = []
-
-        let fm = FileManager.default
-        guard fm.fileExists(atPath: dir.path) else {
-            return Result(interactives: [], issues: [])
+        let (items, issues) = JSONFolder.load(dir) { (raw: AudienceInteractiveJSON, url: URL) in
+            try compile(raw, sourceURL: url)
         }
-        let entries: [URL]
-        do {
-            entries = try fm.contentsOfDirectory(
-                at: dir,
-                includingPropertiesForKeys: nil
-            ).filter { $0.pathExtension.lowercased() == "json" }
-             .sorted { $0.lastPathComponent < $1.lastPathComponent }
-        } catch {
-            issues.append("failed to read AudienceInteractives directory: \(error.localizedDescription)")
-            return Result(interactives: [], issues: issues)
-        }
-
-        for url in entries {
-            do {
-                let data = try Data(contentsOf: url)
-                let raw = try JSONDecoder().decode(AudienceInteractiveJSON.self, from: data)
-                let inter = try compile(raw, sourceURL: url)
-                interactives.append(inter)
-            } catch let err as AudienceInteractiveValidationError {
-                issues.append("\(url.lastPathComponent): \(err.description)")
-            } catch {
-                issues.append("\(url.lastPathComponent): \(error.localizedDescription)")
-            }
-        }
-
-        return Result(interactives: interactives, issues: issues)
+        return Result(interactives: items, issues: issues)
     }
 
     private static func compile(_ raw: AudienceInteractiveJSON, sourceURL: URL) throws -> AudienceInteractive {
         guard !raw.name.isEmpty else {
-            throw AudienceInteractiveValidationError("name cannot be empty")
+            throw ContentError("name cannot be empty")
         }
         // Driven off AudienceInteractiveKind(rawValue:) so a new case
         // is automatically parseable. We pre-normalize hyphens and
@@ -80,7 +51,7 @@ package enum AudienceInteractiveLoader {
         }
         guard let kind = AudienceInteractiveKind(rawValue: canonical) else {
             let known = AudienceInteractiveKind.allCases.map(\.rawValue).joined(separator: ", ")
-            throw AudienceInteractiveValidationError(
+            throw ContentError(
                 "kind '\(raw.kind)' — expected one of: \(known)"
             )
         }
@@ -116,12 +87,12 @@ package enum AudienceInteractiveLoader {
     // multiple slices to weight it heavier.
     private static func compileLottery(_ raw: [String]?) throws -> LotteryScript {
         guard let raw = raw, !raw.isEmpty else {
-            throw AudienceInteractiveValidationError(
+            throw ContentError(
                 "lottery must declare a 'prizes' array"
             )
         }
         guard raw.count >= 2 else {
-            throw AudienceInteractiveValidationError(
+            throw ContentError(
                 "lottery needs at least 2 prizes (got \(raw.count))"
             )
         }
@@ -129,13 +100,19 @@ package enum AudienceInteractiveLoader {
         for (i, p) in raw.enumerated() {
             let trimmed = p.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else {
-                throw AudienceInteractiveValidationError(
+                throw ContentError(
                     "lottery prize \(i + 1) is empty"
                 )
             }
             prizes.append(trimmed)
         }
         return LotteryScript(prizes: prizes)
+    }
+
+    // Exchange ids match regardless of case or surrounding spaces. Use
+    // this for both an exchange's `id` and every `next` pointing at one.
+    private static func normalizedId(_ raw: String) -> String {
+        raw.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     // Validates the exchanges array for a transmission audience-
@@ -147,7 +124,7 @@ package enum AudienceInteractiveLoader {
     //     existing exchange id.
     private static func compileTransmission(_ raw: [TransmissionExchangeJSON]?) throws -> TransmissionScript {
         guard let raw = raw, !raw.isEmpty else {
-            throw AudienceInteractiveValidationError(
+            throw ContentError(
                 "transmission must declare at least one item in 'exchanges'"
             )
         }
@@ -155,18 +132,18 @@ package enum AudienceInteractiveLoader {
         // valid id targets for the second pass).
         var seenIds: Set<String> = []
         for ex in raw {
-            let trimmed = ex.id.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !trimmed.isEmpty else {
-                throw AudienceInteractiveValidationError(
+            let id = normalizedId(ex.id)
+            guard !id.isEmpty else {
+                throw ContentError(
                     "transmission exchange has empty 'id'"
                 )
             }
-            guard !seenIds.contains(trimmed) else {
-                throw AudienceInteractiveValidationError(
-                    "transmission has duplicate exchange id '\(trimmed)'"
+            guard !seenIds.contains(id) else {
+                throw ContentError(
+                    "transmission has duplicate exchange id '\(id)'"
                 )
             }
-            seenIds.insert(trimmed)
+            seenIds.insert(id)
         }
         // Second pass: compile each exchange and resolve `next`.
         var exchanges: [TransmissionExchange] = []
@@ -179,7 +156,7 @@ package enum AudienceInteractiveLoader {
             // ambiguous — would the missing button be a no-op or
             // abort? Force the author to be explicit.
             if (green == nil) != (red == nil) {
-                throw AudienceInteractiveValidationError(
+                throw ContentError(
                     "transmission exchange '\(ex.id)' must have BOTH 'green' and 'red' choices, or NEITHER (terminal exchange)"
                 )
             }
@@ -188,12 +165,12 @@ package enum AudienceInteractiveLoader {
             // (green/red) or the timer does (autoAdvance). Allowing
             // both would create ambiguous timing semantics.
             if auto != nil && (green != nil || red != nil) {
-                throw AudienceInteractiveValidationError(
+                throw ContentError(
                     "transmission exchange '\(ex.id)' has both autoAdvance and reply choices — pick one"
                 )
             }
             exchanges.append(TransmissionExchange(
-                id: ex.id,
+                id: normalizedId(ex.id),
                 header: ex.header ?? "INCOMING",
                 incoming: ex.incoming ?? "",
                 green: green,
@@ -219,7 +196,7 @@ package enum AudienceInteractiveLoader {
             return value
         }
         let known = TransmissionArrivalSound.allCases.map(\.rawValue).joined(separator: ", ")
-        throw AudienceInteractiveValidationError(
+        throw ContentError(
             "transmission exchange '\(exchangeId)' arrivalSound '\(raw)' — expected one of: \(known)"
         )
     }
@@ -231,13 +208,13 @@ package enum AudienceInteractiveLoader {
     ) throws -> TransmissionAutoAdvance? {
         guard let raw = raw else { return nil }
         guard raw.holdSeconds > 0 else {
-            throw AudienceInteractiveValidationError(
+            throw ContentError(
                 "transmission exchange '\(exchangeId)' autoAdvance.holdSeconds must be > 0 (got \(raw.holdSeconds))"
             )
         }
-        let normalized = raw.next.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalized = normalizedId(raw.next)
         guard !normalized.isEmpty else {
-            throw AudienceInteractiveValidationError(
+            throw ContentError(
                 "transmission exchange '\(exchangeId)' autoAdvance.next is empty"
             )
         }
@@ -247,7 +224,7 @@ package enum AudienceInteractiveLoader {
         } else if validIds.contains(normalized) {
             next = .exchange(id: normalized)
         } else {
-            throw AudienceInteractiveValidationError(
+            throw ContentError(
                 "transmission exchange '\(exchangeId)' autoAdvance.next '\(raw.next)' doesn't reference any exchange id (or 'abort')"
             )
         }
@@ -262,15 +239,13 @@ package enum AudienceInteractiveLoader {
     ) throws -> TransmissionChoice? {
         guard let raw = raw else { return nil }
         guard !raw.label.isEmpty else {
-            throw AudienceInteractiveValidationError(
+            throw ContentError(
                 "transmission exchange '\(exchangeId)' \(button) choice has empty 'label'"
             )
         }
-        let normalized = raw.next
-            .lowercased()
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalized = normalizedId(raw.next)
         guard !normalized.isEmpty else {
-            throw AudienceInteractiveValidationError(
+            throw ContentError(
                 "transmission exchange '\(exchangeId)' \(button) choice has empty 'next'"
             )
         }
@@ -280,15 +255,10 @@ package enum AudienceInteractiveLoader {
         } else if validIds.contains(normalized) {
             next = .exchange(id: normalized)
         } else {
-            throw AudienceInteractiveValidationError(
+            throw ContentError(
                 "transmission exchange '\(exchangeId)' \(button) choice 'next: \(raw.next)' doesn't reference any exchange id (or the literal 'abort')"
             )
         }
         return TransmissionChoice(label: raw.label, next: next)
     }
-}
-
-package struct AudienceInteractiveValidationError: Error, CustomStringConvertible {
-    package let description: String
-    package init(_ description: String) { self.description = description }
 }

@@ -152,8 +152,8 @@ struct VisualsView: View {
         }
         .background(paper)
 
-        // Wrap with the active post-processing effect (glitch / lofi
-        // / crt / none). `.none` is a pass-through, so we don't pay
+        // Wrap with the active post-processing effect (glitch /
+        // tracking / chroma / none). `.none` is a pass-through, so we don't pay
         // any TimelineView cost when no effect is selected. While
         // telemetry is up the panel must read clean — force .none
         // so an in-flight effect override doesn't tear the readout.
@@ -288,11 +288,7 @@ struct VisualsView: View {
     // existing Visuals/ directory (same convention as part-level
     // visuals — keeps file management simple).
     private func interstitialImageURL(filename: String) -> URL? {
-        let url = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("BackTrack")
-            .appendingPathComponent("Visuals")
-            .appendingPathComponent(filename)
-        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+        VisualsLibrary.url(for: filename)
     }
 
     // Synth-layer content — geometric motifs render into a Canvas;
@@ -675,30 +671,30 @@ struct VisualsView: View {
                 let angle = Double(i) * 2 * .pi / Double(count)
                 let cx = center.x + CGFloat(cos(angle)) * orbitR
                 let cy = center.y + CGFloat(sin(angle)) * orbitR
-                let tile = chiseledRect(center: CGPoint(x: cx, y: cy), halfSize: half, time: time, jitter: half * 0.10, seed: 301 + i * 7)
+                let tile = chiseledRect(center: CGPoint(x: cx, y: cy), halfW: half, halfH: half, time: time, jitter: half * 0.10, seed: 301 + i * 7)
                 ctx.fill(tile, with: .color(ink))
             }
         }
         // Bass — large hollow square outline.
         if isFiring(last: state.bassLastTrigger, now: now, hold: bassHold) {
-            let sq = chiseledRect(center: center, halfSize: minDim * 0.36, time: time, jitter: minDim * 0.005, seed: 41)
+            let sq = chiseledRect(center: center, halfW: minDim * 0.36, halfH: minDim * 0.36, time: time, jitter: minDim * 0.005, seed: 41)
             ctx.stroke(sq, with: .color(ink), style: StrokeStyle(lineWidth: minDim * 0.015, lineCap: .round, lineJoin: .round))
         }
         // HH — small hollow square.
         if isFiring(last: state.hhLastTrigger, now: now, hold: hhHold) {
-            let sq = chiseledRect(center: center, halfSize: minDim * 0.11, time: time, jitter: minDim * 0.003, seed: 61)
+            let sq = chiseledRect(center: center, halfW: minDim * 0.11, halfH: minDim * 0.11, time: time, jitter: minDim * 0.003, seed: 61)
             ctx.stroke(sq, with: .color(ink), style: StrokeStyle(lineWidth: minDim * 0.010, lineCap: .round, lineJoin: .round))
         }
         // Kick — big filled square.
         if isFiring(last: state.kickLastTrigger, now: now, hold: kickHold) {
             let half = minDim * 0.19
-            let sq = chiseledRect(center: center, halfSize: half, time: time, jitter: half * 0.08, seed: 11)
+            let sq = chiseledRect(center: center, halfW: half, halfH: half, time: time, jitter: half * 0.08, seed: 11)
             ctx.fill(sq, with: .color(ink))
         }
         // Snare — smaller filled square.
         if isFiring(last: state.snareLastTrigger, now: now, hold: snareHold) {
             let half = minDim * 0.065
-            let sq = chiseledRect(center: center, halfSize: half, time: time, jitter: half * 0.09, seed: 23)
+            let sq = chiseledRect(center: center, halfW: half, halfH: half, time: time, jitter: half * 0.09, seed: 23)
             ctx.fill(sq, with: .color(ink))
         }
     }
@@ -1233,24 +1229,24 @@ struct VisualsView: View {
         return path
     }
 
-    // Wobbly rectangle centered on `center`, extending halfSize in each
-    // direction. Fills with a chunky square with subtle edge jitter.
-    // Used by the "squares" style. Points per side fixed; corners stay
+    // Wobbly rectangle centered on `center`, extending halfW / halfH
+    // each way, with subtle edge jitter. Points per side fixed; corners stay
     // roughly sharp because jitter fades toward zero at corners (so
     // neighboring edges don't disagree about where the corner is).
     private func chiseledRect(
         center: CGPoint,
-        halfSize: CGFloat,
+        halfW: CGFloat,
+        halfH: CGFloat,
         time: Double,
         jitter: CGFloat,
         seed: Int
     ) -> Path {
         // 4 corners in CW order.
         let corners = [
-            CGPoint(x: center.x - halfSize, y: center.y - halfSize),
-            CGPoint(x: center.x + halfSize, y: center.y - halfSize),
-            CGPoint(x: center.x + halfSize, y: center.y + halfSize),
-            CGPoint(x: center.x - halfSize, y: center.y + halfSize)
+            CGPoint(x: center.x - halfW, y: center.y - halfH),
+            CGPoint(x: center.x + halfW, y: center.y - halfH),
+            CGPoint(x: center.x + halfW, y: center.y + halfH),
+            CGPoint(x: center.x - halfW, y: center.y + halfH)
         ]
         let pointsPerSide = 14
         let total = pointsPerSide * 4
@@ -1316,7 +1312,7 @@ struct VisualsView: View {
         // as the jitter scale, so wobble reads as "subtle edge" rather
         // than "dramatically irregular".
         let jitter = min(halfW, halfH) * 0.18
-        return chiseledRectAsymmetric(
+        return chiseledRect(
             center: center,
             halfW: halfW,
             halfH: halfH,
@@ -1324,108 +1320,6 @@ struct VisualsView: View {
             jitter: jitter,
             seed: seed
         )
-    }
-
-    // Non-square version of chiseledRect. Same edge-fading philosophy.
-    private func chiseledRectAsymmetric(
-        center: CGPoint,
-        halfW: CGFloat,
-        halfH: CGFloat,
-        time: Double,
-        jitter: CGFloat,
-        seed: Int
-    ) -> Path {
-        let corners = [
-            CGPoint(x: center.x - halfW, y: center.y - halfH),
-            CGPoint(x: center.x + halfW, y: center.y - halfH),
-            CGPoint(x: center.x + halfW, y: center.y + halfH),
-            CGPoint(x: center.x - halfW, y: center.y + halfH)
-        ]
-        let pointsPerSide = 14
-        let total = pointsPerSide * 4
-        var raw = [Double](repeating: 0, count: total)
-        for i in 0..<total { raw[i] = carvedNoise(index: i, seed: seed) }
-        var smoothed = [Double](repeating: 0, count: total)
-        for i in 0..<total {
-            var sum = 0.0
-            for k in -2...2 {
-                let idx = ((i + k) % total + total) % total
-                sum += raw[idx]
-            }
-            smoothed[i] = sum / 5.0
-        }
-        var path = Path()
-        let seedPhase = Double(seed) * 0.71
-        var globalIdx = 0
-        for side in 0..<4 {
-            let a = corners[side]
-            let b = corners[(side + 1) % 4]
-            let dx = (b.x - a.x) / CGFloat(pointsPerSide)
-            let dy = (b.y - a.y) / CGFloat(pointsPerSide)
-            let len = hypot(b.x - a.x, b.y - a.y)
-            let px = (b.y - a.y) / len
-            let py = -(b.x - a.x) / len
-            for j in 0..<pointsPerSide {
-                let t = Double(j) / Double(pointsPerSide)
-                let baseX = a.x + dx * CGFloat(j)
-                let baseY = a.y + dy * CGFloat(j)
-                let fade = sin(t * .pi)
-                let wobble = sin(Double(globalIdx) * 0.45 + seedPhase + time * 0.45) * 0.5
-                let chisel = smoothed[globalIdx] * 0.35
-                let offset = (wobble + chisel) * fade * Double(jitter)
-                let x = baseX + px * CGFloat(offset)
-                let y = baseY + py * CGFloat(offset)
-                let p = CGPoint(x: x, y: y)
-                if side == 0 && j == 0 { path.move(to: p) } else { path.addLine(to: p) }
-                globalIdx += 1
-            }
-        }
-        path.closeSubpath()
-        return path
-    }
-
-    // Open wobbly line from start → end with perpendicular offsets that
-    // fade to 0 at both endpoints. Used by the sun style for pad rays.
-    private func wobblyStroke(
-        start: CGPoint,
-        end: CGPoint,
-        time: Double,
-        seed: Int,
-        jitter: CGFloat,
-        segments: Int = 10
-    ) -> Path {
-        let dx = end.x - start.x
-        let dy = end.y - start.y
-        let len = hypot(dx, dy)
-        guard len > 0 else {
-            var p = Path()
-            p.move(to: start)
-            p.addLine(to: end)
-            return p
-        }
-        let px = -dy / len
-        let py = dx / len
-        var chiselRaw = [Double](repeating: 0, count: segments + 1)
-        for i in 0...segments { chiselRaw[i] = carvedNoise(index: i, seed: seed) }
-        var path = Path()
-        for i in 0...segments {
-            let t = Double(i) / Double(segments)
-            let baseX = start.x + dx * CGFloat(t)
-            let baseY = start.y + dy * CGFloat(t)
-            let fade = sin(t * .pi)
-            let wobble = sin(time * 0.7 + Double(seed) * 1.27 + t * 5.3) * fade
-            let prev = i > 0 ? chiselRaw[i - 1] : chiselRaw[i]
-            let curr = chiselRaw[i]
-            let next = i < segments ? chiselRaw[i + 1] : chiselRaw[i]
-            let chiselSmoothed = (prev + curr + next) / 3.0
-            let chisel = chiselSmoothed * fade * 0.25
-            let offset = (wobble + chisel) * Double(jitter)
-            let x = baseX + px * CGFloat(offset)
-            let y = baseY + py * CGFloat(offset)
-            let p = CGPoint(x: x, y: y)
-            if i == 0 { path.move(to: p) } else { path.addLine(to: p) }
-        }
-        return path
     }
 
     // Deterministic pseudo-random in [-1, 1] from an (index, seed) pair.

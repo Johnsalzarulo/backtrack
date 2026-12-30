@@ -152,7 +152,7 @@ extension TweakField {
         switch self {
         case .kit:
             guard let next = nextString(song.kit, in: universe.kits, forwards: forwards) else { return nil }
-            return song.with(kit: next)
+            return song.with(\.kit, next)
 
         case .padSound:
             // The `(none)` stop is only valid when no part actually
@@ -164,10 +164,10 @@ extension TweakField {
                 guard !universe.padSounds.isEmpty else { return nil }
                 let current = song.padSound ?? universe.padSounds[0]
                 let next = step(universe.padSounds, current: current, forwards: forwards)
-                return song.with(padSound: next)
+                return song.with(\.padSound, next)
             } else {
                 guard let next = nextOptionalString(song.padSound, in: universe.padSounds, forwards: forwards) else { return nil }
-                return song.with(padSound: next.value)
+                return song.with(\.padSound, next.value)
             }
 
         case .bassSound:
@@ -176,26 +176,26 @@ extension TweakField {
                 guard !universe.bassSounds.isEmpty else { return nil }
                 let current = song.bassSound ?? universe.bassSounds[0]
                 let next = step(universe.bassSounds, current: current, forwards: forwards)
-                return song.with(bassSound: next)
+                return song.with(\.bassSound, next)
             } else {
                 guard let next = nextOptionalString(song.bassSound, in: universe.bassSounds, forwards: forwards) else { return nil }
-                return song.with(bassSound: next.value)
+                return song.with(\.bassSound, next.value)
             }
 
         case .theme:
             let cycle = VisualTheme.allCases
             let next = step(cycle, current: song.theme, forwards: forwards)
-            return song.with(theme: next)
+            return song.with(\.theme, next)
 
         case .songVisualizer:
             let cycle = VisualizerStyle.allCases
             let next = step(cycle, current: song.visualizer, forwards: forwards)
-            return song.with(visualizer: next)
+            return song.with(\.visualizer, next)
 
         case .countIn:
             let cycle = [0, 1, 2, 3, 4]
             let next = step(cycle, current: song.countIn, forwards: forwards)
-            return song.with(countIn: next)
+            return song.with(\.countIn, next)
 
         case .partPattern(let p):
             guard let part = song.parts[p] else { return nil }
@@ -205,17 +205,17 @@ extension TweakField {
             // can only cycle through valid values — no nil stop.
             guard !universe.patternNames.isEmpty else { return nil }
             let next = step(universe.patternNames, current: part.pattern, forwards: forwards)
-            return song.replacingPart(p, with: part.with(pattern: next))
+            return song.withPart(p, \.pattern, next)
 
         case .partPadLevel(let p):
             guard let part = song.parts[p] else { return nil }
             let next = step([0, 1, 2, 3], current: part.padLevel, forwards: forwards)
-            return song.replacingPart(p, with: part.with(padLevel: next))
+            return song.settingPadLevel(next, part: p, availableSounds: universe.padSounds)
 
         case .partBassLevel(let p):
             guard let part = song.parts[p] else { return nil }
             let next = step([0, 1, 2, 3], current: part.bassLevel, forwards: forwards)
-            return song.replacingPart(p, with: part.with(bassLevel: next))
+            return song.settingBassLevel(next, part: p, availableSounds: universe.bassSounds)
 
         case .partVisuals(let p):
             guard let part = song.parts[p] else { return nil }
@@ -225,24 +225,24 @@ extension TweakField {
             let current = part.visuals.first
             guard let next = nextOptionalString(current, in: universe.visualsFiles, forwards: forwards) else { return nil }
             let newList: [String] = next.value.map { [$0] } ?? []
-            return song.replacingPart(p, with: part.with(visuals: newList))
+            return song.withPart(p, \.visuals, newList)
 
         case .partVisualMode(let p):
             guard let part = song.parts[p] else { return nil }
             let next = step(VisualCycleMode.allCases, current: part.visualMode, forwards: forwards)
-            return song.replacingPart(p, with: part.with(visualMode: next))
+            return song.withPart(p, \.visualMode, next)
 
         case .partVisualizer(let p):
             guard let part = song.parts[p] else { return nil }
             // Cycle: nil ("use song default") → first style → ... → last → nil.
             let cycle: [VisualizerStyle?] = [nil] + VisualizerStyle.allCases.map(Optional.some)
             let next = step(cycle, current: part.visualizer, forwards: forwards)
-            return song.replacingPart(p, with: part.with(visualizer: next))
+            return song.withPart(p, \.visualizer, next)
 
         case .partVisualEffect(let p):
             guard let part = song.parts[p] else { return nil }
             let next = step(PostEffect.allCases, current: part.visualEffect, forwards: forwards)
-            return song.replacingPart(p, with: part.with(visualEffect: next))
+            return song.withPart(p, \.visualEffect, next)
 
         case .partVideoClip(let p):
             guard let part = song.parts[p] else { return nil }
@@ -251,7 +251,7 @@ extension TweakField {
             // visuals window treats a missing file as "no clip" and
             // falls back to the part's normal visuals.
             guard let next = nextOptionalString(part.videoClip, in: universe.videoClipsFiles, forwards: forwards) else { return nil }
-            return song.replacingPart(p, with: part.with(videoClip: next.value))
+            return song.withPart(p, \.videoClip, next.value)
 
         case .partVideoClipVolume(let p):
             guard let part = song.parts[p] else { return nil }
@@ -261,7 +261,7 @@ extension TweakField {
             // the clip's audio is quieter than expected.
             let cycle = [0, 25, 50, 75, 100, 110, 120]
             let next = step(cycle, current: part.videoClipVolume, forwards: forwards)
-            return song.replacingPart(p, with: part.with(videoClipVolume: next))
+            return song.withPart(p, \.videoClipVolume, next)
         }
     }
 }

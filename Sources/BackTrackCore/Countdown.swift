@@ -3,8 +3,7 @@ import Foundation
 // A "countdown" is a sibling of Song — same idea (a thing the
 // performer can navigate to and start with Space) but it just runs a
 // timer instead of playing audio. Lives under ~/BackTrack/Countdowns/
-// as a JSON file. In the future songs and countdowns will mix into one
-// setlist; for now they're two parallel decks toggled by the D key.
+// as a JSON file. Setlists mix them with songs.
 package struct CountdownJSON: Codable {
     package let name: String
     package let duration: Double             // seconds; required
@@ -15,10 +14,9 @@ package struct CountdownJSON: Codable {
     package let visualEffect: String?        // post-processing effect; default "none"
 
     // Optional looping musical motif. Field names mirror the song
-    // schema so the two decks share authoring muscle memory (see the
-    // deck-symmetry note in the README). A countdown has a motif when
-    // `chords`, `pattern`, or `sections` is present; otherwise it's a
-    // silent timer exactly as before.
+    // schema so the two share authoring muscle memory. A countdown has
+    // a motif when `chords`, `pattern`, or `sections` is present;
+    // otherwise it's a silent timer.
     package let bpm: Double?                 // tempo for the loop; default 90 when motif present
     package let kit: String?                 // drum kit folder name (= song `kit`)
     package let pattern: String?             // drum pattern name (= part `pattern`)
@@ -121,20 +119,16 @@ package struct MotifBar {
 
 // How the countdown's remaining time is visualized. All three styles
 // share the same chrome (label up top, rotating message below) — they
-// only differ in how the timer itself renders.
+// only differ in how the timer itself renders. The audience "1" button
+// cycles them in declaration order.
 //
 //   digital   — giant M:SS:cc digits + thin progress bar (default)
 //   pie       — clock-face pie shrinking clockwise from 12; small digits below
 //   hourglass — sand draining from top to bottom triangle; small digits below
-package enum CountdownStyle: String {
+package enum CountdownStyle: String, CaseIterable {
     case digital
     case pie
     case hourglass
-
-    // Cycle order for the `M` key in countdown mode. Mirrors how
-    // VisualizerStyle.allCases drives the song-deck cycle so the two
-    // decks share keybinding muscle memory.
-    package static let allCases: [CountdownStyle] = [.digital, .pie, .hourglass]
 }
 
 // Transport state for a countdown. The performer's mental model is
@@ -162,10 +156,5 @@ package enum CountdownTransport {
         case .paused(let elapsed):
             return max(0, elapsed)
         }
-    }
-
-    package var isRunning: Bool {
-        if case .running = self { return true }
-        return false
     }
 }

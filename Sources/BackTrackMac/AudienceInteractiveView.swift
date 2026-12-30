@@ -113,7 +113,7 @@ struct AudienceInteractiveView: View {
                     case .idle:
                         // Pre-init fallback — render the first exchange
                         // directly so the screen is never blank when
-                        // the audience first sees it. KeyboardHandler
+                        // the audience first sees it. TransmissionController
                         // normally seeds .incoming(firstId, ...) on
                         // cursor arrival; this covers the gap with
                         // the typing animation skipped (charsRevealed

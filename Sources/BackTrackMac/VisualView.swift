@@ -4,13 +4,6 @@ import AppKit
 import AVKit
 import AVFoundation
 
-// File extensions that should dispatch to the video path (AVPlayer,
-// looped). Anything else is treated as a still image or animated GIF —
-// NSImage is tolerant enough to cover PNG, JPEG, GIF, TIFF, HEIC, BMP.
-private let videoExtensions: Set<String> = [
-    "mp4", "mov", "m4v", "mpg", "mpeg", "m2v", "webm", "avi"
-]
-
 // SwiftUI wrapper that displays a visual (still image, animated GIF, or
 // video) filling the view with CSS-cover-style scaling: fills both axes,
 // preserves aspect ratio, clips the overflow. Backed by either NSImageView
@@ -74,7 +67,7 @@ final class VisualContainerView: NSView {
         currentURL = url
 
         let ext = url.pathExtension.lowercased()
-        if videoExtensions.contains(ext) {
+        if VideoClipsLibrary.supportedExtensions.contains(ext) {
             showVideo(url: url)
         } else {
             showImage(url: url)

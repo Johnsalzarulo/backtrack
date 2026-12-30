@@ -18,49 +18,19 @@ package enum CountdownLoader {
     }
 
     package static func loadAll(from dir: URL) -> Result {
-        var countdowns: [Countdown] = []
-        var issues: [String] = []
-
-        let fm = FileManager.default
-        guard fm.fileExists(atPath: dir.path) else {
-            // Folder doesn't exist yet; not an error, just no countdowns.
-            return Result(countdowns: [], issues: [])
+        let (items, issues) = JSONFolder.load(dir) { (raw: CountdownJSON, url: URL) in
+            try compile(raw, sourceURL: url)
         }
-        let entries: [URL]
-        do {
-            entries = try fm.contentsOfDirectory(
-                at: dir,
-                includingPropertiesForKeys: nil
-            ).filter { $0.pathExtension.lowercased() == "json" }
-             .sorted { $0.lastPathComponent < $1.lastPathComponent }
-        } catch {
-            issues.append("failed to read Countdowns directory: \(error.localizedDescription)")
-            return Result(countdowns: [], issues: issues)
-        }
-
-        for url in entries {
-            do {
-                let data = try Data(contentsOf: url)
-                let raw = try JSONDecoder().decode(CountdownJSON.self, from: data)
-                let countdown = try compile(raw, sourceURL: url)
-                countdowns.append(countdown)
-            } catch let error as CountdownValidationError {
-                issues.append("\(url.lastPathComponent): \(error.description)")
-            } catch {
-                issues.append("\(url.lastPathComponent): \(error.localizedDescription)")
-            }
-        }
-
-        return Result(countdowns: countdowns, issues: issues)
+        return Result(countdowns: items, issues: issues)
     }
 
     private static func compile(_ raw: CountdownJSON, sourceURL: URL) throws -> Countdown {
         guard raw.duration > 0 else {
-            throw CountdownValidationError("duration must be > 0 (got \(raw.duration))")
+            throw ContentError("duration must be > 0 (got \(raw.duration))")
         }
         let interval = raw.messageInterval ?? Countdown.defaultMessageInterval
         guard interval > 0 else {
-            throw CountdownValidationError("messageInterval must be > 0 (got \(interval))")
+            throw ContentError("messageInterval must be > 0 (got \(interval))")
         }
 
         // CountdownStyle(rawValue:) drives parsing — a new case in the
@@ -70,7 +40,7 @@ package enum CountdownLoader {
            !rawStyle.isEmpty {
             guard let parsed = CountdownStyle(rawValue: rawStyle) else {
                 let known = CountdownStyle.allCases.map(\.rawValue).joined(separator: ", ")
-                throw CountdownValidationError(
+                throw ContentError(
                     "style '\(raw.style ?? "")' — expected one of: \(known)"
                 )
             }
@@ -79,12 +49,7 @@ package enum CountdownLoader {
             style = .digital
         }
 
-        let visualEffect: PostEffect
-        do {
-            visualEffect = try PostEffectParser.parse(raw.visualEffect, context: "countdown") ?? .none
-        } catch let err as PostEffectParseError {
-            throw CountdownValidationError(err.description)
-        }
+        let visualEffect = try PostEffectParser.parse(raw.visualEffect, context: "countdown") ?? .none
 
         let motif = try compileMotif(raw)
 
@@ -105,7 +70,7 @@ package enum CountdownLoader {
     // unless the file declares `chords`, `pattern`, or `sections`.
     // Validation mirrors SongLoader: unknown pattern / unparseable chord
     // / out-of-range level / bad repeats / pad-or-bass-level-without-a-
-    // sound-name all raise a CountdownValidationError that surfaces in
+    // sound-name all raise a ContentError that surfaces in
     // the HUD's issues block.
     private static func compileMotif(_ raw: CountdownJSON) throws -> CountdownMotif? {
         let patternName = raw.pattern?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -116,14 +81,14 @@ package enum CountdownLoader {
 
         if hasPattern, let name = patternName,
            !Generators.allPatternNames().contains(name) {
-            throw CountdownValidationError(
+            throw ContentError(
                 "motif references pattern '\(name)' which isn't defined in patterns.json"
             )
         }
         // Drums need a kit. Mirror SongJSON, where `kit` is mandatory
         // whenever the pattern produces hits.
         if hasPattern, (raw.kit?.isEmpty ?? true) {
-            throw CountdownValidationError("motif has a pattern but no \"kit\" sound name")
+            throw ContentError("motif has a pattern but no \"kit\" sound name")
         }
 
         // Motif-level chords + levels act as defaults the sections
@@ -145,15 +110,15 @@ package enum CountdownLoader {
         let usesPad = sections.contains { $0.padLevel > 0 }
         let usesBass = sections.contains { $0.bassLevel > 0 }
         if usesPad && (raw.pad?.isEmpty ?? true) {
-            throw CountdownValidationError("motif uses pad (padLevel > 0) but has no \"pad\" sound name")
+            throw ContentError("motif uses pad (padLevel > 0) but has no \"pad\" sound name")
         }
         if usesBass && (raw.bass?.isEmpty ?? true) {
-            throw CountdownValidationError("motif uses bass (bassLevel > 0) but has no \"bass\" sound name")
+            throw ContentError("motif uses bass (bassLevel > 0) but has no \"bass\" sound name")
         }
 
         let bpm = raw.bpm ?? Countdown.defaultMotifBPM
         guard bpm > 0 else {
-            throw CountdownValidationError("motif bpm must be > 0 (got \(bpm))")
+            throw ContentError("motif bpm must be > 0 (got \(bpm))")
         }
 
         return CountdownMotif(
@@ -202,10 +167,10 @@ package enum CountdownLoader {
             try validateLevels(pad: padLevel, bass: bassLevel, context: label)
             let repeats = sec.repeats ?? 1
             guard repeats >= 1 else {
-                throw CountdownValidationError("\(label) repeats must be >= 1 (got \(repeats))")
+                throw ContentError("\(label) repeats must be >= 1 (got \(repeats))")
             }
             if (padLevel > 0 || bassLevel > 0) && chords.isEmpty {
-                throw CountdownValidationError("\(label) uses pad/bass but has no \"chords\"")
+                throw ContentError("\(label) uses pad/bass but has no \"chords\"")
             }
             sections.append(CountdownSection(
                 chords: chords,
@@ -223,7 +188,7 @@ package enum CountdownLoader {
             do {
                 chords.append(try ChordParser.parse(symbol))
             } catch let err as ChordParseError {
-                throw CountdownValidationError("\(context) chord '\(symbol)' — \(err.description)")
+                throw ContentError("\(context) chord '\(symbol)' — \(err.description)")
             }
         }
         return chords
@@ -231,15 +196,10 @@ package enum CountdownLoader {
 
     private static func validateLevels(pad: Int, bass: Int, context: String) throws {
         guard (0...3).contains(pad) else {
-            throw CountdownValidationError("\(context) padLevel \(pad) out of range (0-3)")
+            throw ContentError("\(context) padLevel \(pad) out of range (0-3)")
         }
         guard (0...3).contains(bass) else {
-            throw CountdownValidationError("\(context) bassLevel \(bass) out of range (0-3)")
+            throw ContentError("\(context) bassLevel \(bass) out of range (0-3)")
         }
     }
-}
-
-package struct CountdownValidationError: Error, CustomStringConvertible {
-    package let description: String
-    package init(_ description: String) { self.description = description }
 }

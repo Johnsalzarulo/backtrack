@@ -26,8 +26,6 @@ import Foundation
 // so the same recorded sample can be pitched to any of the 12 pitch
 // classes on the fly.
 package final class AudioEngineController: ObservableObject {
-    // Output-only engine: drums + pitched pad voices + pitched bass
-    // voices. No live input.
     private let engine = AVAudioEngine()
     private let masterMixer = AVAudioMixerNode()
 
@@ -162,9 +160,6 @@ package final class AudioEngineController: ObservableObject {
     private var bassFadeGen: [Int] = []
     private var bassBuffer: AVAudioPCMBuffer?
     private var bassSourcePitchClass: Int?
-
-    // Signal-present indicator for the OUT row.
-    private let signalThreshold: Float = 0.01
 
     // Sound kits — each instrument scans its own directory for subfolders.
     private struct SoundKit {
@@ -361,9 +356,24 @@ package final class AudioEngineController: ObservableObject {
         // perceptually in the same loudness band as a drum hit.
         engine.attach(sfxPlayer)
         engine.connect(sfxPlayer, to: masterMixer, format: Self.canonicalFormat)
-        wrongButtonBuffer = makeWrongButtonBuffer()
-        messageReceivedBuffer = makeMessageReceivedBuffer()
-        transmissionEndBuffer = makeTransmissionEndBuffer()
+
+        // Amplitudes sit below the drum samples because square waves
+        // read as much louder than transients with the same peak.
+        wrongButtonBuffer = makeChipMelodyBuffer(notes: [(880, 0.12), (440, 0.12)], amplitude: 0.30)
+        // Two rising tones with a gap: a feature-phone text alert.
+        messageReceivedBuffer = makeChipMelodyBuffer(
+            notes: [(880, 0.08), (0, 0.03), (1320, 0.08)],
+            amplitude: 0.30
+        )
+        // "GAME OVER": fast fall, slower wobble, long low hold (~2.7 s).
+        transmissionEndBuffer = makeChipMelodyBuffer(
+            notes: [
+                (784, 0.09), (740, 0.09), (698, 0.09), (659, 0.09), (622, 0.09), (587, 0.10), (523, 0.10),
+                (494, 0.12), (440, 0.12), (392, 0.14), (349, 0.14), (294, 0.18),
+                (220, 0.30), (175, 0.40), (130, 0.60),
+            ],
+            amplitude: 0.30
+        )
         // Lottery SFX — short ascending C major fanfare for the setup
         // chime, a tight square click for the spin ticks, a longer
         // click for the wheel's final rest, a 2-second Mario-level-
@@ -393,66 +403,6 @@ package final class AudioEngineController: ObservableObject {
             notes: [(784, 0.08), (1047, 0.08), (1319, 0.08), (1568, 0.30)],
             amplitude: 0.16
         )
-
-        // Tap master for the OUT activity dot.
-        masterMixer.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buffer, _ in
-            self?.markOutSignal(buffer)
-        }
-    }
-
-    // Generates an 8-bit-style descending two-tone square-wave error
-    // beep, in memory at engine startup. ~880 Hz → 440 Hz, 120 ms each
-    // (240 ms total), no envelope — sharp on, sharp off — for that
-    // classic IBM PC speaker / NES sound effect feel.
-    //
-    // Amplitude is held below the drum-sample headroom because square
-    // waves contain all odd harmonics at full amplitude and are
-    // perceived as much louder than equivalent-peak transient samples.
-    // Combined with masterMixer's -6 dB bed treatment, this lands the
-    // beep in the same loudness band as a drum hit at the back of the
-    // room.
-    private func makeWrongButtonBuffer() -> AVAudioPCMBuffer? {
-        let format = Self.canonicalFormat
-        let sampleRate = Float(format.sampleRate)
-        let note1Freq: Float = 880     // A5
-        let note2Freq: Float = 440     // A4
-        let note1Duration: Float = 0.12
-        let note2Duration: Float = 0.12
-        let totalDuration = note1Duration + note2Duration
-        let amplitude: Float = 0.30
-
-        let frameCount = AVAudioFrameCount(sampleRate * totalDuration)
-        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount) else {
-            return nil
-        }
-        buffer.frameLength = frameCount
-        guard let channels = buffer.floatChannelData else { return nil }
-        let left = channels[0]
-        let right = channels[1]
-        let note1Frames = Int(sampleRate * note1Duration)
-
-        // Track phase per-note to avoid a discontinuity / click at the
-        // note boundary that would muddy the 8-bit silhouette.
-        var phase1: Float = 0
-        var phase2: Float = 0
-        let phaseInc1 = note1Freq / sampleRate
-        let phaseInc2 = note2Freq / sampleRate
-
-        for i in 0..<Int(frameCount) {
-            let sample: Float
-            if i < note1Frames {
-                sample = (phase1 < 0.5 ? amplitude : -amplitude)
-                phase1 += phaseInc1
-                if phase1 >= 1.0 { phase1 -= 1.0 }
-            } else {
-                sample = (phase2 < 0.5 ? amplitude : -amplitude)
-                phase2 += phaseInc2
-                if phase2 >= 1.0 { phase2 -= 1.0 }
-            }
-            left[i] = sample
-            right[i] = sample
-        }
-        return buffer
     }
 
     // One-shot trigger for the wrong-button beep. Called by the
@@ -596,127 +546,11 @@ package final class AudioEngineController: ObservableObject {
         speech.speak(utterance)
     }
 
-    // "Doot doot" — two ascending square-wave tones with a short
-    // silence in between. 880 Hz → 1320 Hz (A5 → E6, a fifth up)
-    // for a clear "rising notification" shape. Amplitude matches
-    // the wrong-button beep so both SFX sit in the same loudness
-    // band after the master-mixer bed treatment.
-    private func makeMessageReceivedBuffer() -> AVAudioPCMBuffer? {
-        let format = Self.canonicalFormat
-        let sampleRate = Float(format.sampleRate)
-        let tone1Freq: Float = 880
-        let tone2Freq: Float = 1320
-        let toneDuration: Float = 0.08
-        let gapDuration: Float = 0.03
-        let totalDuration = toneDuration * 2 + gapDuration
-        let amplitude: Float = 0.30
-
-        let frameCount = AVAudioFrameCount(sampleRate * totalDuration)
-        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount) else { return nil }
-        buffer.frameLength = frameCount
-        guard let channels = buffer.floatChannelData else { return nil }
-        let left = channels[0]
-        let right = channels[1]
-
-        let tone1End = Int(sampleRate * toneDuration)
-        let tone2Start = tone1End + Int(sampleRate * gapDuration)
-
-        var phase1: Float = 0
-        var phase2: Float = 0
-        let phaseInc1 = tone1Freq / sampleRate
-        let phaseInc2 = tone2Freq / sampleRate
-
-        for i in 0..<Int(frameCount) {
-            var sample: Float = 0
-            if i < tone1End {
-                sample = (phase1 < 0.5 ? amplitude : -amplitude)
-                phase1 += phaseInc1
-                if phase1 >= 1.0 { phase1 -= 1.0 }
-            } else if i >= tone2Start {
-                sample = (phase2 < 0.5 ? amplitude : -amplitude)
-                phase2 += phaseInc2
-                if phase2 >= 1.0 { phase2 -= 1.0 }
-            }
-            // Gap frames: sample stays at 0 (silence).
-            left[i] = sample
-            right[i] = sample
-        }
-        return buffer
-    }
-
-    // Pac-man-style death sound — multi-stage descending arpeggio
-    // of square waves designed to read as a properly hammy "GAME
-    // OVER." Three phases:
-    //   1. Quick descending cascade (5 notes, ~90ms each) — "the
-    //      system is failing"
-    //   2. Slower wobble down (5 notes, ~120ms each) — the death
-    //      rattle / character dying
-    //   3. Final long-held note (~600ms) — funereal hang
-    //
-    // Total ~2.6 sec. Long enough to land the joke, short enough
-    // that the visual "YOUR RELATIONSHIP IS OVER" still has 6+
-    // seconds of holding time on the GAME OVER exchange.
-    private func makeTransmissionEndBuffer() -> AVAudioPCMBuffer? {
-        let format = Self.canonicalFormat
-        let sampleRate = Float(format.sampleRate)
-        let amplitude: Float = 0.30
-
-        // (freq, duration) pairs, descending. Pitches in Hz; phase
-        // resets per note for crisp note boundaries.
-        let notes: [(freq: Float, duration: Float)] = [
-            // Phase 1 — fast cascade down
-            (784, 0.09),    // G5
-            (740, 0.09),    // F♯5
-            (698, 0.09),    // F5
-            (659, 0.09),    // E5
-            (622, 0.09),    // D♯5
-            (587, 0.10),    // D5
-            (523, 0.10),    // C5
-            // Phase 2 — wobble down, slower (death rattle)
-            (494, 0.12),    // B4
-            (440, 0.12),    // A4
-            (392, 0.14),    // G4
-            (349, 0.14),    // F4
-            (294, 0.18),    // D4
-            // Phase 3 — final dramatic hold
-            (220, 0.30),    // A3
-            (175, 0.40),    // F3
-            (130, 0.60),    // C3 — final long funereal hang
-        ]
-        let totalDuration = notes.reduce(Float(0)) { $0 + $1.duration }
-        let frameCount = AVAudioFrameCount(sampleRate * totalDuration)
-        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount) else { return nil }
-        buffer.frameLength = frameCount
-        guard let channels = buffer.floatChannelData else { return nil }
-        let left = channels[0]
-        let right = channels[1]
-
-        var frameIndex = 0
-        for note in notes {
-            let noteFrames = Int(sampleRate * note.duration)
-            // Reset phase per note so each step starts at zero crossing
-            // — keeps the boundaries crisp.
-            var phase: Float = 0
-            let phaseInc = note.freq / sampleRate
-            for _ in 0..<noteFrames {
-                guard frameIndex < Int(frameCount) else { break }
-                let sample: Float = (phase < 0.5 ? amplitude : -amplitude)
-                phase += phaseInc
-                if phase >= 1.0 { phase -= 1.0 }
-                left[frameIndex] = sample
-                right[frameIndex] = sample
-                frameIndex += 1
-            }
-        }
-        return buffer
-    }
-
     // Synthesize a melodic 8-bit phrase from a (freq, duration) list.
     // Each note is a raw square wave at the given frequency for the
     // given seconds, phase-reset per note so boundaries stay crisp
     // (no zero-crossing smear). No envelope — the abrupt edges are
-    // exactly the NES-era sound we want. Used for the lottery setup
-    // chime, reveal fanfare, and prize jingle.
+    // exactly the NES-era sound we want. A frequency of 0 is a rest.
     private func makeChipMelodyBuffer(notes: [(freq: Float, duration: Float)], amplitude: Float) -> AVAudioPCMBuffer? {
         let format = Self.canonicalFormat
         let sampleRate = Float(format.sampleRate)
@@ -734,9 +568,10 @@ package final class AudioEngineController: ObservableObject {
             let noteFrames = Int(sampleRate * note.duration)
             var phase: Float = 0
             let phaseInc = note.freq / sampleRate
+            let level = note.freq > 0 ? amplitude : 0
             for _ in 0..<noteFrames {
                 guard frameIndex < Int(frameCount) else { break }
-                let sample: Float = (phase < 0.5 ? amplitude : -amplitude)
+                let sample: Float = (phase < 0.5 ? level : -level)
                 phase += phaseInc
                 if phase >= 1.0 { phase -= 1.0 }
                 left[frameIndex] = sample
@@ -795,21 +630,6 @@ package final class AudioEngineController: ObservableObject {
         }
     }
 
-    private func markOutSignal(_ buffer: AVAudioPCMBuffer) {
-        guard let data = buffer.floatChannelData else { return }
-        let frames = Int(buffer.frameLength)
-        guard frames > 0 else { return }
-        let ch = data[0]
-        var sum: Float = 0
-        for i in 0..<frames { sum += ch[i] * ch[i] }
-        let rms = (sum / Float(frames)).squareRoot()
-        if rms > signalThreshold {
-            DispatchQueue.main.async { [weak self] in
-                self?.state?.outLastSignal = Date()
-            }
-        }
-    }
-
     // MARK: - Sample discovery
 
     private static let supportedExtensions = ["wav", "aif", "aiff", "mp3"]
@@ -861,13 +681,9 @@ package final class AudioEngineController: ObservableObject {
         }
         if let first = padSounds.first {
             loadPadSound(first, missing: &missing)
-        } else if !padSounds.isEmpty {
-            missing.append("pads/<sound>/pad_<NOTE>.\(Self.extensionGlob)")
         }
         if let first = bassSounds.first {
             loadBassSound(first, missing: &missing)
-        } else if !bassSounds.isEmpty {
-            missing.append("bass/<sound>/bass_<NOTE>.\(Self.extensionGlob)")
         }
 
         DispatchQueue.main.async { [weak self] in
@@ -879,7 +695,7 @@ package final class AudioEngineController: ObservableObject {
 
     package func selectDrumKit(named name: String) {
         guard let kit = drumKits.first(where: { $0.name == name }) else {
-            appendMissing("drum kit '\(name)' not found")
+            mergeMissing(["drum kit '\(name)' not found"])
             return
         }
         var missing: [String] = []
@@ -889,7 +705,7 @@ package final class AudioEngineController: ObservableObject {
 
     package func selectPadSound(named name: String) {
         guard let kit = padSounds.first(where: { $0.name == name }) else {
-            appendMissing("pad sound '\(name)' not found")
+            mergeMissing(["pad sound '\(name)' not found"])
             return
         }
         var missing: [String] = []
@@ -899,7 +715,7 @@ package final class AudioEngineController: ObservableObject {
 
     package func selectBassSound(named name: String) {
         guard let kit = bassSounds.first(where: { $0.name == name }) else {
-            appendMissing("bass sound '\(name)' not found")
+            mergeMissing(["bass sound '\(name)' not found"])
             return
         }
         var missing: [String] = []
@@ -907,16 +723,15 @@ package final class AudioEngineController: ObservableObject {
         mergeMissing(missing)
     }
 
-    private func appendMissing(_ s: String) {
-        DispatchQueue.main.async { [weak self] in
-            self?.state?.missingSamples.append(s)
-        }
-    }
-
     private func mergeMissing(_ entries: [String]) {
         guard !entries.isEmpty else { return }
         DispatchQueue.main.async { [weak self] in
-            self?.state?.missingSamples.append(contentsOf: entries)
+            guard let state = self?.state else { return }
+            // Sounds are re-selected on every Space press, so only add
+            // problems that aren't listed yet.
+            for entry in entries where !state.missingSamples.contains(entry) {
+                state.missingSamples.append(entry)
+            }
         }
     }
 

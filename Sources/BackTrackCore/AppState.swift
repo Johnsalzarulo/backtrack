@@ -56,7 +56,12 @@ package final class AppState: ObservableObject {
     @Published package var countdownIssues: [String] = []
     @Published package var interstitialIssues: [String] = []
     @Published package var audienceInteractiveIssues: [String] = []
-    @Published package var setlistIssues: [String] = []
+    // Problems reading setlist files, set by whoever loads them.
+    @Published package var setlistLoadIssues: [String] = []
+    // Refs in the active setlist that don't resolve. Replaced on every
+    // rebuildLineup().
+    @Published package private(set) var lineupIssues: [String] = []
+    package var setlistIssues: [String] { setlistLoadIssues + lineupIssues }
 
     // MARK: - Lineup (the navigable arrangement)
 
@@ -110,21 +115,21 @@ package final class AppState: ObservableObject {
     @Published package var countdownTransport: CountdownTransport = .stopped
 
     // Runtime style override for the active countdown, set by the "1"
-    // key (audience-facing red button). Cycles .digital → .pie →
+    // key (audience-facing green button). Cycles .digital → .pie →
     // .hourglass → .digital independently of the JSON `style`. Reset to
     // nil whenever the lineup cursor moves so each countdown starts
     // from its authored default.
     @Published package var countdownStyleOverride: CountdownStyle? = nil
 
     // Runtime message-rotation offset for the active countdown, advanced
-    // by the "2" key (audience-facing green button). Each press adds 1;
+    // by the "2" key (audience-facing red button). Each press adds 1;
     // CountdownView lays this over the time-based index so a press
     // immediately reveals the next message instead of waiting for the
     // next interval boundary. Reset to 0 when the lineup cursor moves.
     @Published package var countdownMessageOffset: Int = 0
 
     // Runtime post-effect override for the active song, set by the "1"
-    // key (audience-facing red button) while a song is current. Cycles
+    // key (audience-facing green button) while a song is current. Cycles
     // through .glitch / .tracking / .chroma and reverts to nil after a
     // short timeout (managed by KeyboardHandler) so audience-triggered
     // effects always feel temporary. Layered on top of the part's JSON
@@ -247,7 +252,20 @@ package final class AppState: ObservableObject {
     }
 
     package var effectiveVisualizer: VisualizerStyle {
-        currentPart?.visualizer ?? currentSong?.visualizer ?? .constellation
+        visualizer(for: currentPart)
+    }
+
+    // Takes the part explicitly so Clock can resolve the part it is
+    // entering before `currentPartIndex` has been updated.
+    package func visualizer(for part: Part?) -> VisualizerStyle {
+        part?.visualizer ?? currentSong?.visualizer ?? .constellation
+    }
+
+    // True when the audience plays this part's kick + snare on the
+    // hardware buttons, so the Clock must not. Without buttons (iPad)
+    // the pattern plays in full.
+    package func audiencePlaysDrums(in part: Part) -> Bool {
+        platformCapabilities.hasAudienceButtons && visualizer(for: part) == .audienceDrums
     }
 
     package var effectiveCountdownStyle: CountdownStyle {
@@ -288,11 +306,7 @@ package final class AppState: ObservableObject {
         guard let part = currentPart,
               let name = part.visualFilename(bar: currentBar, beat: currentBeat),
               !name.isEmpty else { return nil }
-        let url = MacContentStore().rootURL
-            .appendingPathComponent("Visuals")
-            .appendingPathComponent(name)
-        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-        return url
+        return VisualsLibrary.url(for: name)
     }
 
     package var nextChord: Chord? {
@@ -306,6 +320,26 @@ package final class AppState: ObservableObject {
         return nextPart.chord(atBar: 0)
     }
 
+    // Next part to play: a queued jump if set, otherwise the next entry
+    // in the song structure. Nil on the last part of the song with no
+    // pending jump (song ends here).
+    package var nextPartPreview: (name: String, firstLine: String)? {
+        guard let song = currentSong else { return nil }
+        let nextIdx: Int
+        if let pending = pendingPartIndex {
+            nextIdx = pending
+        } else if currentPartIndex + 1 < song.structure.count {
+            nextIdx = currentPartIndex + 1
+        } else {
+            return nil
+        }
+        guard nextIdx >= 0, nextIdx < song.structure.count else { return nil }
+        let name = song.structure[nextIdx]
+        guard let part = song.parts[name] else { return nil }
+        let first = part.lyrics.split(separator: "\n").first.map(String.init) ?? ""
+        return (name, first)
+    }
+
     // MARK: - Activity timestamps (HUD dots)
 
     @Published package var kickLastTrigger: Date = .distantPast
@@ -313,7 +347,6 @@ package final class AppState: ObservableObject {
     @Published package var hhLastTrigger: Date = .distantPast
     @Published package var padLastTrigger: Date = .distantPast
     @Published package var bassLastTrigger: Date = .distantPast
-    @Published package var outLastSignal: Date = .distantPast
 
     // MARK: - Sample directories (discovered at load)
 
@@ -330,7 +363,7 @@ package final class AppState: ObservableObject {
 
     // Resolves the active setlist's refs (or falls back to all songs +
     // all countdowns when none is active) and writes the result to
-    // `lineup` + `setlistIssues`. Called by Coordinator whenever any
+    // `lineup` + `lineupIssues`. Called by Coordinator whenever any
     // input changes — songs reload, countdowns reload, setlists
     // reload, or D-key changes the active setlist.
     //
@@ -353,7 +386,7 @@ package final class AppState: ObservableObject {
             )
         )
         lineup = built.lineup
-        setlistIssues = (setlistIssues + built.resolveIssues).filter { !$0.isEmpty }
+        lineupIssues = built.resolveIssues
         if currentLineupIndex >= lineup.count {
             currentLineupIndex = max(0, lineup.count - 1)
         }

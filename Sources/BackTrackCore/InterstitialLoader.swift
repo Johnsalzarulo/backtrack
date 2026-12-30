@@ -18,39 +18,10 @@ package enum InterstitialLoader {
     }
 
     package static func loadAll(from dir: URL) -> Result {
-        var interstitials: [Interstitial] = []
-        var issues: [String] = []
-
-        let fm = FileManager.default
-        guard fm.fileExists(atPath: dir.path) else {
-            return Result(interstitials: [], issues: [])
+        let (items, issues) = JSONFolder.load(dir) { (raw: InterstitialJSON, url: URL) in
+            try compile(raw, sourceURL: url)
         }
-        let entries: [URL]
-        do {
-            entries = try fm.contentsOfDirectory(
-                at: dir,
-                includingPropertiesForKeys: nil
-            ).filter { $0.pathExtension.lowercased() == "json" }
-             .sorted { $0.lastPathComponent < $1.lastPathComponent }
-        } catch {
-            issues.append("failed to read Interstitials directory: \(error.localizedDescription)")
-            return Result(interstitials: [], issues: issues)
-        }
-
-        for url in entries {
-            do {
-                let data = try Data(contentsOf: url)
-                let raw = try JSONDecoder().decode(InterstitialJSON.self, from: data)
-                let inter = try compile(raw, sourceURL: url)
-                interstitials.append(inter)
-            } catch let error as InterstitialValidationError {
-                issues.append("\(url.lastPathComponent): \(error.description)")
-            } catch {
-                issues.append("\(url.lastPathComponent): \(error.localizedDescription)")
-            }
-        }
-
-        return Result(interstitials: interstitials, issues: issues)
+        return Result(interstitials: items, issues: issues)
     }
 
     private static func compile(_ raw: InterstitialJSON, sourceURL: URL) throws -> Interstitial {
@@ -62,7 +33,7 @@ package enum InterstitialLoader {
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard let kind = InterstitialKind(rawValue: normalizedKind) else {
             let known = InterstitialKind.allCases.map(\.rawValue).joined(separator: ", ")
-            throw InterstitialValidationError(
+            throw ContentError(
                 "kind '\(raw.kind)' — expected one of: \(known)"
             )
         }
@@ -71,33 +42,24 @@ package enum InterstitialLoader {
         switch kind {
         case .text:
             guard let txt = raw.text, !txt.isEmpty else {
-                throw InterstitialValidationError("text interstitial must have non-empty 'text'")
+                throw ContentError("text interstitial must have non-empty 'text'")
             }
         case .image:
             guard let img = raw.image, !img.isEmpty else {
-                throw InterstitialValidationError("image interstitial must have non-empty 'image'")
+                throw ContentError("image interstitial must have non-empty 'image'")
             }
         case .video:
             guard let vid = raw.video, !vid.isEmpty else {
-                throw InterstitialValidationError("video interstitial must have non-empty 'video'")
+                throw ContentError("video interstitial must have non-empty 'video'")
             }
         }
 
         let volume = raw.volume ?? 100
         guard (0...200).contains(volume) else {
-            throw InterstitialValidationError("volume \(volume) out of range (0-200)")
+            throw ContentError("volume \(volume) out of range (0-200)")
         }
 
-        // Reuse the shared theme parser so the same source-of-truth
-        // (VisualTheme.allCases) drives every loader. Wraps the
-        // SongValidationError it throws into our own error type so
-        // the HUD's interstitial-issues block stays correctly tagged.
-        let theme: VisualTheme
-        do {
-            theme = try SongLoader.parseTheme(raw.theme, context: "interstitial") ?? .dark
-        } catch let err as SongValidationError {
-            throw InterstitialValidationError(err.description)
-        }
+        let theme = try SongLoader.parseTheme(raw.theme, context: "interstitial") ?? .dark
 
         // For video kind, duration is ignored — the clip's actual
         // length determines auto-advance. For text/image, an optional
@@ -125,9 +87,4 @@ package enum InterstitialLoader {
             theme: theme
         )
     }
-}
-
-package struct InterstitialValidationError: Error, CustomStringConvertible {
-    package let description: String
-    package init(_ description: String) { self.description = description }
 }
