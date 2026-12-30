@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { barCount, songLength } from './engine.ts';
 import { barsOf, isSet, newId, progressionOf } from './model.ts';
-import type { Section, Song } from './model.ts';
+import type { Section, Song, Visuals } from './model.ts';
 import { Choice, Confirm, Number, Row, Rule, Text, clock } from './parts.tsx';
 import { canUndo, edit, getLibrary, removeDoc, undoEdit, versionsOf } from './store.ts';
 import type { Version } from './store.ts';
+import { Preview } from './Look.tsx';
+import { STYLES } from './visuals.ts';
 
 export function UndoButton({ id }: { id: string }) {
   return <button disabled={!canUndo(id)} onClick={() => undoEdit(id)}>Undo</button>;
@@ -16,6 +18,7 @@ export function SongScreen({ song, stoppedAt, onPlay }: { song: Song; stoppedAt:
   const { sounds } = getLibrary();
   const [details, setDetails] = useState(false);
   const set = (tag: string, values: Partial<Song>) => edit(song.id, tag, (s) => ({ ...s, ...values }));
+  const look = (values: Visuals) => edit(song.id, 'visuals', (s) => ({ ...s, visuals: { ...s.visuals, ...values } }));
   const stopped = song.sections.findIndex((s) => s.id === stoppedAt);
   const addSection = () => edit(song.id, 'add', (s) => {
     const last = s.sections.at(-1);
@@ -74,6 +77,15 @@ export function SongScreen({ song, stoppedAt, onPlay }: { song: Song; stoppedAt:
         <Choice label="Drums" value={song.kit} options={Object.keys(sounds.kits)} onChange={(kit) => set('kit', { kit })} />
         <Choice label="Pad" value={song.pad} options={Object.keys(sounds.pads)} onChange={(pad) => set('pad', { pad })} />
         <Choice label="Bass" value={song.bass} options={Object.keys(sounds.basses)} onChange={(bass) => set('bass', { bass })} />
+      </section>
+
+      <section className="card">
+        <Rule>Visuals</Rule>
+        <p className="dim">What the audience sees. Each section can change it.</p>
+        <Choice label="Style" value={song.visuals.visualizer ?? 'constellation'} options={STYLES} onChange={(visualizer) => look({ visualizer })} />
+        <Choice label="Screen" value={song.visuals.theme === 'light' ? 'light' : 'dark'} options={{ dark: 'Dark, lit shapes', light: 'Lit, dark shapes' }} onChange={(theme) => look({ theme })} />
+        <Choice label="Images" value={song.visuals.tint ?? 'amber'} options={{ amber: 'Amber', color: 'Original colors' }} onChange={(tint) => look({ tint: tint === 'color' ? 'color' : undefined })} />
+        {song.sections.length > 0 && <Preview song={song} />}
       </section>
 
       <section className="card">

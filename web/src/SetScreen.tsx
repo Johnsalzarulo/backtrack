@@ -7,7 +7,7 @@ import type { SetItem, SetList, Song } from './model.ts';
 import { Confirm, Rule, Text, clock } from './parts.tsx';
 import { useKeepAwake } from './Playing.tsx';
 import { UndoButton } from './SongScreen.tsx';
-import { editSet, removeDoc } from './store.ts';
+import { editSet, getLibrary, removeDoc } from './store.ts';
 
 const songOf = (item: SetItem, songs: Song[]) => (item.kind === 'song' ? songs.find((s) => s.id === item.ref) : undefined);
 
@@ -38,10 +38,11 @@ export function SetScreen({ set, songs, cue, stopped, onPlay }: Props) {
     <main className="home">
       <nav className="top"><a href="#/sets">← Sets</a><UndoButton id={set.id} /></nav>
       <h1>{set.title}</h1>
-      <p className="dim">{setSummary(set, songs)}{set.items.some((i) => i.kind !== 'song') && ', not counting videos and the countdown. Those are kept in order but skipped for now.'}</p>
+      <p className="dim">{setSummary(set, songs)}{set.items.some((i) => i.kind !== 'song') && ', plus videos and countdowns, which play in the show but are skipped here.'}</p>
       {cued && cuedSong && (
         <button className="primary big-button" onClick={() => onPlay(cued)}><span>{started ? 'Next: ' : 'Start: '}{cuedSong.title}</span><span aria-hidden="true">»</span></button>
       )}
+      <a className="button" href={`#/show/${set.id}`}>Perform this set</a>
       {fix && <a className="button" href={`#/song/${cuedSong!.id}/${fix.id}`}>Fix {fix.name}</a>}
 
       <section className="card">
@@ -70,6 +71,10 @@ export function SetScreen({ set, songs, cue, stopped, onPlay }: Props) {
             <div className="grid">{songs.map((s) => (
               <button key={s.id} onClick={() => items(`add ${s.id}`, (all) => [...all, { id: newId(), kind: 'song', ref: s.id }])}>{s.title}</button>
             ))}</div>
+            <p className="dim">Videos and countdowns</p>
+            <div className="grid">{(['video', 'countdown'] as const).flatMap((kind) => getLibrary()[kind === 'video' ? 'videos' : 'countdowns'].map(({ title }) => (
+              <button key={kind + title} onClick={() => items(`add ${title}`, (all) => [...all, { id: newId(), kind, ref: title }])}>{title}</button>
+            )))}</div>
             <p className="dim">The set waits for you after each song. Tick any that should run straight into the next.</p>
             <div>{set.items.map((item) => songOf(item, songs) && (
               <label className="check" key={item.id}>

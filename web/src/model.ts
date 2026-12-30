@@ -6,9 +6,10 @@ export interface Progression { id: string; name: string; chords: Chord[] }
 
 export type Level = 0 | 1 | 2 | 3;
 
-// Carried over from the Mac app. The Phase 2 visuals editor will use these.
+// What the audience sees. A section's settings win over the song's.
 export interface Visuals {
-  theme?: string;
+  theme?: string; // light = dark shapes on a lit screen
+  tint?: 'color'; // images are amber unless this is set
   visualizer?: string;
   visuals?: string[];
   visualMode?: string;
@@ -45,7 +46,6 @@ export interface Song {
   unused: Section[]; // written but not in the play order
 }
 
-// Videos and countdowns are kept in their place in a set until Phase 2 can play them.
 export interface SetItem { id: string; kind: 'song' | 'video' | 'countdown'; ref: string; then?: 'continue' } // ref = song id, or a title
 export interface SetList { id: string; title: string; items: SetItem[] }
 
@@ -63,7 +63,10 @@ export interface Sounds {
   basses: Record<string, Pitched>;
 }
 
-export interface Library { songs: Song[]; sets: SetList[]; patterns: Pattern[]; sounds: Sounds }
+export interface Video { title: string; file: string; volume: number; loop?: boolean; notes?: string } // notes: what to say over it
+export interface Countdown { title: string; seconds: number; label: string; messages: string[]; messageSeconds: number; music?: Song }
+
+export interface Library { videos: Video[]; countdowns: Countdown[]; songs: Song[]; sets: SetList[]; patterns: Pattern[]; sounds: Sounds }
 
 export const newId = () => crypto.randomUUID().slice(0, 8);
 

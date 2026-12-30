@@ -3,7 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, parse } from 'node:path';
-import { importMacSet, importMacSong } from '../src/importMac.ts';
+import { importMacCountdown, importMacSet, importMacSong, importMacVideo } from '../src/importMac.ts';
 import { pitchClass } from '../src/model.ts';
 import type { Library } from '../src/model.ts';
 
@@ -31,6 +31,8 @@ const sets = files('Setlists').map(importMacSet);
 const library: Library = {
   songs: files('Songs').map(importMacSong),
   sets: sets.map((s) => s.set),
+  videos: files('Interstitials').filter((v) => v.kind === 'video').map(importMacVideo),
+  countdowns: files('Countdowns').map((c) => importMacCountdown(c, folders(join(samples, 'drums'))[0])),
   patterns: json(join(samples, 'patterns.json')),
   sounds: { kits: {}, pads: {}, basses: {} },
 };

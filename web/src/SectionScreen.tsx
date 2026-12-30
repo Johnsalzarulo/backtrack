@@ -3,6 +3,7 @@ import { barCount, lineEnds } from './engine.ts';
 import { ROOTS, linesOf, newId, pitchClass, progressionOf, realign } from './model.ts';
 import type { Chord, Level, Section, Song } from './model.ts';
 import { Choice, Confirm, Levels, Number, Rule, Text } from './parts.tsx';
+import { SectionLook } from './Look.tsx';
 import { UndoButton } from './SongScreen.tsx';
 import { edit, getLibrary } from './store.ts';
 
@@ -50,6 +51,8 @@ export function SectionScreen({ song, section, onPlay }: { song: Song; section: 
         <Levels label="Pad" value={section.pad} names={['Off', 'Hold', 'Pulse', 'Arp']} onChange={(v) => set('pad', { pad: v as Level })} />
         <Levels label="Bass" value={section.bass} names={['Off', '1', '1+3', 'All 4']} onChange={(v) => set('bass', { bass: v as Level })} />
       </section>
+
+      <SectionLook song={song} section={section} onChange={(tag, visuals) => set(`look ${tag}`, { visuals })} />
 
       <section className="card">
         <Rule>Section</Rule>

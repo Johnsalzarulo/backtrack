@@ -8,7 +8,9 @@ import { PasteScreen } from './PasteScreen.tsx';
 import { Playing } from './Playing.tsx';
 import { SectionScreen } from './SectionScreen.tsx';
 import { SetScreen, nextSong } from './SetScreen.tsx';
+import { ShowScreen } from './ShowScreen.tsx';
 import { SongScreen } from './SongScreen.tsx';
+import { TvScreen } from './TvScreen.tsx';
 import { getLibrary, open, useStore } from './store.ts';
 import './style.css';
 
@@ -55,6 +57,7 @@ function App() {
   const scroll = useRef(0);
   const song = page === 'song' ? songs.find((s) => s.id === id) : undefined;
   const set = page === 'set' ? sets.find((s) => s.id === id) : undefined;
+  const show = page === 'show' ? sets.find((s) => s.id === id) : undefined;
   const section = song?.sections.find((s) => s.id === sectionId);
 
   // Get the sounds ready before play is tapped.
@@ -99,6 +102,8 @@ function App() {
         onStop={(at) => { setStopped({ song: now.song.id, section: at }); finish(); scroll.current = 0; }} />
     );
   }
+  if (page === 'tv') return <TvScreen />;
+  if (show) return <ShowScreen key={show.id} set={show} songs={songs} offline={offline.state} />;
   return (
     <>
       {offline.update && <button className="banner" onClick={() => location.reload()}>New version ready. Tap to update.</button>}
@@ -107,7 +112,7 @@ function App() {
         : set ? <SetScreen key={set.id} set={set} songs={songs} cue={cue?.set === set.id ? cue.item : null} stopped={stopped} onPlay={(item) => playItem(set, item)} />
         : song && section ? <SectionScreen key={section.id} song={song} section={section} onPlay={(from) => play(song, from)} />
         : song ? <SongScreen song={song} stoppedAt={stopped?.song === song.id ? stopped.section : null} onPlay={(from) => play(song, from)} />
-        : <LibraryScreen offline={offline.state} tab={page === 'sets' || page === 'set' ? 'sets' : 'songs'} />}
+        : <LibraryScreen offline={offline.state} tab={page === 'sets' || page === 'set' || page === 'show' ? 'sets' : 'songs'} />}
     </>
   );
 }

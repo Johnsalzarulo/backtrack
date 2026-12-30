@@ -110,7 +110,8 @@ Edited in the same app, on phone or laptop, from a Visuals tab on each song.
 - A song default, with changes per section: image, GIF, video, or animated
   style, plus effects and clip volume
 - Animated styles: `lyrics-line`, `lyrics-block`, `lines`, `orbit`, `ripple`,
-  `squares`, `oscilloscope`, `constellation`
+  `squares`, `dots`, `ink`, `oscilloscope`, `constellation`, and a drum chart that
+  replaces the audience drumming game
 - Effects: `glitch`, `chroma`, `tracking`
 - A media library: upload once, use in any song
 - A preview that plays the song and shows what the audience will see
@@ -152,9 +153,12 @@ Phase 0 already uses it.
   meters, beat dots, double rules, and thin ruled boxes. Square corners, no
   shadows or gradients.
 - The current chord is a solid amber block, so it reads from across the room.
-- Thin line drawings for decoration and visuals. Each instrument has one color,
-  used for nothing else: kick red, snare white, hats blue, pads green, bass
-  purple.
+- Thin line drawings for decoration. Each instrument has one color, used for
+  nothing else: kick red, snare white, hats blue, pads green, bass purple.
+- The TV keeps the Mac app's solid, moving shapes, redrawn as an old amber
+  terminal: chunky pixels, afterglow, scanlines. The Mac app's light theme becomes
+  dark shapes on a lit screen. Images and GIFs are tinted amber unless the song
+  says otherwise. Videos keep their own colors.
 - Lyrics always win. Decoration never shrinks them.
 
 ## Phases
@@ -190,7 +194,7 @@ If the phone test fails, consider a thin native wrapper around the web app.
 - [ ] Sound uploads
 - [x] Making one lyric line longer or shorter
 - [x] Sets, brought forward from Phase 2: build, reorder, and rehearse one on a phone.
-  Videos and countdowns keep their place but don't play yet
+  Videos and countdowns play in the show only
 
 Library and login, sound uploads, importing, rehearsal, editing, history, and
 sync. Done when a song can be pasted from Notes, run, stopped, fixed, and run
@@ -202,6 +206,14 @@ full week without opening JSON.
 Set builder, media library, visuals editor, countdown editor, video screens, the
 two show windows, and the ready for show check. Done when a full set has been
 rehearsed on the real rig, more than once, with wifi off and nothing breaking.
+
+- [x] The performer and TV windows, with videos, countdowns, and section clips
+- [x] The visual styles and effects, and choosing them per song and section
+- [x] Images and videos added from the laptop's own disk
+- [x] The ready for show check
+- [ ] Rehearsed on the real rig
+- [ ] Images and videos shared between devices (needs login)
+- [ ] Editing countdowns and video screens
 
 Then the Mac app retires.
 

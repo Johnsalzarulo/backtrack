@@ -1,6 +1,6 @@
 // Converts a song from the Mac app's JSON.
 import { chordsFromBars, newId, parseChord, shareProgression } from './model.ts';
-import type { Level, Progression, Section, SetItem, SetList, Song, Visuals } from './model.ts';
+import type { Countdown, Level, Progression, Section, SetItem, SetList, Song, Video, Visuals } from './model.ts';
 
 interface MacPart {
   chords: string[]; pattern: string; repeats?: number; lyrics?: string; pad?: Level; bass?: Level;
@@ -57,4 +57,28 @@ export function importMacSet(mac: MacSet): { set: SetList; dropped: string[] } {
   const dropped = mac.items.filter((i) => !kinds[i.kind]).map((i) => i.ref);
   const items = mac.items.filter((i) => kinds[i.kind]).map((i, n): SetItem => ({ id: String(n + 1), kind: kinds[i.kind], ref: i.kind === 'song' ? slug(i.ref) : i.ref }));
   return { set: { id: `set-${slug(mac.name)}`, title: mac.name, items }, dropped };
+}
+
+export interface MacVideo { name: string; kind: string; video?: string; volume?: number; loop?: boolean; notes?: string }
+export const importMacVideo = ({ name, video, volume = 100, loop, notes }: MacVideo): Video =>
+  ({ title: name, file: video!, volume: Math.min(100, volume), ...(loop && { loop }), ...(notes && { notes }) });
+
+export interface MacCountdown {
+  name: string; duration: number; label?: string; messages?: string[]; messageInterval?: number;
+  bpm?: number; kit?: string; pattern?: string; chords?: string[]; pad?: string; padLevel?: Level; bass?: string; bassLevel?: Level;
+  sections?: { chords?: string[]; padLevel?: Level; bassLevel?: Level; repeats?: number }[];
+}
+export function importMacCountdown(mac: MacCountdown, kit: string): Countdown {
+  const progressions: Progression[] = [];
+  const sections = (mac.sections ?? [{}]).filter((s) => s.chords ?? mac.chords).map((s, i): Section => ({
+    id: String(i + 1), name: `Part ${i + 1}`, progression: shareProgression(progressions, chordsFromBars((s.chords ?? mac.chords)!), `Part ${i + 1}`),
+    repeats: s.repeats ?? 1, lyrics: '', pattern: mac.pattern ?? 'Silent', pad: s.padLevel ?? mac.padLevel ?? (mac.pad ? 1 : 0), bass: s.bassLevel ?? mac.bassLevel ?? (mac.bass ? 1 : 0), visuals: {},
+  }));
+  const music: Song = { id: slug(mac.name), title: mac.name, key: '', bpm: mac.bpm ?? 90, countIn: 0, kit: mac.kit ?? kit, pad: mac.pad ?? 'soft', bass: mac.bass ?? 'soft', visuals: {}, progressions, sections, unused: [] };
+  return {
+    title: mac.name, seconds: mac.duration, label: mac.label ?? 'Show begins in', messageSeconds: mac.messageInterval ?? 6,
+    // This repo and the site are public, so messages with a phone number stay out.
+    messages: (mac.messages ?? []).filter((m) => !/\d{3}\D?\d{3}\D?\d{4}/.test(m)),
+    ...(sections.length && { music }),
+  };
 }
