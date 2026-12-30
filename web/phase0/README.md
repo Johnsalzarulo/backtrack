@@ -16,7 +16,7 @@ raise the version in `sw.js`, or devices keep the old copy.
 
 ## On the phone
 
-1. Open the page in Safari and wait for "Works in airplane mode". Add it to the
+1. Open the page in Safari and wait for "works in airplane mode". Add it to the
    home screen, then open it from there.
 2. Play the whole song with a guitar.
    - [ ] The band stays tight to the end. The report says 0 late notes.
@@ -36,8 +36,8 @@ raise the version in `sw.js`, or devices keep the old copy.
 
 1. Open `stage.html` in Chrome, click **Open the TV window**, drag that window to
    the TV, and click it to fill the screen.
-2. Press `Space` and play the whole song. The red square is the kick and the white
-   bar is the snare.
+2. Press `Space` and play the whole song. The red circles spread on the kick
+   and the white lines jump on the snare.
    - [ ] They hit with the sound, and the lyrics match the Mac.
    - [ ] The video starts by itself, fills the TV, and plays through the speaker.
    - [ ] The next song waits for `Space`.

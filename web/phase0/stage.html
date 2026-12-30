@@ -7,26 +7,33 @@
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="style.css">
 <style>
-.set { display: flex; gap: 8px; flex-wrap: wrap; }
-.set span { padding: 8px 14px; border-radius: 10px; background: #1b1b1b; }
-.set .on { background: #fff; color: #000; }
+.top { display: flex; gap: 20px; align-items: center; }
+.top .rule { flex: 1; }
+.set { display: flex; border: 1px solid var(--amber); text-transform: uppercase; }
+.set span { padding: 8px 16px; }
+.set span + span { border-left: 1px solid var(--amber); }
+.set .on { background: var(--amber); color: #000; }
+.signals { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; text-transform: uppercase; }
+.foot { display: flex; justify-content: space-between; gap: 20px; }
 #video { flex: 1; min-height: 0; width: 100%; }
 #screen { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
 </style>
 </head>
 <body>
 <main class="player">
-  <div class="bar">
+  <div class="top">
+    <div class="rule">Stage test</div>
     <div class="set" id="set"></div>
     <button id="open">Open the TV window</button>
   </div>
   <div id="screen"></div>
   <video id="video" src="" hidden playsinline></video>
-  <div class="bar dim"><span id="status">Loading…</span><span id="info"></span></div>
+  <div class="signals" id="signals"></div>
+  <div class="foot dim"><span id="status">Loading…</span><span id="info"></span></div>
 </main>
 <script type="module">
 import { Player, loadAll, goOffline } from './engine.js';
-import { makeScreen, keepAwake } from './screen.js';
+import { makeScreen, makeHits, keepAwake } from './screen.js';
 const $ = (id) => document.getElementById(id);
 
 const items = [{ kind: 'song', name: 'Song' }, { kind: 'video', name: 'Video' }, { kind: 'song', name: 'Song again' }];
@@ -35,6 +42,11 @@ let index = 0;
 const { track, files } = await loadAll();
 const player = new Player(track, files);
 const draw = makeScreen($('screen'), track);
+const hit = makeHits(track);
+const voices = ['kick', 'snare', 'hh', 'pad', 'bass'];
+$('signals').innerHTML = voices.map((v) => `<div style="color:var(--${v})">${v}<div class="meter"><i></i></div></div>`).join('');
+const meters = [...document.querySelectorAll('#signals i')];
+const drawSignals = (at) => meters.forEach((m, i) => m.style.setProperty('--v', at === null ? 0 : hit(voices[i], at, 0.3)));
 const video = $('video');
 video.src = URL.createObjectURL(await (await fetch('clip.mp4')).blob());
 
@@ -78,7 +90,8 @@ function refresh() {
   $('set').replaceChildren(...items.map((it, i) => { const s = document.createElement('span'); s.textContent = it.name; s.classList.toggle('on', i === index); return s; }));
   $('screen').hidden = item().kind !== 'song';
   video.hidden = item().kind !== 'video';
-  if (item().kind === 'song' && !player.playing) draw(0);
+  if (item().kind === 'song' && !player.playing) draw(0, false);
+  if (!player.playing) drawSignals(null);
   updateLock();
   send();
 }
@@ -102,7 +115,7 @@ setInterval(() => {
   $('status').textContent = `${isPlaying() ? 'Playing' : 'Ready. Space starts it'} · TV window ${Date.now() - lastSeen < 3000 ? 'connected' : 'not open'} · Internet ${navigator.onLine ? 'on' : 'off'} · ${saved}`;
 }, 250);
 (function frame() {
-  if (item().kind === 'song' && player.started) draw(player.position);
+  if (item().kind === 'song' && player.started) { draw(player.position); drawSignals(player.position); }
   requestAnimationFrame(frame);
 })();
 

@@ -94,7 +94,7 @@ export function compile({ song, patterns }) {
     time += bars * bar;
   }
   release(time);
-  return { name: song.name, beat, countInBeats, sections, events, duration: time };
+  return { name: song.name, key: song.key, bpm: song.bpm, beat, countInBeats, sections, events, duration: time };
 }
 
 // What to show at a point in the song. Lines spread evenly over their section,

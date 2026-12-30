@@ -141,6 +141,20 @@ Before a set, a **ready for show** check:
 - locks those versions, so later edits can't change the set by surprise
 - plays a test sound, to catch audio going to the TV instead of the speaker
 
+## Look
+
+A vintage computer, based on the Mac app's telemetry panel and the OP-1's screen.
+Phase 0 already uses it.
+
+- Amber monospace (Roboto Mono) on black, with `LABEL value` rows, bracketed
+  meters, beat dots, double rules, and thin ruled boxes. Square corners, no
+  shadows or gradients.
+- The current chord is a solid amber block, so it reads from across the room.
+- Thin line drawings for decoration and visuals. Each instrument has one color,
+  used for nothing else: kick red, snare white, hats blue, pads green, bass
+  purple.
+- Lyrics always win. Decoration never shrinks them.
+
 ## Phases
 
 ### 0. Tech test

@@ -15,15 +15,23 @@
 </head>
 <body>
 <main class="home" id="home">
-  <div><h1 id="title">Loading…</h1><p class="dim" id="offline">Saving for offline use…</p></div>
-  <button class="primary" id="play" disabled>Play from the top</button>
-  <div class="card" id="report" hidden></div>
+  <div class="rule">BackTrack test</div>
+  <h1 id="title">Loading…</h1>
+  <svg class="art" viewBox="0 0 340 70" aria-hidden="true">
+    <g stroke="#6f8cff"><circle cx="35" cy="35" r="28"/><circle cx="46" cy="35" r="28"/><circle cx="57" cy="35" r="28"/><circle cx="68" cy="35" r="28"/></g>
+    <path stroke="#2fe08a" d="M112 60Q118 8 132 8T152 40H196L206 60"/>
+    <path stroke="#ff4b55" d="M218 35h12l4-14 5 26 6-34 6 40 5-24 4 6h12"/>
+    <g stroke="#fff"><circle cx="308" cy="35" r="28"/><path d="M308 35 324 16"/></g>
+  </svg>
+  <dl class="rows" id="facts"></dl>
+  <button class="primary" id="play" disabled><span>Play from the top</span><span aria-hidden="true">»</span></button>
+  <section class="card" id="report" hidden></section>
   <section class="card">
-    <strong>Start from a section</strong>
+    <h2 class="rule">Start from</h2>
     <div class="grid" id="sections"></div>
   </section>
   <section class="card">
-    <strong>Lyric delay</strong>
+    <h2 class="rule">Lyric delay</h2>
     <p class="dim">If the words change before you hear them on a Bluetooth speaker, turn this up.</p>
     <div class="row"><button id="less" aria-label="Less delay">−</button><output id="delay"></output><button id="more" aria-label="More delay">+</button></div>
   </section>
@@ -35,7 +43,7 @@
 </main>
 <script type="module">
 import { Player, loadAll, goOffline } from './engine.js';
-import { makeScreen, keepAwake } from './screen.js';
+import { makeScreen, keepAwake, label, clock } from './screen.js';
 const $ = (id) => document.getElementById(id);
 
 const { track, files } = await loadAll();
@@ -43,6 +51,16 @@ const player = new Player(track, files);
 const draw = makeScreen($('screen'), track);
 const updateLock = keepAwake(() => player.playing);
 $('title').textContent = track.name;
+const facts = { Key: track.key, BPM: track.bpm, Length: clock(track.duration), Offline: 'saving…' };
+function rows(list) {
+  return Object.entries(list).flatMap(([k, v]) => ['dt', 'dd'].map((tag, i) => {
+    const e = document.createElement(tag);
+    e.textContent = [k, v][i];
+    return e;
+  }));
+}
+const showFacts = (offline) => { facts.Offline = offline; $('facts').replaceChildren(...rows(facts)); };
+showFacts('saving…');
 $('play').disabled = false;
 
 let delay = Number(localStorage.getItem('lyricDelay') ?? 0);
@@ -55,21 +73,30 @@ function start(from) {
   $('home').hidden = true;
   $('player').hidden = false;
   $('stop').textContent = 'Stop';
-  player.play(from).then(updateLock, (e) => { player.stop(); showHome(); report(`Couldn't play: ${e.message}`); });
+  player.play(from).then(updateLock, (e) => { player.stop(); showHome(); report({ Problem: e.message }); });
   const frame = () => {
     if (!player.playing) return;
-    draw(player.started ? Math.max(from, player.position - delay / 1000) : from);
+    draw(player.started ? Math.max(from, player.position - delay / 1000) : from, player.started);
     requestAnimationFrame(frame);
   };
   frame();
 }
 function showHome() { $('home').hidden = false; $('player').hidden = true; updateLock(); }
-function report(text) { $('report').hidden = false; $('report').textContent = text; }
+function report(list) {
+  const title = document.createElement('h2');
+  title.className = 'rule';
+  title.textContent = 'Last run';
+  const body = document.createElement('dl');
+  body.className = 'rows';
+  body.append(...rows(list));
+  $('report').replaceChildren(title, body);
+  $('report').hidden = false;
+}
 
 $('play').onclick = () => start(0);
 for (const s of track.sections) {
   const b = document.createElement('button');
-  b.textContent = s.name;
+  b.textContent = label(s.name);
   b.onclick = () => start(s.start);
   $('sections').append(b);
 }
@@ -81,11 +108,17 @@ player.onInterrupt = () => { interrupted = true; $('stop').textContent = 'The ph
 player.onEnd = (r) => {
   interrupted = false;
   showHome();
-  report(`${r.completed ? 'Played to the end' : 'Stopped early'}. Late notes: ${r.late}. Longest page stall: ${r.longestStall} ms. `
-    + `Clock drift: ${r.drift} ms. Reported sound delay: ${r.latency} ms. Interruptions: ${r.interruptions}. `
-    + `Internet: ${navigator.onLine ? 'on' : 'off'}.`);
+  report({
+    Result: r.completed ? 'played to the end' : 'stopped early',
+    'Late notes': r.late,
+    'Longest stall': `${r.longestStall} ms`,
+    'Clock drift': `${r.drift} ms`,
+    'Sound delay': `${r.latency} ms`,
+    Interruptions: r.interruptions,
+    Internet: navigator.onLine ? 'on' : 'off',
+  });
 };
-goOffline().then(() => { $('offline').textContent = 'Saved. Works in airplane mode.'; }, (e) => { $('offline').textContent = `Not saved for offline use: ${e.message}`; });
+goOffline().then(() => { showFacts('saved, works in airplane mode'); }, (e) => { showFacts(`NOT saved: ${e.message}`); });
 </script>
 </body>
 </html>
