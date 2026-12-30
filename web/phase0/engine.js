@@ -102,7 +102,7 @@ export function compile({ song, patterns }) {
 export function lyricsAt(track, position) {
   const beatInCountIn = Math.floor(position / track.beat);
   if (beatInCountIn < track.countInBeats) {
-    return { countIn: (Math.max(beatInCountIn, 0) % 4) + 1, sectionIndex: 0, section: track.sections[0], ...group(track, 0, 0) };
+    return { countIn: (Math.max(beatInCountIn, 0) % 4) + 1, sectionIndex: 0, section: track.sections[0], nextChord: track.sections[0].chords[0], ...group(track, 0, 0) };
   }
   let sectionIndex = track.sections.findIndex((s) => position < s.end - 1e-6);
   if (sectionIndex < 0) sectionIndex = track.sections.length - 1;
@@ -110,7 +110,8 @@ export function lyricsAt(track, position) {
   const bar = Math.min(section.bars - 1, Math.max(0, Math.floor((position - section.start) / section.bar + 1e-6)));
   const progress = (position - section.start) / (section.end - section.start);
   const line = Math.min(section.lines.length - 1, Math.max(0, Math.floor(progress * section.lines.length + 1e-6)));
-  return { countIn: null, sectionIndex, section, bar, chordIndex: bar % section.chords.length, line, ...group(track, sectionIndex, line) };
+  const nextChord = bar + 1 < section.bars ? section.chords[(bar + 1) % section.chords.length] : track.sections[sectionIndex + 1]?.chords[0] ?? null;
+  return { countIn: null, sectionIndex, section, bar, chordIndex: bar % section.chords.length, nextChord, line, ...group(track, sectionIndex, line) };
 }
 
 function group(track, sectionIndex, line) {
@@ -129,6 +130,7 @@ function group(track, sectionIndex, line) {
 
 // Notes are handed to the audio system several seconds early, so a busy or
 // throttled page can't make the band stumble.
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const LOOKAHEAD = 4;
 const MASTER_VOLUME = 0.42; // just under clipping at the loudest moment
 
@@ -139,6 +141,7 @@ export class Player {
     this.onEnd = () => {};
     this.onInterrupt = () => {};
     this.playing = false;
+    this.failedStarts = 0;
     this.stats = null;
   }
 
@@ -147,9 +150,10 @@ export class Player {
     if (this.playing) return;
     this.playing = true;
     // Play even when the iPhone's silent switch is on.
-    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    // After a failed start, let the phone choose, in case that was the problem.
+    if (navigator.audioSession) navigator.audioSession.type = this.failedStarts % 2 ? 'auto' : 'playback';
     if (!this.ctx) {
-      this.ctx = new AudioContext({ latencyHint: 'playback' });
+      this.ctx = new AudioContext(this.failedStarts % 2 ? {} : { latencyHint: 'playback' });
       this.ctx.addEventListener('statechange', () => {
         if (this.playing && this.started && this.ctx.state !== 'running') {
           this.stats.interruptions++;
@@ -158,11 +162,14 @@ export class Player {
       });
     }
     const resumed = this.ctx.resume();
-    this.buffers ??= Object.fromEntries(
-      await Promise.all(Object.entries(this.files).map(async ([k, v]) => [k, await this.ctx.decodeAudioData(v.slice(0))])),
-    );
-    await resumed;
+    this.buffers ??= await Promise.race([
+      decode(this.files),
+      wait(8000).then(() => { throw new Error("The phone couldn't read the sound files. Tap play again."); }),
+    ]);
+    await Promise.race([resumed, wait(3000)]);
     if (!this.playing) return; // stopped while loading
+    await this.checkClock();
+    if (!this.playing) return;
 
     this.output = this.ctx.createGain();
     this.output.gain.value = MASTER_VOLUME;
@@ -175,6 +182,20 @@ export class Player {
     this.started = true;
     this.schedule();
     this.timer = setInterval(() => this.schedule(), 200);
+  }
+
+  // An iPhone can leave the audio system asleep, or call it running while its
+  // clock stands still. Drop it then, so the next tap starts with a fresh one.
+  async checkClock() {
+    const { ctx } = this;
+    const before = ctx.currentTime;
+    for (let i = 0; i < 20 && ctx.currentTime === before; i++) await wait(100);
+    if (ctx.currentTime !== before) return;
+    const { state } = ctx;
+    this.ctx = null;
+    this.failedStarts++;
+    ctx.close().catch(() => {});
+    throw new Error(`The phone didn't start the sound (${state}). Tap play again.`);
   }
 
   schedule() {
@@ -229,6 +250,7 @@ export class Player {
       completed,
       late: stats.late,
       interruptions: stats.interruptions,
+      failedStarts: this.failedStarts,
       longestStall: Math.round(stats.longestStall),
       // How far the audio clock slipped from real time. Glitches show up here.
       drift: Math.round((ctx.currentTime - stats.audio) * 1000 - (performance.now() - stats.wall)),
@@ -246,9 +268,17 @@ export class Player {
   }
 }
 
+// An offline context decodes without waiting for the speaker to wake up.
+async function decode(files) {
+  const ctx = new OfflineAudioContext(2, 1, 48000);
+  return Object.fromEntries(
+    await Promise.all(Object.entries(files).map(async ([k, v]) => [k, await ctx.decodeAudioData(v.slice(0))])),
+  );
+}
+
 export async function loadAll() {
   const get = async (path, as) => {
-    const response = await fetch(path);
+    const response = await fetch(path).catch((e) => { throw new Error(`${path} didn't load: ${e.message}`); });
     if (!response.ok) throw new Error(`${path}: ${response.status}`);
     return response[as]();
   };

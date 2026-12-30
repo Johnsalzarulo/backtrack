@@ -77,7 +77,9 @@ The performer has a guitar in their hands, so playback is hands-free.
 - The current lyric line or two is large, with the next ones below, changing about
   every four bars. Lines spread evenly across a section's bars. A line that lands
   wrong can be made longer or shorter.
-- The current chord is highlighted and the screen stays awake.
+- The current chord is highlighted, and the next one is always shown beside the
+  progression, including the first chord of the next section.
+- The screen stays awake and can't be zoomed by accident.
 - Editing happens when stopped: lyrics, chords, chord lengths, repeats, section
   order, sounds. Then play from the top or from any section.
 - Undo, plus a history of earlier versions.
@@ -164,14 +166,15 @@ video. The pages and steps are in [`web/phase0`](../phase0/README.md).
 
 On the phone, one hardcoded song:
 
-- [ ] The band stays tight for a full song
-- [ ] It works in airplane mode
-- [ ] The screen stays awake and is readable at guitar distance
+- [x] The band stays tight for a full song
+- [ ] It works in airplane mode. The first try opened but never started the sound; a
+  fix is waiting for a retest.
+- [x] The screen stays awake and is readable at guitar distance
 - [ ] Lyrics stay close enough to the music over Bluetooth
 
 On the Mac, the same song with an audience window on the TV:
 
-- [ ] The two windows stay in sync, with the band still tight
+- [x] The two windows stay in sync, with the band still tight
 - [ ] A video plays full screen with sound and hands off to the next song
 - [ ] Wifi off changes nothing
 

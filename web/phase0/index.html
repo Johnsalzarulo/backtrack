@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -44,14 +44,15 @@
 <script type="module">
 import { Player, loadAll, goOffline } from './engine.js';
 import { makeScreen, keepAwake, label, clock } from './screen.js';
+document.addEventListener('gesturestart', (e) => e.preventDefault()); // iPhone pinch zoom
 const $ = (id) => document.getElementById(id);
 
-const { track, files } = await loadAll();
+const { track, files } = await loadAll().catch((e) => { $('title').textContent = e.message; throw e; });
 const player = new Player(track, files);
 const draw = makeScreen($('screen'), track);
 const updateLock = keepAwake(() => player.playing);
 $('title').textContent = track.name;
-const facts = { Key: track.key, BPM: track.bpm, Length: clock(track.duration), Offline: 'saving…' };
+const facts = { Key: track.key, BPM: track.bpm, Length: clock(track.duration), Offline: 'saving…', Build: 3 };
 function rows(list) {
   return Object.entries(list).flatMap(([k, v]) => ['dt', 'dd'].map((tag, i) => {
     const e = document.createElement(tag);
@@ -115,6 +116,7 @@ player.onEnd = (r) => {
     'Clock drift': `${r.drift} ms`,
     'Sound delay': `${r.latency} ms`,
     Interruptions: r.interruptions,
+    'Failed starts': r.failedStarts,
     Internet: navigator.onLine ? 'on' : 'off',
   });
 };
