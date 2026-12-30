@@ -33,8 +33,11 @@ export function ShowScreen({ set, songs, offline }: { set: SetList; songs: Song[
     const letGo = () => (document.activeElement as HTMLElement | null)?.blur?.();
     document.addEventListener('keydown', key);
     document.addEventListener('click', letGo);
+    // Closing or reloading this window would stop the show, so the browser asks first.
+    const guard = (e: BeforeUnloadEvent) => { if (s.playing) e.preventDefault(); };
+    addEventListener('beforeunload', guard);
     const clockTick = setInterval(refresh, 1000);
-    return () => { clearInterval(clockTick); document.removeEventListener('keydown', key); document.removeEventListener('click', letGo); s.close(); };
+    return () => { clearInterval(clockTick); removeEventListener('beforeunload', guard); document.removeEventListener('keydown', key); document.removeEventListener('click', letGo); s.close(); };
   }, [items]);
 
   const have = useMedia();

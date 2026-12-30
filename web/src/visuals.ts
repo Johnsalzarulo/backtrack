@@ -295,11 +295,12 @@ export class Artist {
     const [sw, sh] = [Math.round((ROWS * w) / Math.min(w, h)), Math.round((ROWS * h) / Math.min(w, h))];
     size(this.pixels, sw, sh);
     const data = small.createImageData(sw, sh);
+    const bytes = data.data;
     let n = (Math.imul(Math.floor(now * 15) + 1, 2654435761) | 1) >>> 0;
     for (let i = 0; i < sw * sh; i++) {
       n ^= n << 13; n ^= n >>> 17; n ^= n << 5;
       const v = ((n >>> 0) / 2 ** 32) ** 3;
-      data.data.set([247 * v, 185 * v, 62 * v, 255], i * 4);
+      bytes[i * 4] = 247 * v; bytes[i * 4 + 1] = 185 * v; bytes[i * 4 + 2] = 62 * v; bytes[i * 4 + 3] = 255;
     }
     small.putImageData(data, 0, 0);
     pen.imageSmoothingEnabled = false;

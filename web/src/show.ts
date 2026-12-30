@@ -136,12 +136,12 @@ export class Show {
   begin() {
     const { item } = this;
     if (!item?.stage) return;
+    if (item.kind === 'video' && !this.video.src) { this.go(this.index); return; } // still opening, or missing
     const turn = ++this.turn;
     this.error = '';
     this.playing = true;
     const failed = (e: Error) => { if (turn === this.turn) { this.halt(); this.error = e.message; this.changed(); } };
     if (item.kind === 'video') {
-      if (!this.video.src) { failed(new Error(`${item.video!.file} isn't on this device`)); return; }
       this.video.currentTime = 0;
       this.video.hidden = false;
       this.video.play().then(() => this.changed(), failed);

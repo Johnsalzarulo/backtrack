@@ -117,12 +117,12 @@ export class Stage {
     if (item?.kind !== 'song') return;
     const { pictures } = this;
     for (const name of new Set(item.track.sections.flatMap((s) => s.look.images))) {
+      const picture = new Picture();
       getMedia(name).then(async (blob) => {
-        if (!blob || this.item !== item || !blob.type.startsWith('image/')) return;
-        const picture = new Picture();
+        if (!blob || this.item !== item || pictures.has(name) || !blob.type.startsWith('image/')) return;
         pictures.set(name, picture);
         await picture.load(blob);
-      }).catch(() => pictures.delete(name)); // falls back to the drawn style
+      }).catch(() => { if (pictures.get(name) === picture) pictures.delete(name); }); // falls back to the drawn style
     }
   }
 

@@ -7,9 +7,11 @@ import { ROOTS, linesOf, newId, pitchClass, progressionOf, realign } from './mod
 import type { Chord, Level, Section, Song } from './model.ts';
 import { Confirm, Levels, Number, Rule, Tabs, Text } from './parts.tsx';
 import { SectionLook } from './Look.tsx';
+import { useKeepAwake } from './Playing.tsx';
 import { UndoButton } from './SongScreen.tsx';
 import { edit, getLibrary } from './store.ts';
 
+const KeepAwake = () => { useKeepAwake(); return null; };
 const TABS = { '': 'Chords', band: 'Band', visuals: 'Visuals', part: 'Part' };
 
 // Words and chords first. Everything else has its own tab.
@@ -63,20 +65,21 @@ export function SectionScreen({ song, section, tab, player, onPlay }: { song: So
         <button className="primary big-button" onClick={() => onPlay(index)}><span>Play from here</span><span aria-hidden="true">»</span></button>
         <button className="big-button" aria-pressed={looping} onClick={loop}><span>{looping ? 'Stop' : 'Loop'}</span><span aria-hidden="true">{looping ? '■' : '↻'}</span></button>
       </div>
+      {looping && <KeepAwake />}
       {problem && <p className="banner" role="alert">{problem}</p>}
 
       <Tabs label="Part" base={`#/song/${song.id}/${section.id}`} now={now} names={TABS} />
 
       {now === '' && <>
-      <Chords key={section.id} song={song} section={section}>
-        <Number label="Repeats" value={section.repeats} min={1} max={32} unit={`= ${barCount(song, section)} bars`} onChange={(repeats) => set('repeats', { repeats })} />
-      </Chords>
+        <Chords key={section.id} song={song} section={section}>
+          <Number label="Repeats" value={section.repeats} min={1} max={32} unit={`= ${barCount(song, section)} bars`} onChange={(repeats) => set('repeats', { repeats })} />
+        </Chords>
 
-      <section className="card">
-        <Rule>Lyrics</Rule>
-        <textarea aria-label="Lyrics" ref={fit} value={section.lyrics} rows={4} onChange={(e) => set('lyrics', { lyrics: e.target.value, lineWeights: realign(linesOf(section.lyrics), section.lineWeights, linesOf(e.target.value)) })} placeholder="No lyrics in this part" />
-        {linesOf(section.lyrics).length > 1 && <LineTiming song={song} section={section} onChange={(lineWeights) => set('timing', { lineWeights })} />}
-      </section>
+        <section className="card">
+          <Rule>Lyrics</Rule>
+          <textarea aria-label="Lyrics" ref={fit} value={section.lyrics} rows={4} onChange={(e) => set('lyrics', { lyrics: e.target.value, lineWeights: realign(linesOf(section.lyrics), section.lineWeights, linesOf(e.target.value)) })} placeholder="No lyrics in this part" />
+          {linesOf(section.lyrics).length > 1 && <LineTiming song={song} section={section} onChange={(lineWeights) => set('timing', { lineWeights })} />}
+        </section>
       </>}
 
       {now === 'band' && <section className="card">

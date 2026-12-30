@@ -12,6 +12,7 @@ the code is organized and what is easy to get wrong.
 | Run all tests | `./scripts/run-tests.sh` (needs full Xcode) |
 | Run one test class | `./scripts/run-tests.sh --filter SongLoaderTests` |
 | Run on an iPad simulator | `./scripts/run-ipad-simulator.sh` |
+| Run or test the web app | `npm run dev` or `npm test`, in `web/` |
 | Regenerate the demo samples | `python3 scripts/make-demo-samples.py` |
 
 There are no third-party dependencies.
@@ -25,8 +26,8 @@ There are no third-party dependencies.
   `VisualsView.swift` is the audience window.
 - `Sources/BackTrackPadKit`: iPad UI. `BackTrackPad/` is only its entry point.
 - `web/`: the web rebuild, planned in `web/docs/plan.md` and laid out in
-  `web/README.md`. `web/phase0/` is a throwaway tech test. Don't start a phase
-  until the owner says to.
+  `web/README.md`. Merging to `main` publishes it. `web/phase0/` is a throwaway
+  tech test, kept because a test compares its notes with the Mac app's.
 - `examples/BackTrack`: the demo show. `ExampleLibraryTests` fails if it stops
   loading cleanly.
 
