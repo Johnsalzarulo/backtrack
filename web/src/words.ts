@@ -4,14 +4,14 @@ import type { Moment, Track } from './engine.ts';
 type Pen = CanvasRenderingContext2D;
 
 // `strip` words sit along the bottom, over the scene or an image, and use that many
-// pixels of it. The others need the whole screen.
-export const WORDS: Record<string, { name: string; strip?: number }> = {
+// pixels of it. The others need the whole screen. `smooth` ones are real curves, not pixels.
+export const WORDS: Record<string, { name: string; strip?: number; smooth?: boolean }> = {
   none: { name: 'None' }, 'lyrics-line': { name: 'Big, one line' }, 'lyrics-block': { name: 'Big, whole part' },
   subtitle: { name: 'Subtitle', strip: 74 }, dialogue: { name: 'Dialogue box', strip: 94 }, sign: { name: 'Bar sign', strip: 72 },
-  terminal: { name: 'Terminal' }, departures: { name: 'Departures board' },
+  terminal: { name: 'Terminal' }, departures: { name: 'Departures board' }, cipher: { name: 'Cipher' }, hello: { name: 'Hello', smooth: true },
 };
 
-const INSET = 15; // old TVs cut off the edges
+export const INSET = 15; // old TVs cut off the edges
 
 // The same number every time for the same input, from 0 to 1.
 export function random(index: number, seed: number) {
@@ -29,9 +29,10 @@ Z1F01020408101F 00E13151519110E 1040C040404040E 20E11010204081F 31F02040201110E 
 >08040201020408 /01010204081010 :00060600060600 ;00060600060204 (02040808080402 )08040202020408 &0C12140815120D #0A0A1F0A1F0A0A *00150E1F0E1500 $040F140E051E04 %18190204081303`
   .split(/\s/).map((s) => [s[0], s.slice(1).match(/../g)!.map((row) => parseInt(row, 16))]));
 
-// Capitals only, without accents or typographer's marks. The font has nothing else.
-export const plain = (text: string) => text.normalize('NFD').replace(/[‘’`]/g, "'").replace(/[“”]/g, '"').replace(/…/g, '...').replace(/[–—]/g, '-')
-  .toUpperCase().replace(/\s+/g, ' ').replace(/[^ ]/g, (c) => (FONT[c] ? c : '')).trim();
+// Without accents or typographer's marks. The fonts have nothing else.
+export const typed = (text: string) => text.normalize('NFD').replace(/[‘’`]/g, "'").replace(/[“”]/g, '"').replace(/…/g, '...').replace(/[–—]/g, '-').replace(/ß/g, 'ss')
+  .replace(/\S/gu, (c) => (FONT[c.toUpperCase()] ? c : '')).replace(/\s+/g, ' ').trim();
+export const plain = (text: string) => typed(text).toUpperCase(); // the pixel font only has capitals
 
 function letter(pen: Pen, c: string, x: number, y: number, k: number, dot = k) {
   FONT[c]?.forEach((row, j) => { for (let i = 0; i < 5; i++) if ((row >> (4 - i)) & 1) pen.fillRect(x + i * k, y + j * k, dot, dot); });
@@ -66,16 +67,17 @@ export function wordTimes(words: string[], beats: number): number[] {
   return words.map((s) => { const at = Math.floor((before / total) * span * 2) / 2; before += s.length + 2; return at; });
 }
 
-interface Line { text: string; words: string[]; times: number[]; start: number } // start and times are in beats
+export interface Line { typed: string; text: string; words: string[]; times: number[]; start: number; beats: number } // start, times, and beats are in beats. typed keeps small letters
 const known = new WeakMap<object, Line[]>();
-function linesIn({ section }: Moment, beat: number): Line[] {
+export function linesIn({ section }: Moment, beat: number): Line[] {
   if (!known.has(section)) {
     const beats = (section.end - section.start) / beat;
     known.set(section, section.lines.map((raw, i) => {
       const start = i ? section.lineEnds[i - 1] * beats : 0;
       const text = plain(raw);
       const words = text.split(' ');
-      return { text, words, start, times: wordTimes(words, section.lineEnds[i] * beats - start) };
+      const long = section.lineEnds[i] * beats - start;
+      return { typed: typed(raw), text, words, start, beats: long, times: wordTimes(words, long) };
     }));
   }
   return known.get(section)!;
@@ -174,6 +176,38 @@ export function drawWords(pen: Pen, style: string, track: Track, m: Moment, posi
     const rows = wrap(line.words, columnsIn(wide, k));
     const [x, y] = type(rows, 0, INSET, top + Math.round((room - (rows.length * 9 - 2) * k) / 2), k, 9 * k);
     if (now % 1 < 0.6 || word < line.words.length - 1) pen.fillRect(x, y, Math.min(4 * k, w - INSET - x + 6), 7 * k);
+  }
+
+  // A still field of faint letters that keep changing. Words scramble, lock in bold, and sink back.
+  if (style === 'cipher') {
+    const field = (k: number) => ({ k, cw: 6 * k, ch: 8 * k, columns: Math.floor(inner / (6 * k)), most: Math.floor((h - INSET * 2) / (8 * k)) });
+    const { k, cw, ch, columns } = [3, 2].map(field).find((f) => lines.every((l) => longest(l.words) <= f.columns && wrap(l.words, f.columns).length <= f.most)) ?? field(1);
+    const [across, down] = [Math.ceil(w / cw), Math.ceil(h / ch)];
+    const [left, top] = [Math.floor((w - across * cw + k) / 2), Math.floor((h - down * ch + k) / 2)];
+    const seconds = now * track.beat;
+    const cells = new Map<number, { c: string; age: number }>();
+    const rows = wrap(line.words, columns);
+    let i = 0;
+    rows.forEach((row, r) => {
+      let x = Math.floor((across - row.join(' ').length) / 2);
+      for (const s of row) {
+        [...s].forEach((c, n) => cells.set((Math.floor((down - rows.length) / 2) + r) * across + x + n, { c, age: (into - line.times[i]) * track.beat - n * 0.03 }));
+        x += s.length + 1;
+        i++;
+      }
+    });
+    const remaining = (line.beats - into) * track.beat; // seconds until the next line
+    const sink = Math.min(1, (line.beats * track.beat) / 3);
+    const sung = (n: number) => { const cell = cells.get(n); return cell && cell.age >= 0 && remaining >= (0.12 + random(n, m.line) * 0.35) * sink ? cell : undefined; };
+    const any = (n: number, speed: number) => String.fromCharCode(65 + Math.floor(random(n, Math.floor(seconds * speed + random(n, 2) * 9)) * 26));
+    for (let r = 0; r < down; r++) for (let c = 0; c < across; c++) {
+      const n = r * across + c;
+      const [x, y] = [left + c * cw, top + r * ch];
+      const cell = sung(n);
+      if (cell) { if (cell.age < 0.3 && /\w/.test(cell.c)) letter(pen, any(n, 20), x, y, k, Math.max(1, k - 1)); else letter(pen, cell.c, x, y, k); continue; }
+      if (!cells.has(n) && ((c && sung(n - 1)) || (c < across - 1 && sung(n + 1)))) continue; // space around words
+      if (Math.sin(c * 0.55 + seconds * 0.5) + Math.sin(r * 0.8 - seconds * 0.37 + c * 0.2) > -0.75) letter(pen, any(n, 1.2 + random(n, 5) * 2.2), x, y, k, 1);
+    }
   }
 
   if (style === 'departures') {

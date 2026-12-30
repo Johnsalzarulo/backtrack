@@ -3,11 +3,16 @@
 // of one color. No fake scanlines or glow, because the show plays on a real CRT.
 import { momentAt } from './engine.ts';
 import type { Track } from './engine.ts';
+import { drawHello } from './hello.ts';
+import { hitTimes, pulseAt, sinceHit } from './hits.ts';
+import type { Voice } from './hits.ts';
+import { DOTS, PIXELS, SMOOTH, field } from './instruments.ts';
 import { INKS } from './model.ts';
 import { WORDS, drawWords, random } from './words.ts';
 
 export const SCENES: Record<string, string> = {
-  none: 'None', haze: 'Haze', road: 'Night road', constellation: 'Constellation', orbit: 'Orbit', ink: 'Ink',
+  none: 'None', haze: 'Haze', road: 'Night road', contours: 'Contours', waterfall: 'Waterfall', ridge: 'Ridgeline', lissajous: 'Lissajous',
+  current: 'Current', helicorder: 'Helicorder', culture: 'Culture', constellation: 'Constellation', orbit: 'Orbit', ink: 'Ink',
   squares: 'Squares', dots: 'Dots', lines: 'Lines', ripple: 'Ripple', oscilloscope: 'Oscilloscope', 'audience-drums': 'Drum chart',
 };
 export const EFFECTS: Record<string, string> = { none: 'None', glitch: 'Glitch', chroma: 'Color split', tracking: 'Worn tape' };
@@ -18,24 +23,7 @@ const TAU = Math.PI * 2;
 const ROWS = 216; // pixels along the shorter side of the shapes
 
 type Pen = CanvasRenderingContext2D;
-type Voice = 'kick' | 'snare' | 'hh' | 'pad' | 'bass';
-const VOICES: Voice[] = ['kick', 'snare', 'hh', 'pad', 'bass'];
 const HOLD: Record<Voice, number> = { kick: 0.13, snare: 0.1, hh: 0.06, bass: 0.2, pad: 0.45 };
-const DECAY: Record<Voice, number> = { kick: 0.45, snare: 0.35, hh: 0.2, bass: 0.55, pad: 1 };
-
-const times = new WeakMap<Track, Record<Voice, number[]>>();
-// Seconds since an instrument last played.
-export function sinceHit(track: Track, voice: Voice, position: number): number {
-  if (!times.has(track)) {
-    const all = Object.fromEntries(VOICES.map((v) => [v, [] as number[]])) as Record<Voice, number[]>;
-    for (const e of track.events) if (!e.countIn) all[e.voice].push(e.time);
-    times.set(track, all);
-  }
-  const list = times.get(track)![voice];
-  let [low, high] = [0, list.length];
-  while (low < high) { const mid = (low + high) >> 1; if (list[mid] <= position + 1e-4) low = mid + 1; else high = mid; }
-  return low ? position - list[low - 1] : Infinity;
-}
 
 // Slightly uneven shapes, as if cut by hand.
 function blob(pen: Pen, x: number, y: number, r: number, wobble: number, seed: number, time: number, sx = 1, sy = 1) {
@@ -62,13 +50,6 @@ function box(pen: Pen, x: number, y: number, halfW: number, halfH: number, wobbl
   pen.closePath();
 }
 
-// Shades made only of lit and unlit dots.
-const DOTS = Uint8Array.from({ length: 64 }, (_, i) => {
-  let [x, y, n] = [(i & 7) ^ (i >> 3), i >> 3, 0];
-  for (let bit = 0; bit < 3; bit++) { n = (n << 2) | ((x & 1) << 1) | (y & 1); x >>= 1; y >>= 1; }
-  return n;
-});
-
 // m is the shorter side. sx and sy spread positions out to fill any shape of screen.
 // full is the whole screen. The rest leaves room for words along the bottom.
 interface Beat { full: { w: number; h: number }; low: boolean; beats: number; sx: number; sy: number; x: number; y: number; w: number; h: number; m: number; time: number; bar: number; pads: number; through: number; on: (v: Voice) => boolean; pulse: (v: Voice) => number; since: (v: Voice) => number }
@@ -78,17 +59,12 @@ const SHAPES: Record<string, (pen: Pen, b: Beat, track: Track, position: number)
   // A soft pattern that drifts. The kick pushes it outward.
   haze(pen, { full, beats, pads, pulse }) {
     const [w, h] = [Math.ceil(full.w / 2), Math.ceil(full.h / 2)];
-    const image = pen.createImageData(w * 2, h * 2);
-    const cells = new Uint32Array(image.data.buffer);
     const [t, kick] = [beats * 0.35, pulse('kick') * 0.5];
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    field(pen, w * 2, h * 2, 2, (x, y) => {
       const from = Math.hypot(x - w / 2, y - h / 2);
       const v = (Math.sin(x * 0.045 + t) + Math.sin(y * 0.07 - t * 0.8 + Math.sin(x * 0.03)) + Math.sin(from * 0.09 - t * 1.3 - kick * 2)) * 0.24 + 0.1 + pads * 0.02 + kick * 0.18;
-      if (v * 64 <= DOTS[(y & 7) * 8 + (x & 7)] + 0.5) continue;
-      const i = (y * w * 2 + x) * 2;
-      cells[i] = cells[i + 1] = cells[i + w * 2] = cells[i + w * 2 + 1] = 0xffffffff;
-    }
-    pen.putImageData(image, 0, 0);
+      return v * 64 > DOTS[(y & 7) * 8 + (x & 7)] + 0.5;
+    });
   },
   // One center line a beat, a pole every two, and a bump on the kick.
   road(pen, { full: { w, h }, low, beats, on }) {
@@ -203,7 +179,7 @@ const SHAPES: Record<string, (pen: Pen, b: Beat, track: Track, position: number)
       pen.globalAlpha = 1;
       const hit = since(voice) < 0.14;
       pen.fillRect(cx - lane / 2, line - (hit ? m * 0.03 : m * 0.006), lane, hit ? m * 0.06 : m * 0.012);
-      for (const at of times.get(track)![voice]) {
+      for (const at of hitTimes(track, voice)) {
         if (at < position) continue;
         if (at > position + FALL) break;
         pen.fillRect(cx - lane * 0.36, line - ((at - position) / FALL) * h * 0.86 - m * 0.02, lane * 0.72, m * 0.04);
@@ -324,7 +300,7 @@ export class Artist {
     if (!original) this.color(colors, w, h);
   }
 
-  // Drawn small, then blown up.
+  // Drawn small, then blown up. Smooth ones are drawn straight onto the picture.
   private shapes(target: Pen, scene: string, words: string, track: Track, position: number, w: number, h: number) {
     const { pen, c } = this.pixels;
     const px = Math.min(w, h) / ROWS;
@@ -337,15 +313,22 @@ export class Artist {
     const m = Math.min(sw, room) * 0.86;
     pen.lineJoin = 'round';
     const since = (v: Voice) => sinceHit(track, v, position);
+    const pulse = (v: Voice) => pulseAt(track, v, position);
     const moment = momentAt(track, position);
     const { section, bar } = moment;
-    (SHAPES[scene] ?? SHAPES.constellation)(pen, {
-      full: { w: sw, h: sh }, low: strip > 0, beats: position / track.beat,
+    const through = (position - section.start) / (section.end - section.start);
+    const beats = position / track.beat;
+    const view = { w: sw, h: sh, room, track, position, beats, through, pulse };
+    const smooth = (draw: () => void) => { target.save(); target.scale(w / sw, h / sh); target.lineJoin = 'round'; draw(); target.restore(); };
+    if (SMOOTH[scene]) smooth(() => SMOOTH[scene](target, view));
+    else if (PIXELS[scene]) PIXELS[scene](pen, view);
+    else (SHAPES[scene] ?? SHAPES.constellation)(pen, {
+      full: { w: sw, h: sh }, low: strip > 0, beats,
       x: sw / 2, y: room / 2, w: sw * 0.88, h: room * 0.86, m, sx: (sw * 0.88) / m, sy: (room * 0.86) / m, time: position, bar, pads: [6, 4, 6, 8][section.pad],
-      through: (position - section.start) / (section.end - section.start), since,
-      on: (v) => since(v) < HOLD[v], pulse: (v) => Math.max(0, 1 - since(v) / DECAY[v]),
+      through, since, on: (v) => since(v) < HOLD[v], pulse,
     }, track, position);
-    if (words !== 'none') drawWords(pen, words, track, moment, position, sw, sh);
+    if (WORDS[words]?.smooth) smooth(() => drawHello(target, track, moment, position, sw, sh));
+    else if (words !== 'none') drawWords(pen, words, track, moment, position, sw, sh);
     target.imageSmoothingEnabled = false;
     target.drawImage(c, 0, 0, w, h);
     target.imageSmoothingEnabled = true;
