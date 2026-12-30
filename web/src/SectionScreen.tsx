@@ -34,6 +34,8 @@ export function SectionScreen({ song, section, tab, player, onPlay }: { song: So
   const index = song.sections.findIndex((s) => s.id === section.id);
   const set = (tag: string, values: Partial<Section>) =>
     edit(song.id, `${section.id} ${tag}`, (s) => ({ ...s, sections: s.sections.map((x) => (x.id === section.id ? { ...x, ...values } : x)) }));
+  // The same tab of the part before or after. Going back still leads to the song.
+  const step = (by: number) => location.replace(`#/song/${song.id}/${song.sections[index + by].id}${now && `/${now}`}`);
   const move = (by: number) => edit(song.id, 'move', (s) => {
     const sections = [...s.sections];
     [sections[index], sections[index + by]] = [sections[index + by], sections[index]];
@@ -52,7 +54,11 @@ export function SectionScreen({ song, section, tab, player, onPlay }: { song: So
   return (
     <main className="home">
       <nav className="top"><a href={`#/song/${song.id}`}>← {song.title}</a><UndoButton id={song.id} /></nav>
-      <h1>{section.name}</h1>
+      <div className="part-name">
+        <h1>{section.name}</h1>
+        <button aria-label="Previous part" disabled={index === 0} onClick={() => step(-1)}>‹</button>
+        <button aria-label="Next part" disabled={index === song.sections.length - 1} onClick={() => step(1)}>›</button>
+      </div>
       <div className="play-row">
         <button className="primary big-button" onClick={() => onPlay(index)}><span>Play from here</span><span aria-hidden="true">»</span></button>
         <button className="big-button" aria-pressed={looping} onClick={loop}><span>{looping ? 'Stop' : 'Loop'}</span><span aria-hidden="true">{looping ? '■' : '↻'}</span></button>
@@ -62,7 +68,7 @@ export function SectionScreen({ song, section, tab, player, onPlay }: { song: So
       <Tabs label="Part" base={`#/song/${song.id}/${section.id}`} now={now} names={TABS} />
 
       {now === '' && <>
-      <Chords song={song} section={section}>
+      <Chords key={section.id} song={song} section={section}>
         <Number label="Repeats" value={section.repeats} min={1} max={32} unit={`= ${barCount(song, section)} bars`} onChange={(repeats) => set('repeats', { repeats })} />
       </Chords>
 

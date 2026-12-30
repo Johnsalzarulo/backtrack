@@ -114,7 +114,7 @@ function App() {
       {(problem || saveError) && <p className="banner" role="alert">{problem || saveError}</p>}
       {page === 'new' ? <PasteScreen />
         : set ? <SetScreen key={set.id} set={set} songs={songs} cue={cue?.set === set.id ? cue.item : null} stopped={stopped} onPlay={(item) => playItem(set, item)} />
-        : song && section ? <SectionScreen key={section.id} song={song} section={section} tab={tab} player={player} onPlay={(from) => play(song, from)} />
+        : song && section ? <SectionScreen key={song.id} song={song} section={section} tab={tab} player={player} onPlay={(from) => play(song, from)} />
         : song ? <SongScreen key={song.id} song={song} tab={sectionId} stoppedAt={stopped?.song === song.id ? stopped.section : null} onPlay={(from) => play(song, from)} />
         : <LibraryScreen offline={offline.state} tab={page === 'media' ? 'media' : page === 'sets' || page === 'set' || page === 'show' ? 'sets' : 'songs'} />}
     </>
