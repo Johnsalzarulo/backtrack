@@ -4,8 +4,8 @@ import { useKeepAwake } from './Playing.tsx';
 import { CHANNEL, KEYS } from './show.ts';
 import type { FromShow, FromTv } from './show.ts';
 import { Stage } from './stage.ts';
-import { isFull, rememberPlace } from './tvWindow.ts';
 
+const isFull = () => Boolean(document.fullscreenElement) || matchMedia('(display-mode: fullscreen)').matches;
 const fill = () => { document.documentElement.requestFullscreen?.().catch(() => {}); };
 
 export function TvScreen() {
@@ -19,7 +19,7 @@ export function TvScreen() {
     let state = { playing: false, position: 0, at: 0 };
     channel.onmessage = ({ data }: MessageEvent<FromShow>) => { if (data.type === 'item') stage.set(data.item); else state = data; };
     tell({ type: 'hello' });
-    const alive = setInterval(() => { rememberPlace(); tell({ type: 'alive', shape: innerWidth / Math.max(1, innerHeight), full: isFull() }); }, 1000);
+    const alive = setInterval(() => tell({ type: 'alive', shape: innerWidth / Math.max(1, innerHeight), full: isFull() }), 1000);
     const bye = () => tell({ type: 'bye' });
     addEventListener('pagehide', bye);
     let frame = 0;
