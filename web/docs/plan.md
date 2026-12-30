@@ -34,8 +34,7 @@ section, so three choruses can share chords and look different.
 Musical limits, on purpose:
 
 - Always 4/4, at one BPM per song.
-- Major and minor chords. Imported 7ths still play, but the editor doesn't offer
-  them.
+- Major and minor chords only.
 - Chords last whole bars: one by default, longer when needed.
 - The key is a label. No key changes or capo support.
 
@@ -45,6 +44,10 @@ Musical limits, on purpose:
 countdowns, video screens, drum patterns, sounds, and visuals. Anything that
 can't be carried over, such as an audience game in a setlist, is listed rather
 than dropped silently.
+
+On import, files are converted to formats every browser plays: AIFF sounds (Chrome
+can't decode them) and animated GIFs, which become short looping videos that are
+smaller and smoother.
 
 **New songs** are pasted from Notes, once per song. After that the app holds the
 real version. The importer reads:
@@ -100,8 +103,16 @@ Edited in the same app, on phone or laptop, from a Visuals tab on each song.
 
 - A song default, with changes per section: image, GIF, video, or animated
   style, plus effects and clip volume
+- Animated styles: `lyrics-line`, `lyrics-block`, `lines`, `orbit`, `ripple`,
+  `squares`, `oscilloscope`, `constellation`
+- Effects: `glitch`, `chroma`, `tracking`
 - A media library: upload once, use in any song
 - A preview that plays the song and shows what the audience will see
+
+## Countdowns
+
+A digital timer with a label, rotating messages, and looping background music
+that can move through sections, as in the Mac app.
 
 ## Performing
 
@@ -189,14 +200,27 @@ Exporting a song's tempo, structure, and MIDI for recording.
 - **Audience interaction:** red and green buttons, start button, prize wheel,
   text-message story, audience drums, and the telemetry screen
 - Text and still-image screens between songs
+- The `ink` and `dots` styles, and the pie and hourglass timers: no current
+  content uses them
 - Idea capture, voice memos, private notes, bandmates or sharing, app stores, AI
   songwriting
 - Changing a song while it plays, looping, foot pedals
 - Separate click or monitor mixes
 
+## What the current library holds
+
+Counted from the real show in December 2026. This is the size to design for.
+
+- 11 songs with 99 parts, and 1 set: 9 songs, 5 videos, 1 countdown, and 3
+  audience games that won't carry over
+- Only major and minor chords
+- 3 drum kits, 3 pad sounds, 3 bass sounds, and 20 drum patterns in use
+- About 305 MB in total: 172 MB of visuals (66 of 67 are GIFs), 122 MB of video
+  clips, and 11 MB of sounds
+- `lyrics-line` is by far the most used style, and `glitch` and `chroma` the most
+  used effects
+- 1 song uses the audience-drums style and needs a new look
+
 ## Still open
 
 - Hosting and database services. Compare current prices at the start of Phase 1.
-- Which animated styles and effects to rebuild, based on what real songs use.
-- Which countdown features are used: timer styles, rotating messages, music.
-- Total size of the visuals and video files, which drives storage cost.
