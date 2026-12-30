@@ -1,7 +1,7 @@
 # Working on BackTrack
 
 Orientation for coding agents and new contributors. The [README](README.md)
-is the full reference for behavior and JSON schemas; this file covers how
+covers setup and controls, and `docs/` has the JSON schemas; this file covers how
 the code is organized and what is easy to get wrong.
 
 ## Commands
@@ -51,9 +51,9 @@ active setlist into a lineup, `Clock` ticks 16th notes and triggers
 ## When you change something
 
 - New song, countdown, or interactive field: update the model, its loader, and
-  the matching schema table in the README. Songs also need `SongLoader.toJSON`,
-  or tweak mode will drop the field on save.
+  the matching schema table in `docs/content.md` or `docs/audience.md`. Songs also
+  need `SongLoader.toJSON`, or tweak mode will drop the field on save.
 - New hotkey: update `KeyboardHandler`, the HUD's keybinding grid in
   `ContentView`, and the README table.
 - New audience interactive: follow
-  [Adding a new kind](README.md#adding-a-new-kind).
+  [Adding a new kind](docs/audience.md#adding-a-new-kind).
