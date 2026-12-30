@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BackTrack TV window</title>
+<link rel="icon" href="icon.png">
+<style>
+@font-face { font-family: 'Roboto Mono'; font-weight: 300; src: url('fonts/roboto-mono-300.woff2') format('woff2'); font-display: block; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: #000; color: #f7b93e; font: 300 16px/1.2 'Roboto Mono', ui-monospace, Menlo, monospace; overflow: hidden; }
+body.full { cursor: none; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+#text { position: fixed; left: 0; right: 0; top: 56%; height: 38%; display: grid; place-items: center; text-align: center; padding: 0 6vw; font-size: 7.5vmin; }
+#text.count { top: 0; height: 100%; font-size: 50vmin; }
+video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#hint { position: fixed; left: 0; right: 0; bottom: 10vh; text-align: center; color: #a47a2a; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="art"></canvas><div id="text"></div>
+<video id="video" muted playsinline hidden></video>
+<p id="hint">Drag this window to the TV, then click it to fill the screen.</p>
+<script type="module">
+import { loadAll, lyricsAt } from './engine.js';
+import { makeHits } from './screen.js';
+const $ = (id) => document.getElementById(id);
+const { track } = await loadAll();
+const video = $('video');
+// Always silent. The performer window plays the video's sound.
+video.src = URL.createObjectURL(await (await fetch('clip.mp4')).blob());
+const hit = makeHits(track);
+
+let state = { kind: 'song', playing: false, position: 0, at: Date.now() };
+const channel = new BroadcastChannel('backtrack-stage');
+channel.onmessage = ({ data }) => { if (data.type === 'state') state = data; };
+channel.postMessage({ type: 'hello' });
+setInterval(() => channel.postMessage({ type: 'alive' }), 1000);
+
+const now = () => state.position + (Date.now() - state.at) / 1000;
+window.shownPosition = now; // lets the automated check measure sync
+
+// Thin line drawings, one per instrument: circles spread on the kick, a pulse
+// jumps on the snare, ticks light on the hats, and the wave follows the pads.
+const canvas = $('art');
+const pen = canvas.getContext('2d');
+function drawArt(position) {
+  const scale = window.devicePixelRatio;
+  const w = innerWidth;
+  const h = innerHeight;
+  if (canvas.width !== w * scale || canvas.height !== h * scale) { canvas.width = w * scale; canvas.height = h * scale; }
+  pen.setTransform(scale, 0, 0, scale, 0, 0);
+  pen.clearRect(0, 0, w, h);
+  if (position === null) return;
+  const u = Math.min(w, h) / 100;
+  const line = (color, points) => {
+    pen.strokeStyle = color;
+    pen.beginPath();
+    points.forEach(([x, y], i) => (i ? pen.lineTo(x, y) : pen.moveTo(x, y)));
+    pen.stroke();
+  };
+  pen.lineWidth = Math.max(1.5, u * 0.35);
+  const middle = h * 0.32;
+
+  const spread = u * (2.5 + 7 * hit('kick', position, 0.4) ** 2);
+  pen.strokeStyle = '#ff4b55';
+  for (let i = -3; i <= 3; i++) { pen.beginPath(); pen.arc(w / 2 + i * spread, middle, u * 17, 0, Math.PI * 2); pen.stroke(); }
+
+  const jump = hit('snare', position, 0.3) * u * 12;
+  const beats = [0, 0, -0.4, 0.7, -1, 1, -0.6, 0.3, 0, 0];
+  for (const [from, to] of [[0.05, 0.27], [0.73, 0.95]]) {
+    line('#ffffff', beats.map((b, i) => [w * (from + ((to - from) * i) / (beats.length - 1)), middle + b * jump]));
+  }
+
+  const swell = u * (1 + 3 * hit('pad', position, 0.8));
+  line('#2fe08a', Array.from({ length: 121 }, (_, i) => [w * (0.05 + (0.9 * i) / 120), h * 0.93 + Math.sin(i / 5 + position * 3) * swell]));
+
+  const tick = Math.floor((position / track.beat) * 4 + 1e-6) % 16;
+  for (let i = 0; i < 16; i++) {
+    const x = w * (0.05 + (0.9 * i) / 15);
+    const lit = i === tick && hit('hh', position, 0.12) > 0;
+    line(lit ? '#6f8cff' : '#27305a', [[x, h * 0.05], [x, h * (lit ? 0.09 : 0.065)]]);
+  }
+}
+
+(function frame() {
+  requestAnimationFrame(frame);
+  // Go dark if the performer window has gone.
+  const live = state.playing && Date.now() - state.at < 3000;
+  const song = live && state.kind === 'song';
+  const clip = live && state.kind === 'video';
+  video.hidden = !clip;
+  if (clip) {
+    if (Math.abs(video.currentTime - now()) > 0.12 && now() < (video.duration || 0) - 0.2) video.currentTime = now();
+    if (video.paused && !video.ended) video.play().catch(() => {});
+  } else if (!video.paused) video.pause();
+  const at = song ? lyricsAt(track, now()) : null;
+  drawArt(song && at.countIn === null ? now() : null);
+  $('text').classList.toggle('count', !!at && at.countIn !== null);
+  $('text').textContent = !song ? '' : at.countIn ?? at.section.lines[at.line] ?? '';
+})();
+
+document.addEventListener('click', () => document.documentElement.requestFullscreen());
+document.addEventListener('fullscreenchange', () => {
+  $('hint').hidden = !!document.fullscreenElement;
+  document.body.classList.toggle('full', !!document.fullscreenElement);
+});
+// Keys work here too: pass them to the window that is in charge.
+document.addEventListener('keydown', (e) => {
+  if (![' ', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  e.preventDefault();
+  if (!e.repeat) channel.postMessage({ type: 'key', key: e.key });
+});
+</script>
+</body>
+</html>

@@ -2,9 +2,8 @@
 
 ## Goal
 
-One library of songs, sets, and visuals to rehearse and edit from a phone,
-then perform from, without touching JSON or copying files between
-devices.
+One library of songs, sets, and visuals to rehearse and edit from a phone, then
+perform from a laptop, without touching JSON or copying files between devices.
 
 Writing stays in Apple Notes. This starts where a song is ready to rehearse:
 play it, hear something wrong, fix it, play it again.
@@ -12,31 +11,47 @@ play it, hear something wrong, fix it, play it again.
 ## Rules
 
 1. **Shows never depend on the internet.** Everything a set needs is on the
-   device before it starts.
+   laptop before it starts.
 2. **Edits are never silently overwritten.** If a song changed on two devices
    while offline, keep both versions and ask which one wins.
-3. **Songs are edited in the web app only.** The Mac plays them.
+3. **The web app is the only place songs are edited.**
 4. **Each phase proves itself before the next one starts.**
 
 ## How a song is stored
 
-Music and lyrics are separate. In BackTrack today, each part holds both, so
-changing a chorus chord means editing every chorus.
+Chords are shared and everything else belongs to the section. In the Mac app, each
+part holds its own copy of the chords, so changing a chorus chord means editing
+every chorus.
 
 - **Song:** title, key, BPM, count-in, kit, pad and bass sounds, default visuals
-- **Music** (such as Verse or Chorus): chords with their own lengths, drum
-  pattern, pad and bass levels
-- **Sections**, in play order: which music to use, repeat count, lyrics, visuals
+- **Progressions** (such as Verse or Chorus): chords with their lengths
+- **Sections**, in play order: which progression to use, repeat count, lyrics,
+  drum pattern, pad and bass levels, visuals
 
-Changing a chord updates every section that uses that music, unless "only
+Changing a chord updates every section that uses that progression, unless "only
 change this one" is chosen, which gives that section its own copy.
 
-Visuals belong to the section, so three choruses can share chords and look
-different.
+Drums and levels stay with the section because that is how the real songs build:
+the 99 parts use 34 progressions between them, but verses and choruses that share
+chords often differ in drums or intensity.
+
+Musical limits, on purpose:
+
+- Always 4/4, at one BPM per song.
+- Major and minor chords only.
+- Chords last whole bars: one by default, longer when needed.
+- The key is a label. No key changes or capo support.
 
 ## Importing
 
-**Existing songs** come in from BackTrack's JSON, visual settings included.
+**Existing content** comes in from the Mac app's JSON: songs, setlists,
+countdowns, video screens, drum patterns, sounds, and visuals. Anything that
+can't be carried over, such as an audience game in a setlist, is listed rather
+than dropped silently.
+
+On import, files are converted to formats every browser plays: AIFF sounds (Chrome
+can't decode them) and animated GIFs, which become short looping videos that are
+smaller and smoother.
 
 **New songs** are pasted from Notes, once per song. After that the app holds the
 real version. The importer reads:
@@ -49,7 +64,6 @@ real version. The importer reads:
 Rules:
 
 - A plain letter is a **major** chord.
-- Each chord defaults to one bar. Its length can be changed.
 - `*rest*` and similar notes are ignored.
 - The notes don't contain BPM or repeat counts, so the app asks for them.
 - Possible typos are flagged, never fixed silently.
@@ -60,10 +74,32 @@ Rules:
 The performer has a guitar in their hands, so playback is hands-free.
 
 - Tap play once, get a count-in, and the song runs top to bottom, then stops.
-- Lyrics and chords are large, follow along, and the screen stays awake.
+- The current lyric line or two is large, with the next ones below, changing about
+  every four bars. Lines spread evenly across a section's bars. A line that lands
+  wrong can be made longer or shorter.
+- The current chord is highlighted and the screen stays awake.
 - Editing happens when stopped: lyrics, chords, chord lengths, repeats, section
   order, sounds. Then play from the top or from any section.
 - Undo, plus a history of earlier versions.
+- No click beyond the count-in. A section with no drums gets a gentle warning,
+  since the drums are what keeps time on stage.
+
+Listening is on the phone's speaker for acoustic guitar and a Bluetooth speaker
+for electric.
+
+## Sets
+
+A set is an ordered list of songs, countdowns, and video screens. Build it by
+dragging, and see the total running time.
+
+What happens when an item ends:
+
+- **By default, a song that ends queues the next item and waits.** If the next
+  item is a video, it starts right away.
+- When a video ends, the next song is queued and waits.
+- Each item can override this with **stop** or **continue**.
+
+Rehearsing a set works the same way.
 
 ## Visuals
 
@@ -71,78 +107,142 @@ Edited in the same app, on phone or laptop, from a Visuals tab on each song.
 
 - A song default, with changes per section: image, GIF, video, or animated
   style, plus effects and clip volume
+- Animated styles: `lyrics-line`, `lyrics-block`, `lines`, `orbit`, `ripple`,
+  `squares`, `oscilloscope`, `constellation`
+- Effects: `glitch`, `chroma`, `tracking`
 - A media library: upload once, use in any song
 - A preview that plays the song and shows what the audience will see
 
+## Countdowns
+
+A digital timer with a label, rotating messages, and looping background music
+that can move through sections, as in the Mac app.
+
 ## Performing
 
+The rig is a Mac laptop, a hub, a TV, and a Bose speaker.
+
 **One window is in charge and the other only displays.** The performer window
-runs the audio, the clock, and the place in the set. The audience window is told
-what is happening and draws it.
+runs the audio, the clock, and the place in the set. The audience window, full
+screen on the TV, is told what is happening and draws it. They talk directly to
+each other on the laptop, with no internet. If the audience window closes, the
+music continues. Reopened, it picks up at the current spot.
 
-- Phase 2 uses the Mac app, where both windows already share the same state.
-- Phase 3 uses two browser windows on one laptop, talking directly to each other
-  with no internet.
-  - If the audience window closes, the music continues. Reopened, it picks up at
-    the current spot.
-  - The green and red buttons act as keyboard keys, so they must work whichever
-    window is active.
+| Key | Action |
+|---|---|
+| `Space` | Start / stop |
+| `←` / `→` | Previous / next item in the set |
 
-A **ready for show** check downloads the set, confirms every file is on the
-device, and locks those versions so later edits can't change the set by surprise.
+Those keys work whichever window is active. Volume stays on the Mac's own keys.
+
+Before a set, a **ready for show** check:
+
+- downloads everything and confirms every file is on the laptop
+- locks those versions, so later edits can't change the set by surprise
+- plays a test sound, to catch audio going to the TV instead of the speaker
+
+## Look
+
+A vintage computer, based on the Mac app's telemetry panel and the OP-1's screen.
+Phase 0 already uses it.
+
+- Amber monospace (Roboto Mono) on black, with `LABEL value` rows, bracketed
+  meters, beat dots, double rules, and thin ruled boxes. Square corners, no
+  shadows or gradients.
+- The current chord is a solid amber block, so it reads from across the room.
+- Thin line drawings for decoration and visuals. Each instrument has one color,
+  used for nothing else: kick red, snare white, hats blue, pads green, bass
+  purple.
+- Lyrics always win. Decoration never shrinks them.
 
 ## Phases
 
-### 0. Phone test
+### 0. Tech test
 
-One hardcoded song, playing in the phone's browser. Done when:
+Small throwaway tests of the risky parts, using one real song and a plain test
+video. The pages and steps are in [`web/phase0`](../phase0/README.md).
+
+On the phone, one hardcoded song:
 
 - [ ] The band stays tight for a full song
 - [ ] It works in airplane mode
 - [ ] The screen stays awake and is readable at guitar distance
+- [ ] Lyrics stay close enough to the music over Bluetooth
 
-Also note Bluetooth speaker delay and what happens when the screen locks.
+On the Mac, the same song with an audience window on the TV:
 
-If this fails, consider wrapping the web app in a thin native shell.
+- [ ] The two windows stay in sync, with the band still tight
+- [ ] A video plays full screen with sound and hands off to the next song
+- [ ] Wifi off changes nothing
+
+If the phone test fails, consider a thin native wrapper around the web app.
 
 ### 1. Rehearse and edit
 
-Import, rehearsal, editing, history, and sync. Done when a song can be
-pasted from Notes, run, stopped, fixed, and run again with the fix on every other
-device, and the performer has rehearsed for a full week without opening JSON.
+Library and login, sound uploads, importing, rehearsal, editing, history, and
+sync. Done when a song can be pasted from Notes, run, stopped, fixed, and run
+again with the fix on every other device, and the performer has rehearsed for a
+full week without opening JSON.
 
-### 2. Sets, visuals, and shows
+### 2. Sets and shows
 
-Set builder, visuals editor, media library, and running a whole set back to back.
-The Mac app pulls from the library, and tweak mode is turned off for synced
-songs. Done when a show has been played from it without copying a file by hand.
+Set builder, media library, visuals editor, countdown editor, video screens, the
+two show windows, and the ready for show check. Done when a full set has been
+rehearsed on the real rig, more than once, with wifi off and nothing breaking.
 
-### 3. Web stage
-
-Performer and audience windows in the browser, with the audience buttons. Done
-when it has survived full rehearsals. The Mac app then retires.
+Then the Mac app retires.
 
 ### Later
 
 Exporting a song's tempo, structure, and MIDI for recording.
 
+## The current apps
+
+- **Mac app:** stays as it is until Phase 2 is done. It doesn't connect to the
+  new library. If a show gets booked first, use it with its current songs.
+- **iPad app:** retired. The web app covers rehearsal.
+
 ## Technical choices
 
 - TypeScript web app in this repo's `web/` folder, installable to the home screen
-- Hosted database and file storage, with a copy of the library on each device
+- Hosted database and private file storage, with a copy of the library on each
+  device. Browsers can clear stored files, so the app always checks they are
+  there instead of assuming.
+- Budget: up to $20 a month in total
 - One private login
-- This repo is public, so real songs, media, and credentials never go in it
-- Automatic JSON backups, so songs are never trapped in the app
+- This repo is public. The owner chose to publish the songs and sounds on its
+  `library` branch and in the Phase 0 test. The app itself reads from private
+  storage, and credentials never go in the repo.
+- Automatic backups in a readable format, so songs are never trapped in the app
 
 ## Not included
 
-Idea capture, voice memos, bandmates or sharing, app stores, AI songwriting,
-changing a song while it plays, looping, foot pedals, and a separate audience
-screen from an iPad.
+- **Audience interaction:** red and green buttons, start button, prize wheel,
+  text-message story, audience drums, and the telemetry screen
+- Text and still-image screens between songs
+- The `ink` and `dots` styles, and the pie and hourglass timers: no current
+  content uses them
+- Idea capture, voice memos, private notes, bandmates or sharing, app stores, AI
+  songwriting
+- Changing a song while it plays, looping, foot pedals
+- Separate click or monitor mixes
+
+## What the current library holds
+
+Counted from the real show in December 2026. This is the size to design for.
+
+- 11 songs with 99 parts, and 1 set: 9 songs, 5 videos, 1 countdown, and 3
+  audience games that won't carry over
+- Only major and minor chords
+- Lyric lines average 1 to 4 bars in nearly every section, so the screen should
+  show enough lines to cover about four bars
+- 3 drum kits, 3 pad sounds, 3 bass sounds, and 20 drum patterns in use
+- About 305 MB in total: 172 MB of visuals (66 of 67 are GIFs), 122 MB of video
+  clips, and 11 MB of sounds
+- `lyrics-line` is by far the most used style, and `glitch` and `chroma` the most
+  used effects
+- 1 song uses the audience-drums style and needs a new look
 
 ## Still open
 
-- Which hosting and database services to use. Decide at the start of Phase 1.
-- Which audience interactives to rebuild in Phase 3, based on what gets used live.
-- How the Mac app plays shared music and per-chord lengths. Its songs store
-  chords inside each part, so the library probably needs to export that format.
+- Hosting and database services. Compare current prices at the start of Phase 1.

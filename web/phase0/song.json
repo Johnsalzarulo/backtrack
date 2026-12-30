@@ -1,0 +1,140 @@
+{
+ "song": {
+  "bass": "soft",
+  "bpm": 90,
+  "countIn": 1,
+  "key": "D major",
+  "kit": "Vinyl",
+  "name": "Get Yourself Together",
+  "pad": "soft",
+  "parts": {
+   "chorus1": {
+    "bass": 1,
+    "chords": [
+     "F#m",
+     "E",
+     "Bm",
+     "D"
+    ],
+    "lyrics": "I'm sorry I can't fix you\nI'm sorry I can't fix you",
+    "pattern": "Kicks",
+    "repeats": 2,
+    "visualEffect": "glitch",
+    "visualizer": "lyrics-block"
+   },
+   "chorus2": {
+    "bass": 1,
+    "chords": [
+     "F#m",
+     "E",
+     "Bm",
+     "D"
+    ],
+    "lyrics": "I'm sorry I can't fix you\nI'm sorry I can't fix you\nI'm sorry I can't fix you\nI'm sorry I can't fix you",
+    "pattern": "Minimal pulse",
+    "repeats": 2,
+    "visualEffect": "glitch",
+    "visuals": "deer falling apart.gif"
+   },
+   "instrumental": {
+    "chords": [
+     "Bm",
+     "G",
+     "D",
+     "D"
+    ],
+    "pad": 2,
+    "pattern": "Driving 8ths",
+    "repeats": 2,
+    "visuals": "Facemelt.gif"
+   },
+   "intro": {
+    "chords": [
+     "Bm",
+     "G",
+     "D",
+     "D"
+    ],
+    "pad": 2,
+    "pattern": "Driving 8ths",
+    "visualizer": "lines"
+   },
+   "outro": {
+    "bass": 3,
+    "chords": [
+     "F#m",
+     "E",
+     "Bm",
+     "D"
+    ],
+    "pad": 2,
+    "pattern": "Driving 8ths",
+    "repeats": 2,
+    "visualizer": "lines"
+   },
+   "verse1": {
+    "chords": [
+     "Bm",
+     "G",
+     "D",
+     "D"
+    ],
+    "lyrics": "Get yourself together or I'm leaving\nI've been carrying your baggage now too long\nYou haven't made a penny for a year now\nI get that you're depressed, but we've got bills\nYou've gotta want something more for yourself\nOtherwise, things will never change\nIt's not enough for me to want you better\nTake off that god awful sweater",
+    "pad": 2,
+    "pattern": "Driving 8ths",
+    "repeats": 4,
+    "visuals": "dumpsterfire.gif"
+   },
+   "verse2": {
+    "bass": 2,
+    "chords": [
+     "Bm",
+     "G",
+     "D",
+     "D"
+    ],
+    "lyrics": "Get yourself together or we're done here\nWhat do I have to say to make it clear?\nI've been trying to get you to go to therapy\nBut you say you know better, you say that it won't help\nI know your mom really messed you up\nBut I'm not her and I can't change the past\nYou've got to find a way to get over yourself\nOtherwise this will never last",
+    "pad": 1,
+    "pattern": "4/4 Drive",
+    "repeats": 4,
+    "visualizer": "lyrics-line"
+   }
+  },
+  "structure": [
+   "intro",
+   "verse1",
+   "chorus1",
+   "instrumental",
+   "verse2",
+   "chorus2",
+   "outro"
+  ],
+  "visualizer": "squares"
+ },
+ "patterns": [
+  {
+   "name": "Minimal pulse",
+   "kick": "X . . . . . . . . . . . . . . .",
+   "snare": ". . . . . . . . . . . . . . . .",
+   "hh": "X . . . X . . . X . . . X . . ."
+  },
+  {
+   "name": "4/4 Drive",
+   "kick": "X . . . X . . . X . . . X . . .",
+   "snare": ". . . . X . . . . . . . X . . .",
+   "hh": "X . x . X . x . X . x . X . x ."
+  },
+  {
+   "name": "Kicks",
+   "kick": "X . . . . . . . X . . . . . . .",
+   "snare": ". . . . . . . . . . . . . . . .",
+   "hh": "X . . . X . . . X . . . X . . ."
+  },
+  {
+   "name": "Driving 8ths",
+   "kick": "X . . . . . X . X . . . . . X .",
+   "snare": ". . . . X . . . . . . . X . . .",
+   "hh": "X . X . X . X . X . X . X . X ."
+  }
+ ]
+}
