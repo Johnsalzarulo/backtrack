@@ -1,10 +1,12 @@
 // Draws what the audience sees. The shapes and how they move come from the Mac
 // app's VisualsView.swift and PostEffectsView.swift, redrawn in chunky pixels
 // of one color. No fake scanlines or glow, because the show plays on a real CRT.
-import { drawBig } from './bigType.ts';
+import { FACES, drawBig } from './bigType.ts';
 import { momentAt } from './engine.ts';
 import type { Track } from './engine.ts';
 import { drawHello } from './hello.ts';
+import { FLUID } from './fluid.ts';
+import { GAMES } from './games.ts';
 import { hitTimes, pulseAt, sinceHit } from './hits.ts';
 import type { Voice } from './hits.ts';
 import { DOTS, PIXELS, SMOOTH, field } from './instruments.ts';
@@ -13,7 +15,7 @@ import { INSET, WORDS, drawWords, plain, random, write } from './words.ts';
 
 export const SCENES: Record<string, string> = {
   none: 'None', haze: 'Haze', road: 'Night road', contours: 'Contours', waterfall: 'Waterfall', ridge: 'Ridgeline', lissajous: 'Lissajous',
-  current: 'Current', helicorder: 'Helicorder', culture: 'Culture', constellation: 'Constellation', orbit: 'Orbit', ink: 'Ink',
+  current: 'Current', helicorder: 'Helicorder', culture: 'Culture', ferrofluid: 'Ferrofluid', magnet: 'Magnet map', dungeon: 'Dungeon', runner: 'Runner', constellation: 'Constellation', orbit: 'Orbit', ink: 'Ink',
   squares: 'Squares', dots: 'Dots', lines: 'Lines', ripple: 'Ripple', oscilloscope: 'Oscilloscope', 'audience-drums': 'Drum chart',
 };
 export const EFFECTS: Record<string, string> = { none: 'None', glitch: 'Glitch', chroma: 'Color split', tracking: 'Worn tape' };
@@ -54,6 +56,8 @@ function box(pen: Pen, x: number, y: number, halfW: number, halfH: number, wobbl
 // full is the whole screen. The rest leaves room for words along the bottom.
 interface Beat { full: { w: number; h: number }; low: boolean; beats: number; sx: number; sy: number; x: number; y: number; w: number; h: number; m: number; time: number; bar: number; pads: number; through: number; on: (v: Voice) => boolean; pulse: (v: Voice) => number; since: (v: Voice) => number }
 
+const SMOOTH_SCENES = { ...SMOOTH, ...FLUID };
+const PIXEL_SCENES = { ...PIXELS, ...GAMES };
 const SHAPES: Record<string, (pen: Pen, b: Beat, track: Track, position: number) => void> = {
   none() {},
   // A soft pattern that drifts. The kick pushes it outward.
@@ -192,11 +196,15 @@ const SHAPES: Record<string, (pen: Pen, b: Beat, track: Track, position: number)
 
 export type Scene =
   | { kind: 'idle' }
+  | { kind: 'card' } // for fitting the picture to the TV
   | { kind: 'song'; track: Track; position: number; image?: CanvasImageSource & { width?: number; height?: number; displayWidth?: number; displayHeight?: number } | null }
   | { kind: 'countdown'; label: string; left: number; total: number; message: string };
 
 const surface = () => { const c = document.createElement('canvas'); return { c, pen: c.getContext('2d')! }; };
 const size = ({ c }: { c: HTMLCanvasElement }, w: number, h: number) => { if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } };
+
+// These cover the whole screen, past the edges the TV cuts off. The rest stay inside them.
+const BLEEDS = ['haze', 'road', 'culture', 'contours', 'current', 'ferrofluid', 'magnet', 'dungeon'];
 
 // One of these per screen. It draws lit parts of the picture in one color on black.
 export class Artist {
@@ -207,17 +215,25 @@ export class Artist {
   private layer = surface();
   private ink = '#fff'; // everything is drawn in white, and colored at the end
 
+  edges = 0; // the share of each side the TV cuts off
+  whole = false; // fit all of an image in, instead of filling the screen with it
+
   constructor(canvas: HTMLCanvasElement) { this.canvas = canvas; this.out = canvas.getContext('2d')!; }
 
   draw(scene: Scene) {
     const scale = Math.min(window.devicePixelRatio, 1080 / Math.max(1, this.canvas.clientHeight)); // sharp enough for a TV, and quick
-    const w = Math.max(1, Math.round(this.canvas.clientWidth * Math.max(scale, 1)));
-    const h = Math.max(1, Math.round(this.canvas.clientHeight * Math.max(scale, 1)));
-    for (const s of [{ c: this.canvas }, this.picture, this.layer]) size(s, w, h);
+    const fullW = Math.max(1, Math.round(this.canvas.clientWidth * Math.max(scale, 1)));
+    const fullH = Math.max(1, Math.round(this.canvas.clientHeight * Math.max(scale, 1)));
+    for (const s of [{ c: this.canvas }, this.picture, this.layer]) size(s, fullW, fullH);
+    // Everything is laid out in the part that can be seen, from its own top left corner.
+    const [left, top] = [Math.round(fullW * this.edges), Math.round(fullH * this.edges)];
+    const [w, h] = [fullW - left * 2, fullH - top * 2];
     const { pen } = this.picture;
     const now = performance.now() / 1000;
+    const inset = this.edges ? 9 : INSET; // in chunky pixels. More when nobody has said what the TV cuts off
     pen.setTransform(1, 0, 0, 1, 0, 0); pen.globalAlpha = 1; pen.globalCompositeOperation = 'source-over'; pen.filter = 'none';
-    pen.fillStyle = '#000'; pen.fillRect(0, 0, w, h);
+    pen.fillStyle = '#000'; pen.fillRect(0, 0, fullW, fullH);
+    pen.translate(left, top);
     const colors = scene.kind === 'song' ? momentAt(scene.track, scene.position).section.look : { ink: AMBER, color: false };
     const original = scene.kind === 'song' && Boolean(scene.image) && colors.color; // an image keeping its own colors
     this.ink = original ? colors.ink : '#fff';
@@ -226,8 +242,9 @@ export class Artist {
     let lit = false;
     let effect = 'none';
     let beat = { index: 0, age: Infinity, inBar: 0, bar: 0 };
-    if (scene.kind === 'idle') this.snow(pen, w, h, now);
-    if (scene.kind === 'countdown') this.countdown(pen, scene, w, h);
+    if (scene.kind === 'idle') { pen.translate(-left, -top); this.snow(pen, fullW, fullH, now); }
+    if (scene.kind === 'card') this.card(pen, w, h);
+    if (scene.kind === 'countdown') this.countdown(pen, scene, inset, w, h);
     if (scene.kind === 'song') {
       const { track, position, image } = scene;
       const m = momentAt(track, position);
@@ -247,21 +264,21 @@ export class Artist {
       } else if (image) {
         lit = false;
         const [iw, ih] = [Number(image.displayWidth ?? image.width), Number(image.displayHeight ?? image.height)];
-        const zoom = Math.max(w / iw, h / ih);
+        const zoom = this.whole ? Math.min(w / iw, h / ih) : Math.max(fullW / iw, fullH / ih);
         if (!look.color) pen.filter = 'grayscale(1) contrast(1.2) brightness(1.1)';
         pen.drawImage(image, (w - iw * zoom) / 2, (h - ih * zoom) / 2, iw * zoom, ih * zoom);
         pen.filter = 'none';
-        if (!look.color) { pen.globalCompositeOperation = 'multiply'; pen.fillRect(0, 0, w, h); pen.globalCompositeOperation = 'source-over'; }
-        if (strip !== undefined) this.shapes(pen, 'none', words, track, position, w, h);
+        if (!look.color) { pen.globalCompositeOperation = 'multiply'; pen.fillRect(-left, -top, fullW, fullH); pen.globalCompositeOperation = 'source-over'; }
+        if (strip !== undefined) this.shapes(pen, 'none', words, track, position, w, h, left, top, inset);
       } else {
         // A part with nothing to sing still needs something to look at.
         const empty = look.scene === 'none' && look.words !== 'none' && !lines.length;
-        this.shapes(pen, empty ? 'oscilloscope' : words !== 'none' && strip === undefined ? 'none' : look.scene, words, track, position, w, h);
+        this.shapes(pen, empty ? 'oscilloscope' : words !== 'none' && strip === undefined ? 'none' : look.scene, words, track, position, w, h, left, top, inset);
       }
     }
 
-    this.finish(effect, beat, w, h, now, lit);
-    if (!original) this.color(colors, w, h);
+    this.finish(effect, beat, fullW, fullH, now, lit);
+    if (!original) this.color(colors, fullW, fullH);
   }
 
   // Draws small, then blows it up.
@@ -279,30 +296,36 @@ export class Artist {
   }
 
   // Smooth ones are drawn straight onto the picture.
-  private shapes(target: Pen, scene: string, words: string, track: Track, position: number, w: number, h: number) {
-    this.onPixels(target, w, h, (pen, sw, sh) => {
-      const strip = WORDS[words]?.strip ?? 0;
-      const room = sh - (strip && strip + 4);
-      const m = Math.min(sw, room) * 0.86;
-      pen.lineJoin = 'round';
-      const since = (v: Voice) => sinceHit(track, v, position);
-      const pulse = (v: Voice) => pulseAt(track, v, position);
-      const moment = momentAt(track, position);
-      const { section, bar } = moment;
-      const through = (position - section.start) / (section.end - section.start);
-      const beats = position / track.beat;
-      const view = { w: sw, h: sh, room, track, position, beats, through, pulse };
-      const smooth = (draw: () => void) => { target.save(); target.scale(w / sw, h / sh); target.lineJoin = 'round'; draw(); target.restore(); };
-      if (SMOOTH[scene]) smooth(() => SMOOTH[scene](target, view));
-      else if (PIXELS[scene]) PIXELS[scene](pen, view);
-      else (SHAPES[scene] ?? SHAPES.constellation)(pen, {
-        full: { w: sw, h: sh }, low: strip > 0, beats,
-        x: sw / 2, y: room / 2, w: sw * 0.88, h: room * 0.86, m, sx: (sw * 0.88) / m, sy: (room * 0.86) / m, time: position, bar, pads: [6, 4, 6, 8][section.pad],
-        through, since, on: (v) => since(v) < HOLD[v], pulse,
-      }, track, position);
-      if (WORDS[words]?.smooth) smooth(() => drawHello(target, track, moment, position, sw, sh));
-      else if (words !== 'none') drawWords(pen, words, track, moment, position, sw, sh);
-    });
+  private shapes(target: Pen, scene: string, words: string, track: Track, position: number, w: number, h: number, left: number, top: number, inset: number) {
+    const { pen, c } = this.pixels;
+    const px = Math.min(w, h) / ROWS;
+    const [seenW, seenH] = [Math.round(w / px), Math.round(h / px)]; // what can be seen
+    const [x, y] = BLEEDS.includes(scene) ? [Math.ceil(left / px), Math.ceil(top / px)] : [0, 0]; // and how far the scene goes past it
+    const [sw, sh] = [seenW + x * 2, seenH + y * 2];
+    const [sx, sy] = [w / seenW, h / seenH];
+    const smooth = (dx: number, dy: number, draw: () => void) => { target.save(); target.translate(-dx * sx, -dy * sy); target.scale(sx, sy); target.lineJoin = 'round'; draw(); target.restore(); };
+    size(this.pixels, sw, sh); pen.clearRect(0, 0, sw, sh); pen.fillStyle = pen.strokeStyle = this.ink; pen.lineJoin = 'round';
+    const strip = WORDS[words]?.strip ?? 0;
+    const room = sh - y - (strip && strip + 4);
+    const m = Math.min(sw, room) * 0.86;
+    const since = (v: Voice) => sinceHit(track, v, position);
+    const pulse = (v: Voice) => pulseAt(track, v, position);
+    const moment = momentAt(track, position);
+    const { section, bar } = moment;
+    const through = (position - section.start) / (section.end - section.start);
+    const beats = position / track.beat;
+    const view = { w: sw, h: sh, room, track, position, beats, through, pulse };
+    if (SMOOTH_SCENES[scene]) smooth(x, y, () => SMOOTH_SCENES[scene](target, view));
+    else if (PIXEL_SCENES[scene]) PIXEL_SCENES[scene](pen, view);
+    else (SHAPES[scene] ?? SHAPES.constellation)(pen, {
+      full: { w: sw, h: sh }, low: strip > 0, beats,
+      x: sw / 2, y: room / 2, w: sw * 0.88, h: room * 0.86, m, sx: (sw * 0.88) / m, sy: (room * 0.86) / m, time: position, bar, pads: [6, 4, 6, 8][section.pad],
+      through, since, on: (v) => since(v) < HOLD[v], pulse,
+    }, track, position);
+    target.imageSmoothingEnabled = false; target.drawImage(c, -x * sx, -y * sy, sw * sx, sh * sy); target.imageSmoothingEnabled = true;
+    if (words === 'none') return;
+    if (WORDS[words]?.smooth) smooth(0, 0, () => drawHello(target, track, moment, position, seenW, seenH));
+    else this.onPixels(target, w, h, () => drawWords(pen, words, track, moment, position, seenW, seenH, inset));
   }
 
   private snow(pen: Pen, w: number, h: number, now: number) {
@@ -325,9 +348,19 @@ export class Artist {
     pen.imageSmoothingEnabled = true;
   }
 
-  private countdown(target: Pen, { label, left, total, message }: Extract<Scene, { kind: 'countdown' }>, w: number, h: number) {
+  // An outline at the very edge, and a circle that's only round if the shape is right.
+  private card(pen: Pen, w: number, h: number) {
+    const line = h * 0.012;
+    pen.lineWidth = line;
+    pen.strokeRect(line / 2, line / 2, w - line, h - line);
+    pen.beginPath(); pen.arc(w / 2, h / 2, h * 0.36, 0, TAU); pen.stroke();
+    pen.font = FACES.sans.font(h * 0.05); pen.textAlign = 'center'; pen.textBaseline = 'middle';
+    ['The circle', 'should be round.', '', 'The outline should', 'just be showing.'].forEach((s, i) => pen.fillText(s, w / 2, h * (0.5 + (i - 2) * 0.065)));
+  }
+
+  private countdown(target: Pen, { label, left, total, message }: Extract<Scene, { kind: 'countdown' }>, inset: number, w: number, h: number) {
     this.onPixels(target, w, h, (pen, sw, sh) => {
-      const width = sw - INSET * 2;
+      const width = sw - inset * 2;
       const center = (text: string, middle: number, most: number, widest = text.length) => {
         const k = Math.max(1, Math.min(most, Math.floor(width / (widest * 6 - 1))));
         write(pen, text, Math.round((sw - (text.length * 6 - 1) * k) / 2), Math.round(sh * middle - 3.5 * k), k);
@@ -342,7 +375,7 @@ export class Artist {
       pen.lineWidth = 1;
       pen.strokeRect(x + 0.5, y + 0.5, wide - 1, 10);
       for (let i = 0; i < Math.round((1 - left / total) * blocks); i++) pen.fillRect(x + 3 + i * step, y + 3, step - 1, 5);
-      if (message) drawBig(pen, message, 'sans', INSET, Math.round(sh * 0.74), width, Math.round(sh * 0.2), { center: true, most: 30 });
+      if (message) drawBig(pen, message, 'sans', inset, Math.round(sh * 0.74), width, Math.round(sh * 0.2), { center: true, most: 30 });
     });
   }
 

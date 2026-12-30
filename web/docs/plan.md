@@ -114,7 +114,7 @@ Edited in the same app, on phone or laptop, from a Visuals tab on each song.
   style, plus effects and clip volume
 - The drawn style is two separate choices, a scene and words:
   - Scenes: `haze`, `road`, `contours`, `waterfall`, `ridge`, `lissajous`, `current`,
-    `helicorder`, `culture`, `lines`, `orbit`, `ripple`, `squares`, `dots`, `ink`,
+    `helicorder`, `culture`, `ferrofluid`, `magnet`, `dungeon`, `runner`, `lines`, `orbit`, `ripple`, `squares`, `dots`, `ink`,
     `oscilloscope`, `constellation`, and a drum chart that replaces the audience
     drumming game
   - Words along the bottom, over any scene or image: `subtitle`, `dialogue`, `sign`

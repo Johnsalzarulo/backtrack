@@ -6,11 +6,12 @@ import { getMedia, isVideo, plainName } from './media.ts';
 import type { Countdown, Library, SetItem, SetList, Song, Video } from './model.ts';
 import { Clips, clipAt } from './stage.ts';
 import type { StageItem } from './stage.ts';
-import { tvShape } from './tvWindow.ts';
+import { windowShape } from './tvWindow.ts';
 
 export const CHANNEL = 'backtrack-show';
-export type FromShow = { type: 'item'; item: StageItem | null } | { type: 'state'; playing: boolean; position: number; at: number };
-export type FromTv = { type: 'hello' } | { type: 'bye' } | { type: 'alive'; shape: number; full: boolean } | { type: 'key'; key: string };
+export const VERSION = import.meta.url; // the built file's name, which changes whenever the code does
+export type FromShow = { type: 'item'; item: StageItem | null } | { type: 'state'; playing: boolean; position: number; at: number; card: boolean };
+export type FromTv = { type: 'hello' } | { type: 'bye' } | { type: 'alive'; shape: number; full: boolean; version: string } | { type: 'key'; key: string };
 export const KEYS = [' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 
 export interface ShowItem {
@@ -57,6 +58,8 @@ export class Show {
   error = '';
   tvSeen = 0;
   tvFull = false;
+  tvDiffers = false; // the TV window is running another version of the app
+  card = false; // the TV shows the test card. The music carries on
   onChange = () => {};
   readonly player: Player;
   readonly items: ShowItem[];
@@ -89,7 +92,8 @@ export class Show {
       this.tvSeen = Date.now();
       if (data.type === 'hello') this.sendItem();
       if (data.type === 'alive' && data.full !== this.tvFull) { this.tvFull = data.full; this.changed(); }
-      if (data.type === 'alive' && Math.abs(data.shape - tvShape()) > 0.01) { localStorage.setItem('tvShape', String(data.shape)); this.changed(); }
+      if (data.type === 'alive' && (data.version !== VERSION) !== this.tvDiffers) { this.tvDiffers = !this.tvDiffers; this.changed(); }
+      if (data.type === 'alive' && Math.abs(data.shape - windowShape()) > 0.01) { localStorage.setItem('tvShape', String(data.shape)); this.changed(); }
       if (data.type === 'key') this.press(data.key);
       if (!wasOpen) this.changed();
     };
@@ -103,7 +107,7 @@ export class Show {
 
   private send(message: FromShow) { this.channel.postMessage(message); }
   private sendItem() { this.send({ type: 'item', item: this.item?.stage ?? null }); this.sendState(); }
-  private sendState() { this.send({ type: 'state', playing: this.live, position: this.position, at: Date.now() }); }
+  private sendState() { this.send({ type: 'state', playing: this.live, position: this.position, at: Date.now(), card: this.card }); }
   // The phone or computer paused the sound, for a call or another app.
   get interrupted() { return this.playing && this.player.paused; }
   // False while sounds are still loading.
@@ -117,6 +121,8 @@ export class Show {
     if (this.queued !== null && !this.player.jumping) { this.queued = null; this.onChange(); }
     this.clips.sync(this.live && item?.kind === 'song' ? clipAt(item.track!, this.player.position) : null);
   }
+
+  showCard(card: boolean) { this.card = card; this.changed(); }
 
   private changed() { this.sendState(); this.onChange(); }
 

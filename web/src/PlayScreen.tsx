@@ -6,13 +6,14 @@ import { loadBand } from './engine.ts';
 import type { Player } from './engine.ts';
 import { fetchMedia, keyOf, neededMedia, useMedia, useSharing } from './media.ts';
 import type { SetList, Song } from './model.ts';
-import { Meter, Rule, clock } from './parts.tsx';
+import { Levels, Meter, Rule, clock } from './parts.tsx';
 import { Playing, useKeepAwake } from './Playing.tsx';
 import { KEYS, Show, lineUp } from './show.ts';
 import type { ShowItem, ShowOptions } from './show.ts';
 import { Stage } from './stage.ts';
 import { getLibrary } from './store.ts';
-import { openTv, tvShape } from './tvWindow.ts';
+import { CRT, FLAT, openTv, setTvPicture, tvPicture, tvShape } from './tvWindow.ts';
+import type { TvPicture } from './tvWindow.ts';
 import { sinceHit } from './hits.ts';
 
 // A phone has no room for the TV's picture, and nothing to plug a TV into.
@@ -78,13 +79,17 @@ export function PlayScreen({ player, set, songs, single, options, offline }: { p
   const part = parts[show.part];
   // Going back is one step in the browser's history when that's where this came from.
   const leave = back ? { href: back, onClick: (e: MouseEvent) => { e.preventDefault(); history.back(); } } : { href: single ? `#/song/${set.id}` : `#/set/${set.id}` };
+  // Two versions can disagree about what to draw, so get both windows onto the same one.
+  const differs = show.tvOpen && show.tvDiffers;
+  const match = () => { openTv()?.location.reload(); location.reload(); };
   return (
     <div className={`show${playing ? '' : ' stopped'}`}>
       <header className="show-top">
         {(single || !playing) && <a {...leave}>← {single ? 'Back' : set.title}</a>}
         <b>{item?.title ?? 'Empty set'}</b>
         {show.error && <span className="warn" role="alert">{show.error}</span>}
-        {!small && <button className={show.tvOpen || single ? '' : 'warn'} onClick={openTv}>{!show.tvOpen ? 'TV off. Open it' : show.tvFull ? 'TV on' : 'TV on. Click it to fill the screen'}</button>}
+        {!small && differs && <button className="warn" disabled={playing} onClick={match}>{playing ? 'TV is on another version. Stop to fix it' : 'TV is on another version. Reload both'}</button>}
+        {!small && !differs && <button className={show.tvOpen || single ? '' : 'warn'} onClick={openTv}>{!show.tvOpen ? 'TV off. Open it' : show.tvFull ? 'TV on' : 'TV on. Click it to fill the screen'}</button>}
       </header>
       <div className="show-main">
         {interrupted && <button className="primary" onClick={() => show.press(' ')}>Something paused the sound. Tap to continue.</button>}
@@ -115,7 +120,7 @@ export function PlayScreen({ player, set, songs, single, options, offline }: { p
         )}
       </nav>
       <aside className="show-side">
-        {!small && <><Mirror show={show} here={here} /><Signals show={show} /></>}
+        {!small && <><Mirror show={show} here={here} />{show.tvOpen && <TvSettings show={show} />}<Signals show={show} /></>}
         {!single && (
           <ol aria-label="Set">
             {items.map((it, i) => (
@@ -126,6 +131,29 @@ export function PlayScreen({ player, set, songs, single, options, offline }: { p
         {parts.length > 1 && <Parts show={show} names={parts.map((p) => p.name)} />}
         {!small && <p className="dim">Keys: Space starts and stops. {!single && '← → move through the set. '}↑ ↓ move through the parts. T opens the TV window, and T again fills the screen.</p>}
       </aside>
+    </div>
+  );
+}
+
+// Fits the picture to the TV. It all works while playing, so it can be tuned by eye.
+const EDGES = [0, 2, 4, 6, 8, 10];
+function TvSettings({ show }: { show: Show }) {
+  const [open, setOpen] = useState(false);
+  const picture = tvPicture();
+  const set = (change: Partial<TvPicture>) => { setTvPicture({ ...picture, ...change }); show.onChange(); };
+  useEffect(() => () => show.showCard(false), [show]); // never left on the TV with no way to turn it off
+  return (
+    <div className="tv-settings">
+      <button aria-expanded={open} onClick={() => { if (open) show.showCard(false); setOpen(!open); }}>{open ? 'Close TV settings' : 'TV settings'}</button>
+      {open && (
+        <>
+          <Levels label="Screen" value={picture.screen === 'crt' ? 1 : 0} names={['Flat, projector', 'Old 4:3 TV']} onChange={(i) => set(i ? CRT : FLAT)} />
+          <Levels label="Edges, %" value={EDGES.indexOf(picture.edges)} names={EDGES.map(String)} onChange={(i) => set({ edges: EDGES[i] })} />
+          <Levels label="Videos" value={picture.whole ? 0 : 1} names={['Show all', 'Fill']} onChange={(i) => set({ whole: i === 0 })} />
+          <Levels label="Test card" value={show.card ? 1 : 0} names={['Off', 'On']} onChange={(i) => show.showCard(i === 1)} />
+          {show.card && <p className="dim">Go up in edges until you can see the whole outline on the TV.</p>}
+        </>
+      )}
     </div>
   );
 }
@@ -198,7 +226,9 @@ function Mirror({ show, here }: { show: Show; here: number }) {
   const item = show.item?.stage ?? null;
   useEffect(() => { const s = new Stage(root.current!, () => show.videoShowing); root.current!.append(show.screen); stage.current = s; return () => { s.close(); stage.current = null; }; }, [show]);
   useEffect(() => stage.current?.set(item), [item, here]);
-  useFrame(() => stage.current?.draw(show.live, show.position));
+  const { whole } = tvPicture();
+  useEffect(() => stage.current?.fit({ edges: 0, whole }), [show, whole]);
+  useFrame(() => stage.current?.draw(show.live, show.position, show.card));
   return <div className="preview" style={{ aspectRatio: tvShape() }} ref={root} />;
 }
 

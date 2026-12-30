@@ -1,12 +1,15 @@
 // Keeps the whole app and every sound on the device. The build fills in FILES
 // with a fingerprint for each one, so an update only downloads what changed.
+// An update then waits until it's asked for, or every window is closed. Otherwise a TV
+// window opened after it would run newer code than the window telling it what to draw.
 const FILES = __FILES__;
 const CACHE = 'backtrack';
+const PATIENT = 'backtrack-waits'; // exists once the app has a version that knows to ask
 const keyFor = (path) => `${path}?v=${FILES[path]}`;
 
 self.addEventListener('install', (e) => {
-  self.skipWaiting();
   e.waitUntil((async () => {
+    if (!(await caches.has(PATIENT))) self.skipWaiting();
     const cache = await caches.open(CACHE);
     await Promise.all(Object.keys(FILES).map(async (path) => {
       if (await cache.match(keyFor(path))) return;
@@ -16,8 +19,10 @@ self.addEventListener('install', (e) => {
     }));
   })());
 });
+self.addEventListener('message', (e) => { if (e.data === 'update') self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
+    await caches.open(PATIENT);
     const cache = await caches.open(CACHE);
     const wanted = new Set(Object.keys(FILES).map((path) => new URL(keyFor(path), location).href));
     for (const request of await cache.keys()) if (!wanted.has(request.url)) await cache.delete(request);

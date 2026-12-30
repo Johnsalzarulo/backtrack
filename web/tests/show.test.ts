@@ -6,7 +6,9 @@ import type { Library, Visuals } from '../src/model.ts';
 import { lineUp } from '../src/show.ts';
 import { clipAt, steer } from '../src/stage.ts';
 import { LETTERS, written } from '../src/hello.ts';
-import { hitBetween, sinceHit } from '../src/hits.ts';
+import { FLUID, bodies, outlines } from '../src/fluid.ts';
+import { GAMES, cactusTimes, jumpHeight } from '../src/games.ts';
+import { hitBetween, hitsBetween, sinceHit } from '../src/hits.ts';
 import { PIXELS, SMOOTH } from '../src/instruments.ts';
 import { EFFECTS, SCENES } from '../src/visuals.ts';
 import { layOut } from '../src/bigType.ts';
@@ -112,7 +114,7 @@ test('big lyrics fit, keep every word, and break into even rows', () => {
 });
 
 test('every instrument scene can be chosen', () => {
-  for (const scene of [...Object.keys(PIXELS), ...Object.keys(SMOOTH)]) expect(SCENES).toHaveProperty(scene);
+  for (const scene of [...Object.keys(PIXELS), ...Object.keys(SMOOTH), ...Object.keys(FLUID), ...Object.keys(GAMES)]) expect(SCENES).toHaveProperty(scene);
 });
 
 test('a hit belongs to only one line of the ridges', () => {
@@ -131,5 +133,23 @@ test('the cursive font has every letter the songs use, and finishes each line in
       expect(line.typed.split(' ')).toHaveLength(line.words.length);
       expect(Math.min(...written(line, line.beats))).toBe(1);
     }
+  }
+});
+
+test('the runner is at the top of its jump for every cactus', () => {
+  for (const { track } of items) if (track) for (const time of cactusTimes(track, 0, track.duration)) expect(jumpHeight(track, time)).toBeCloseTo(1);
+});
+
+test('every part of every song has something for the runner to jump', () => {
+  for (const { track } of items) for (const s of track?.sections ?? []) expect(cactusTimes(track!, s.start, s.end - 0.001).length).toBeGreaterThan(0);
+});
+
+test('the ferrofluid never runs together into one big blob', () => {
+  for (const { track } of items) if (track) for (let position = 0; position < track.duration; position += track.duration / 40) {
+    const view = { w: 288, h: 216, room: 216, track, position, beats: position / track.beat, through: 0.5, pulse: () => 0 };
+    const kicks = hitsBetween(track, 'kick', position - 7, position).map(({ time, id }) => ({ ago: position - time, id }));
+    const { loops } = outlines(bodies(view, kicks), 288, 216);
+    const area = (loop: [number, number][]) => Math.abs(loop.reduce((sum, [x, y], i) => { const [a, b] = loop[(i + 1) % loop.length]; return sum + x * b - a * y; }, 0)) / 2;
+    expect(loops.filter((loop) => area(loop) > 1000).length).toBeGreaterThan(1);
   }
 });

@@ -92,8 +92,9 @@ export function linesIn({ section }: Moment, beat: number): Line[] {
   return known.get(section)!;
 }
 
-// Draws one of the pixel styles on a screen of w by h chunky pixels.
-export function drawWords(pen: Pen, style: string, track: Track, m: Moment, position: number, w: number, h: number) {
+// Draws one of the pixel styles on a screen of w by h chunky pixels. The big ones go
+// as close to its edges as `inset`.
+export function drawWords(pen: Pen, style: string, track: Track, m: Moment, position: number, w: number, h: number, inset = INSET) {
   const ink = pen.fillStyle;
   const erase = (x: number, y: number, wide: number, tall: number) => { pen.fillStyle = '#000'; pen.fillRect(x, y, wide, tall); pen.fillStyle = ink; };
   const frame = (x: number, y: number, wide: number, tall: number, k: number) => {
@@ -132,13 +133,13 @@ export function drawWords(pen: Pen, style: string, track: Track, m: Moment, posi
     return { rows: rows.slice(top, top + most), first: rows.slice(0, top).flat().length };
   };
 
-  if (style === 'lyrics-line') drawBig(pen, m.section.lines[m.line], 'sans', INSET, INSET, inner, h - INSET * 2);
-  if (style === 'lyrics-block') drawBig(pen, m.section.lines.join('\n'), 'serif', INSET, INSET, inner, h - INSET * 2);
+  if (style === 'lyrics-line') drawBig(pen, m.section.lines[m.line], 'sans', inset, inset, w - inset * 2, h - inset * 2);
+  if (style === 'lyrics-block') drawBig(pen, m.section.lines.join('\n'), 'serif', inset, inset, w - inset * 2, h - inset * 2);
 
   // The subtitle, as big as it goes.
   if (style === 'shout') {
-    const k = Math.max(2, dotSize(line.words, inner, h - INSET * 2, 9));
-    const rows = balance(line.words, columnsIn(inner, k));
+    const k = Math.max(2, dotSize(line.words, w - inset * 2, h - inset * 2, 9));
+    const rows = balance(line.words, columnsIn(w - inset * 2, k));
     const top = Math.round((h - (rows.length * 9 - 2) * k) / 2);
     rows.forEach((row, r) => {
       const text = row.join(' ');
