@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { barCount, compilePart, lineEnds, loadBand } from './engine.ts';
 import type { Player } from './engine.ts';
-import { Drums } from './Drums.tsx';
+import { Band } from './Band.tsx';
 import { ROOTS, linesOf, newId, pitchClass, progressionOf, realign } from './model.ts';
-import type { Chord, Level, Section, Song } from './model.ts';
-import { Confirm, Levels, Number, Rule, Tabs, Text } from './parts.tsx';
+import type { Chord, Section, Song } from './model.ts';
+import { Confirm, Number, Rule, Tabs, Text } from './parts.tsx';
 import { SectionLook } from './Look.tsx';
 import { useKeepAwake } from './Playing.tsx';
 import { UndoButton } from './SongScreen.tsx';
@@ -84,12 +84,10 @@ export function SectionScreen({ song, section, tab, player, onPlay }: { song: So
 
       {now === 'band' && <section className="card">
         <Rule>Band</Rule>
-        <Drums song={song} section={section} player={player} looping={looping} onChange={(values) => set('drums', values)} />
-        <Levels label="Pad" value={section.pad} names={['Off', 'Hold', 'Pulse', 'Arp']} onChange={(v) => set('pad', { pad: v as Level })} />
-        <Levels label="Bass" value={section.bass} names={['Off', '1', '1+3', 'All 4']} onChange={(v) => set('bass', { bass: v as Level })} />
+        <Band song={song} section={section} player={player} looping={looping} onChange={set} />
       </section>}
 
-      {now === 'visuals' && <SectionLook song={song} section={section} onChange={(tag, visuals) => set(`look ${tag}`, { visuals })} />}
+      {now === 'visuals' && <SectionLook song={song} section={section} />}
 
       {now === 'part' && <section className="card">
         <Rule>Part</Rule>

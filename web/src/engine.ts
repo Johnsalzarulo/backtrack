@@ -1,10 +1,11 @@
 // Turns a song into a timed list of notes and plays it with Web Audio. The note
 // rules match the Mac app's Generators.swift, Clock.swift, and AudioEngine.swift.
-import { DRUMS, barsOf, beatOf, linesOf, parseChord, progressionOf, stepsOf } from './model.ts';
+import { barsOf, linesOf, parseChord, progressionOf } from './model.ts';
+import { DRUMS, beatOf, lineOf, stepsOf, stepsOfLine } from './patterns.ts';
 import type { Countdown, Level, Pattern, Section, Song, Sounds } from './model.ts';
 
 type Voice = 'kick' | 'snare' | 'hh' | 'pad' | 'bass';
-export interface Note { time: number; voice: Voice; velocity: number; pitch?: number; end?: number; countIn?: boolean }
+export interface Note { time: number; voice: Voice; velocity: number; pitch?: number; up?: number; end?: number; attack?: number; quick?: boolean; countIn?: boolean } // up = semitones above where the pitch would land. quick = skip the sound's fade-in
 export interface TrackSection { id: string; name: string; start: number; end: number; bars: number; bar: number; cells: string[]; lines: string[]; lineEnds: number[]; pad: Level; look: Look } // lineEnds: 0 to 1 through the section
 export interface Look { style: string; effect: string; lit: boolean; color: boolean; images: string[]; every: 'bar' | 'beat'; clip?: string; clipVolume: number }
 export interface Track { title: string; beat: number; countInBeats: number; sections: TrackSection[]; events: Note[]; duration: number }
@@ -21,6 +22,19 @@ function padNotes(level: Level, root: number, minor: boolean, tick: number, chan
 }
 
 const BASS_EVERY = [0, 16, 8, 4];
+
+// The notes one step of a bass or pad line plays: pitch, semitones up, and velocity.
+function lineNotes(voice: 'pad' | 'bass', step: string, root: number, minor: boolean, wide?: boolean): [number, number, number][] {
+  const third = minor ? 3 : 4;
+  if (voice === 'bass') return step === '.' ? [] : [[root, { R: 0, 3: third, 5: 7, 8: 12 }[step] ?? 0, 1]];
+  const [low, middle, high] = [root, (root + third) % 12, (root + 7) % 12];
+  if (step === 'X' || step === 'x') {
+    const loud = step === 'X' ? 0.45 : 0.18;
+    return wide ? [[low, -12, loud], [high, 0, loud], [middle, 12, loud], [low, 12, loud * 0.6]] : [[low, 0, loud], [middle, 0, loud], [high, 0, loud]];
+  }
+  const one = { R: [low, 0], 3: [middle, 0], 5: [high, 0], 8: [low, 12] }[step];
+  return one ? [[one[0], one[1], 0.8]] : [];
+}
 
 // Plays from `from` (a position in song.sections) to the end, after the count-in.
 // Times are in seconds from the start of the count-in.
@@ -57,6 +71,26 @@ export function compile(song: Song, patterns: Pattern[], from = 0): Track {
     const lines = linesOf(section.lyrics);
     sections.push({ id: section.id, name: section.name, start: time, end: time + bars * bar, bars, bar, cells, lines, lineEnds: lineEnds(section, lines.length), pad: section.pad, look: lookOf(song, section) });
     release(time);
+    const written = { pad: lineOf(section, 'pad'), bass: lineOf(section, 'bass') };
+    const steps = { pad: stepsOfLine(written.pad, pattern.kick), bass: stepsOfLine(written.bass, pattern.kick) };
+    // Each note of a line takes over from the one before, so they never pile up.
+    const hit = (voice: 'pad' | 'bass', tick: number, at: number, b: number) => {
+      const { steps: word, short, wide } = written[voice];
+      const symbol = cells[b % cells.length];
+      if (word === 'hold' && b && symbol === cells[(b - 1) % cells.length]) return;
+      const { root, minor } = parseChord(symbol);
+      const notes = lineNotes(voice, steps[voice][tick], root, minor, wide);
+      if (!notes.length) return;
+      for (const note of ringing[voice]) note.end = at;
+      ringing[voice].length = 0;
+      const attack = voice === 'bass' ? 0.012 : short ? 0.015 : 0.06;
+      const end = short ? Math.min(at + (voice === 'pad' ? 0.45 : 0.22) * beat, time + (b + 1) * bar) : Infinity;
+      for (const [pitch, up, velocity] of notes) {
+        const note: Note = { time: at, voice, velocity, pitch, up, end, attack, quick: voice === 'pad' && word !== 'hold' };
+        events.push(note);
+        if (!short) ringing[voice].push(note);
+      }
+    };
     for (let b = 0; b < bars; b++) {
       const symbol = cells[b % cells.length];
       const { root, minor } = parseChord(symbol);
@@ -65,8 +99,10 @@ export function compile(song: Song, patterns: Pattern[], from = 0): Track {
       for (let tick = 0; tick < 16; tick++) {
         const at = time + b * bar + (tick * beat) / 4;
         for (const { voice, grid } of drums) if (grid[tick]) events.push({ time: at, voice, velocity: grid[tick] });
-        for (const [pitch, velocity] of padNotes(section.pad, root, minor, tick, changed)) ring('pad', at, pitch, velocity);
-        if (section.bass && tick % BASS_EVERY[section.bass] === 0) ring('bass', at, root, 1);
+        if (section.padLine) hit('pad', tick, at, b);
+        else for (const [pitch, velocity] of padNotes(section.pad, root, minor, tick, changed)) ring('pad', at, pitch, velocity);
+        if (section.bassLine) hit('bass', tick, at, b);
+        else if (section.bass && tick % BASS_EVERY[section.bass] === 0) ring('bass', at, root, 1);
       }
     }
     time += bars * bar;
@@ -174,6 +210,25 @@ export async function loadBand(song: Song, sounds: Sounds): Promise<Band> {
   return Object.fromEntries(loaded) as Band;
 }
 
+// How long a sound takes to fade in. Some pads take seconds, too slow for a short note.
+const rises = new WeakMap<AudioBuffer, number>();
+function riseOf(buffer: AudioBuffer): number {
+  if (!rises.has(buffer)) {
+    const data = buffer.getChannelData(0);
+    const size = Math.round(buffer.sampleRate / 50);
+    const loud: number[] = [];
+    for (let from = 0; from + size <= data.length && loud.length < 200; from += size) { // the first 4 seconds
+      let sum = 0;
+      for (let i = from; i < from + size; i++) sum += data[i] ** 2;
+      loud.push(Math.sqrt(sum / size));
+    }
+    const enough = Math.max(...loud) * 0.6;
+    const at = loud.findIndex((l) => l >= enough);
+    rises.set(buffer, at < 3 ? 0 : at / 50);
+  }
+  return rises.get(buffer)!;
+}
+
 // Takes the shortest way to the target note, so a sound keeps its register.
 export function rateFor(pitch: number, note: number, octave: number) {
   let shift = pitch - note;
@@ -196,13 +251,13 @@ export function playNote(ctx: BaseAudioContext, output: AudioNode, band: Band, n
   source.buffer = buffer;
   source.connect(gain).connect(output);
   source.onended = () => gain.disconnect();
-  source.start(at);
+  source.start(at, note.quick ? riseOf(buffer) : 0);
   if (note.pitch === undefined) {
     gain.gain.value = note.velocity;
     return;
   }
-  source.playbackRate.value = rateFor(note.pitch, recorded, octave);
-  const full = at + (note.voice === 'pad' ? 0.15 : 0.012);
+  source.playbackRate.value = rateFor(note.pitch, recorded, octave) * 2 ** ((note.up ?? 0) / 12);
+  const full = at + (note.attack ?? (note.voice === 'pad' ? 0.15 : 0.012));
   const end = Math.max(zero + note.end!, full);
   gain.gain.setValueAtTime(0, at);
   gain.gain.linearRampToValueAtTime(note.velocity, full);

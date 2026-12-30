@@ -1,7 +1,7 @@
 // Songs live in this device's database. Every change is saved as it happens,
 // then shared with the other devices when there's a connection and a login.
 import { useSyncExternalStore } from 'react';
-import { isSet, tidy } from './model.ts';
+import { TAGS, isSet, isSong, isTags, tidy } from './model.ts';
 import type { Doc, Library, SetList, Song } from './model.ts';
 import { combine, markSent, needsSending, toChange } from './sync.ts';
 import type { Local, Shared } from './sync.ts';
@@ -27,8 +27,9 @@ let lastEdit = { id: '', tag: '', at: 0 };
 const makeSnapshot = () => {
   const live = [...records.values()].filter((r) => !r.deleted || r.other);
   return {
-    songs: live.map((r) => r.song).filter((d): d is Song => !isSet(d)).sort((a, b) => a.title.localeCompare(b.title)),
+    songs: live.map((r) => r.song).filter(isSong).sort((a, b) => a.title.localeCompare(b.title)),
     sets: live.map((r) => r.song).filter(isSet).sort((a, b) => a.title.localeCompare(b.title)),
+    tags: live.map((r) => r.song).find(isTags)?.tags ?? {},
     clashes: live.filter((r) => r.other),
     saveError, syncState,
   };
@@ -161,7 +162,7 @@ const keepVersion = (song: Doc) => { lastVersion.set(song.id, Date.now()); retur
 
 // Edits with the same tag in quick succession, such as typing, undo as one.
 export function edit(id: string, tag: string, change: (song: Song) => Song) {
-  editDoc(id, tag, (doc) => (isSet(doc) ? doc : tidy(change(doc))));
+  editDoc(id, tag, (doc) => (isSong(doc) ? tidy(change(doc)) : doc));
 }
 export function editSet(id: string, tag: string, change: (set: SetList) => SetList) {
   editDoc(id, tag, (doc) => (isSet(doc) ? change(doc) : doc));
@@ -185,6 +186,15 @@ export function undoEdit(id: string) {
 
 export const addDoc = (song: Doc) => put(song);
 
+export function setTags(files: string[], change: (tags: string[]) => string[]) {
+  const tags = { ...snapshot.tags };
+  for (const file of files) {
+    const next = [...new Set(change(tags[file] ?? []))].sort();
+    if (next.length) tags[file] = next; else delete tags[file];
+  }
+  put({ id: TAGS, title: 'Media tags', items: [], tags });
+}
+
 export async function removeDoc(song: Doc) {
   await keepVersion(song);
   write({ ...records.get(song.id)!, song, updatedAt: Date.now(), deleted: true });
@@ -197,7 +207,7 @@ export const versionsOf = async (id: string) =>
 
 export const deletedDocs = () => [...records.values()].filter((r) => r.deleted && !r.other).map((r) => r.song);
 
-export const makeBackup = () => JSON.stringify({ app: 'backtrack', savedAt: new Date().toISOString(), songs: snapshot.songs, sets: snapshot.sets }, null, 1);
+export const makeBackup = () => JSON.stringify({ app: 'backtrack', savedAt: new Date().toISOString(), songs: snapshot.songs, sets: snapshot.sets, tags: snapshot.tags }, null, 1);
 
 // Puts back every song and set in the file. The current copy of each goes into its history.
 export async function restoreBackup(text: string): Promise<number> {
@@ -212,5 +222,6 @@ export async function restoreBackup(text: string): Promise<number> {
     if (current) await keepVersion(current.song);
     put(song);
   }
+  for (const [name, tags] of Object.entries((file.tags ?? {}) as Record<string, string[]>)) setTags([name], (now) => [...now, ...tags]);
   return file.songs.length;
 }

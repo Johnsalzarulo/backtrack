@@ -1,12 +1,12 @@
 // Choosing what the audience sees, with a moving preview.
 import { useEffect, useRef, useState } from 'react';
 import { compile, songLength } from './engine.ts';
-import { addMedia, fetchMedia, getMedia, isMedia, isVideo, keyOf, plainName, songMedia, useMedia, useSharing } from './media.ts';
-import type { Section, SetList, Song, Visuals } from './model.ts';
+import { fetchMedia, getMedia, isVideo, keyOf, songMedia, useMedia, useSharing } from './media.ts';
+import type { Section, Song, Visuals } from './model.ts';
 import { Choice, Levels, Rule } from './parts.tsx';
-import { videoOf } from './show.ts';
+import { PartMedia, setLook } from './Picker.tsx';
 import { Stage } from './stage.ts';
-import { getLibrary, useStore } from './store.ts';
+import { getLibrary } from './store.ts';
 import { tvShape } from './tvWindow.ts';
 import { EFFECTS, STYLES } from './visuals.ts';
 
@@ -41,59 +41,19 @@ function Moving({ song, section }: { song: Song; section?: Section }) {
   return <div className="preview" style={{ aspectRatio: tvShape() }} ref={root} />;
 }
 
-// The songs and sets that use a file.
-export const usersOf = (name: string, songs: Song[], sets: SetList[]) => [
-  ...songs.filter((s) => songMedia(s).some((n) => keyOf(n) === keyOf(name))),
-  ...sets.filter((s) => s.items.some((i) => i.kind === 'video' && keyOf(videoOf(i, getLibrary().videos)?.file ?? '') === keyOf(name))),
-];
-
-export function SectionLook({ song, section, onChange }: { song: Song; section: Section; onChange: (tag: string, visuals: Visuals) => void }) {
-  const { songs, sets } = useStore();
-  const have = useMedia();
-  const { files } = useSharing();
+export function SectionLook({ song, section }: { song: Song; section: Section }) {
   const [adding, setAdding] = useState(false);
   const v = section.visuals;
-  const images = v.visuals ?? [];
-  // Leaves out settings that match the default, so the song's own choice applies.
-  const set = (tag: string, values: Visuals) => onChange(tag, Object.fromEntries(Object.entries({ ...v, ...values }).filter(([, x]) => x !== undefined && !(Array.isArray(x) && !x.length))));
-  const missing = (name: string) => !have.has(keyOf(name)) && !files?.has(keyOf(name)) && <span className="wide dim">not on this device</span>;
-  // An image joins the list. A section has one video, so a new one takes its place.
-  const add = (names: string[]) => {
-    const video = names.findLast(isVideo);
-    const more = names.filter((n) => !isVideo(n));
-    set('media', { ...(video && { videoClip: video }), ...(more.length && { visuals: [...images, ...more] }) });
-  };
-  const known = [...new Map([...songs.flatMap(songMedia), ...files?.keys() ?? [], ...have.keys()].reverse().map((n) => [keyOf(n), n])).values()].filter((n) => isMedia(n) && !images.some((i) => keyOf(i) === keyOf(n)) && keyOf(n) !== keyOf(v.videoClip ?? '')).sort((x, y) => keyOf(x).localeCompare(keyOf(y)));
-  const taken = new Set(adding ? known.filter((n) => usersOf(n, songs, sets).some((u) => u.id !== song.id)) : []);
-  const fresh = known.filter((n) => !taken.has(n));
+  const set = (tag: string, values: Visuals) => setLook(song, section, tag, values);
   return (
     <section className="card">
       <Rule>Visuals</Rule>
+      <PartMedia song={song} section={section} open={adding} onOpen={setAdding} />
+      {v.videoClip && <Volume value={v.videoClipVolume ?? 100} onChange={(volume) => set('volume', { videoClipVolume: volume })} />}
+      {(v.visuals?.length ?? 0) > 1 && <Choice label="Change" value={v.visualMode ?? 'bar'} options={{ bar: 'Every bar', beat: 'Every beat' }} onChange={(visualMode) => set('every', { visualMode })} />}
       <Choice label="Style" value={v.visualizer ?? ''} options={{ '': `Same as song (${STYLES[song.visuals.visualizer ?? 'constellation']})`, ...STYLES }} onChange={(s) => set('style', { visualizer: s || undefined })} />
+      {(v.visuals?.length ?? 0) > 0 && <p className="dim">Images cover the drawn style.</p>}
       <Choice label="Effect" value={v.visualEffect ?? 'none'} options={EFFECTS} onChange={(e) => set('effect', { visualEffect: e === 'none' ? undefined : e })} />
-      {v.videoClip && (
-        <><ol className="list"><li><div><b>{v.videoClip}</b><span className="dim">video</span>{missing(v.videoClip)}</div><button aria-label="Remove video" onClick={() => set('clip', { videoClip: undefined, videoClipVolume: undefined })}>×</button></li></ol>
-          <Volume value={v.videoClipVolume ?? 100} onChange={(volume) => set('volume', { videoClipVolume: volume })} /></>
-      )}
-      {images.length > 0 && (
-        <>
-          <p className="dim">Images cover the drawn style.</p>
-          <ol className="list">
-            {images.map((name, i) => <li key={name + i}><div><b>{name}</b>{missing(name)}</div><button aria-label={`Remove ${name}`} onClick={() => set('images', { visuals: images.toSpliced(i, 1) })}>×</button></li>)}
-          </ol>
-          {images.length > 1 && <Choice label="Change" value={v.visualMode ?? 'bar'} options={{ bar: 'Every bar', beat: 'Every beat' }} onChange={(visualMode) => set('every', { visualMode })} />}
-        </>
-      )}
-      <button onClick={() => setAdding(!adding)}>{adding ? 'Done' : 'Add an image, GIF, or video'}</button>
-      {adding && (
-        <>
-          <AddMedia onAdded={add} />
-          {taken.size > 0 && <p className="dim"><span className="dot" aria-hidden="true" /> Already used in another song or set</p>}
-          <div className="grid">
-            {[...fresh, ...taken].map((n) => <button key={n} className={taken.has(n) ? 'taken' : ''} onClick={() => add([n])}>{plainName(n)}{isVideo(n) && ' ▶'}{taken.has(n) && <span className="dot" role="img" aria-label="already used" />}</button>)}
-          </div>
-        </>
-      )}
       <Preview song={song} section={section} />
     </section>
   );
@@ -117,28 +77,4 @@ export function FileView({ name }: { name: string }) {
   }, [name, here]);
   if (!url) return <p className="dim">{getting ? `Downloading, ${getting.percent}%` : here ? 'Opening…' : state === 'on' ? 'This file is missing.' : "This file isn't on this device."}</p>;
   return isVideo(name) ? <video className="file" src={url} controls playsInline /> : <img className="file" src={url} alt={name} />;
-}
-
-// Copies files onto this device, and shares them.
-export function AddMedia({ accept = 'image/*,video/*', label = 'From this device', onAdded }: { label?: string; accept?: string; onAdded?: (names: string[]) => void }) {
-  const [message, setMessage] = useState('');
-  const pick = async (list: FileList | null) => {
-    const files = [...list ?? []].filter((f) => isMedia(f.name));
-    if (!files.length) { setMessage(!list?.length ? '' : "Those can't be used. Try GIF, PNG, JPG, WebP, MP4, or MOV."); return; }
-    const count = `${files.length} ${files.length === 1 ? 'file' : 'files'}`;
-    setMessage(`Copying ${count}…`);
-    try {
-      const names = await addMedia(files);
-      setMessage(`Added ${count}.`);
-      onAdded?.(names);
-    } catch (e) { setMessage(`Couldn't save them: ${(e as Error).message}`); }
-  };
-  return (
-    <>
-      <label className="button">{label}
-        <input type="file" hidden multiple accept={accept} onChange={(e) => { pick(e.target.files); e.target.value = ''; }} />
-      </label>
-      {message && <p className="dim" role="status">{message}</p>}
-    </>
-  );
 }

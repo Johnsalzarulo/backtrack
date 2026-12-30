@@ -46,6 +46,7 @@ Preview deployments keep their songs in a separate file.
 ## Where things live
 
 - `src/model.ts`: how songs and sets are stored
+- `src/patterns.ts`: the drum, bass, and pad steps, and the ready-made ones
 - `src/engine.ts`: turns a song into notes, plays them, and works out what to show
 - `src/paste.ts`: reads a song pasted from Notes
 - `src/importMac.ts`: converts Mac app songs and setlists
@@ -53,10 +54,11 @@ Preview deployments keep their songs in a separate file.
   window is in charge and the TV window draws what it's told
 - `src/stage.ts`: everything the audience sees, also used for previews
 - `src/visuals.ts`: the drawn styles and effects
-- `src/SongScreen.tsx`, `src/SectionScreen.tsx`, `src/Drums.tsx`, `src/Look.tsx`: editing
-  a song, a part, its drum beat, and what the audience sees
+- `src/SongScreen.tsx`, `src/SectionScreen.tsx`, `src/Band.tsx`, `src/Look.tsx`: editing
+  a song, a part, what the band plays in it, and what the audience sees
 - `src/media.ts`: images and videos on the device, and sharing them. `api/media.ts`
   hands out permission, and files go straight to and from Vercel Blob
+- `src/Picker.tsx`, `src/thumbs.tsx`: finding a file by picture, name, or tag
 - `src/SetScreen.tsx`: builds a set and rehearses it in order
 - `src/store.ts`: saves songs and sets on the device, with undo and history, and syncs them
 - `src/sync.ts`: the rules for combining edits from different devices
