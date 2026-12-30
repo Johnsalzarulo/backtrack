@@ -11,7 +11,8 @@ import { GAMES, cactusTimes, jumpHeight } from '../src/games.ts';
 import { hitBetween, hitsBetween, sinceHit } from '../src/hits.ts';
 import { PIXELS, SMOOTH } from '../src/instruments.ts';
 import { EFFECTS, SCENES } from '../src/visuals.ts';
-import { WORDS, linesIn, plain, typed, wordTimes } from '../src/words.ts';
+import { layOut } from '../src/bigType.ts';
+import { WORDS, balance, linesIn, plain, typed, wordTimes } from '../src/words.ts';
 
 const library: Library = JSON.parse(readFileSync(new URL('../public/library.json', import.meta.url), 'utf8'));
 const items = lineUp(library.sets[0], library.songs, library);
@@ -97,6 +98,19 @@ test('words appear in order, on half beats, and before their line is over', () =
 
 test('the pixel font copes with typed punctuation and accents', () => {
   expect(plain('Don’t   go, café… “now”')).toBe('DON\'T GO, CAFE... "NOW"');
+});
+
+test('big lyrics fit, keep every word, and break into even rows', () => {
+  const measure = (s: string) => s.length * 0.5;
+  const lines = items.flatMap(({ track }) => track?.sections.flatMap((s) => [...s.lines, s.lines.join('\n')]) ?? []).filter(Boolean);
+  for (const text of lines) for (const w of [186, 258, 354]) {
+    const { size, rows } = layOut(text, w, 186, 1.1, 88, measure);
+    expect(rows.join(' ')).toBe(text.split(/\s+/).join(' '));
+    if (size > 8) expect(rows.length * size * 1.1).toBeLessThanOrEqual(186);
+    expect(Math.max(...rows.map(measure)) * size).toBeLessThanOrEqual(w);
+  }
+  expect(layOut('one two three four five\nsix', 100, 40, 1, 10, measure).rows).toEqual(['one two three', 'four five', 'six']);
+  expect(balance("GET YOURSELF TOGETHER OR I'M LEAVING".split(' '), 29).map((r) => r.join(' '))).toEqual(['GET YOURSELF TOGETHER', "OR I'M LEAVING"]);
 });
 
 test('every instrument scene can be chosen', () => {

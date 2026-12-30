@@ -1,5 +1,6 @@
 // Everything the audience sees, in one element: drawings, images, and videos.
 // The TV window, the performer's small copy, and the previews all use it.
+import { loadFaces } from './bigType.ts';
 import { momentAt } from './engine.ts';
 import type { Track } from './engine.ts';
 import type { Countdown } from './model.ts';
@@ -108,8 +109,7 @@ export class Stage {
     root.prepend(this.canvas);
     this.artist = new Artist(this.canvas);
     this.clips = new Clips(root, true); // the performer's window plays the sound
-    // Canvas text doesn't wait for its font, so ask for it.
-    document.fonts.load("300 20px 'Roboto Mono'"); document.fonts.load("500 20px 'Roboto Mono'");
+    loadFaces();
   }
 
   // Small copies have no edges cut off, so they leave those out.
