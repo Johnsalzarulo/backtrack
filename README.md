@@ -87,6 +87,7 @@ All of these are the demo show from [`examples/`](examples/BackTrack).
 ├── Tests/BackTrackTests/      # Golden-path unit tests
 ├── examples/BackTrack/        # Demo show: copy to ~/BackTrack
 ├── scripts/                   # Tests, iPad simulator, demo sample generator
+├── web/                       # Web rebuild (planning only, see web/docs/plan.md)
 ├── docs/                      # Content schemas, audience buttons, visuals, iPad deploy, screenshots
 └── AGENTS.md                  # Orientation for coding agents and contributors
 ```

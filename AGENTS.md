@@ -24,6 +24,8 @@ There are no third-party dependencies.
   `KeyboardHandler.swift` owns every hotkey, `ContentView.swift` is the HUD,
   `VisualsView.swift` is the audience window.
 - `Sources/BackTrackPadKit`: iPad UI. `BackTrackPad/` is only its entry point.
+- `web/`: the planned web rebuild. Plan only, in `web/docs/plan.md`; don't add
+  app code until the owner says to start.
 - `examples/BackTrack`: the demo show. `ExampleLibraryTests` fails if it stops
   loading cleanly.
 
