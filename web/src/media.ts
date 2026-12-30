@@ -47,15 +47,13 @@ export function freeName(name: string, taken: (name: string) => boolean) {
   }
 }
 
-// Answers with the names the files were saved under. Files from the BackTrack
-// folder always keep their names, because songs already use them.
-export async function addMedia(chosen: File[], fromFolder = false): Promise<string[]> {
+// Answers with the names the files were saved under.
+export async function addMedia(chosen: File[]): Promise<string[]> {
   const names: string[] = [];
   const sizeOf = (name: string) => have.get(keyOf(name)) ?? sharing.files?.get(keyOf(name));
   try {
     for (const file of chosen) {
-      if (fromFolder && have.has(keyOf(file.name))) { names.push(file.name); continue; }
-      const name = fromFolder ? file.name : freeName(file.name, (n) => { const size = sizeOf(n); return size !== undefined && size !== file.size; });
+      const name = freeName(file.name, (n) => { const size = sizeOf(n); return size !== undefined && size !== file.size; });
       names.push(name);
       // Browsers play most .mov files, but only if they aren't called .mov.
       const type = /\.(mov|m4v)$/i.test(name) ? 'video/mp4' : file.type;

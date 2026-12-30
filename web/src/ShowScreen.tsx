@@ -1,7 +1,6 @@
 // The performer's window: what's playing, what's next, and a small copy of the TV.
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { loadBand } from './engine.ts';
-import { AddMedia } from './Look.tsx';
 import { fetchMedia, keyOf, neededMedia, useMedia, useSharing } from './media.ts';
 import type { SetList, Song } from './model.ts';
 import { Meter, Rule, clock } from './parts.tsx';
@@ -109,8 +108,7 @@ function Ready({ show, offline }: { show: Show; offline: string }) {
       {test && <p className="dim">{test}</p>}
       {missing.length > 0 && !getting && (
         <>
-          <p className="dim">Missing videos are skipped, and missing images are replaced by the song's drawn style. Pick your BackTrack folder to add them.</p>
-          <AddMedia folder wanted={missing} />
+          <p className="dim">Missing videos are skipped, and missing images are replaced by the song's drawn style. Add them on the <a href="#/media">Media page</a>.</p>
           <details><summary>What's missing</summary><p className="dim">{missing.join(', ')}</p></details>
         </>
       )}
