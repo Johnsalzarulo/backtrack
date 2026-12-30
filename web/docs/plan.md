@@ -26,7 +26,7 @@ every chorus.
 - **Song:** title, key, BPM, count-in, kit, pad and bass sounds, default visuals
 - **Progressions** (such as Verse or Chorus): chords with their lengths
 - **Sections**, in play order: which progression to use, repeat count, lyrics,
-  drum pattern, pad and bass levels, visuals
+  drum pattern or its own beat, pad and bass levels, visuals
 
 Changing a chord updates every section that uses that progression, unless "only
 change this one" is chosen, which gives that section its own copy.
@@ -191,9 +191,10 @@ If the phone test fails, consider a thin native wrapper around the web app.
 - [x] Rehearsal, editing, undo, and history
 - [x] Pasting songs from Notes
 - [x] Offline use, with a manual backup file
-- [ ] Login and sync: built, waiting for its Vercel settings
+- [x] Login and sync
 - [ ] Sound uploads
 - [x] Making one lyric line longer or shorter
+- [x] A drum grid for each part, and looping a part while editing it
 - [x] Sets, brought forward from Phase 2: build, reorder, and rehearse one on a phone.
   Videos and countdowns play in the show only
 
@@ -264,7 +265,7 @@ Sign in with Vercel, using the owner's existing Vercel account.
   content uses them
 - Idea capture, voice memos, private notes, bandmates or sharing, app stores, AI
   songwriting
-- Changing a song while it plays, looping, foot pedals
+- Changing a song while it plays in a show, foot pedals
 - Separate click or monitor mixes
 
 ## What the current library holds

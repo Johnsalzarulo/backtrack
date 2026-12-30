@@ -2,9 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { compile, songLength } from './engine.ts';
 import { addMedia, fetchMedia, getMedia, isMedia, isVideo, keyOf, plainName, songMedia, useMedia, useSharing } from './media.ts';
-import type { Section, Song, Visuals } from './model.ts';
+import type { Section, SetList, Song, Visuals } from './model.ts';
 import { Choice, Levels, Rule } from './parts.tsx';
-import { tvShape } from './show.ts';
+import { tvShape, videoOf } from './show.ts';
 import { Stage } from './stage.ts';
 import { getLibrary, useStore } from './store.ts';
 import { EFFECTS, STYLES } from './visuals.ts';
@@ -40,8 +40,14 @@ function Moving({ song, section }: { song: Song; section?: Section }) {
   return <div className="preview" style={{ aspectRatio: tvShape() }} ref={root} />;
 }
 
+// The songs and sets that use a file.
+export const usersOf = (name: string, songs: Song[], sets: SetList[]) => [
+  ...songs.filter((s) => songMedia(s).some((n) => keyOf(n) === keyOf(name))),
+  ...sets.filter((s) => s.items.some((i) => i.kind === 'video' && keyOf(videoOf(i, getLibrary().videos)?.file ?? '') === keyOf(name))),
+];
+
 export function SectionLook({ song, section, onChange }: { song: Song; section: Section; onChange: (tag: string, visuals: Visuals) => void }) {
-  const { songs } = useStore();
+  const { songs, sets } = useStore();
   const have = useMedia();
   const { files } = useSharing();
   const [adding, setAdding] = useState(false);
@@ -57,6 +63,8 @@ export function SectionLook({ song, section, onChange }: { song: Song; section: 
     set('media', { ...(video && { videoClip: video }), ...(more.length && { visuals: [...images, ...more] }) });
   };
   const known = [...new Map([...songs.flatMap(songMedia), ...files?.keys() ?? [], ...have.keys()].reverse().map((n) => [keyOf(n), n])).values()].filter((n) => isMedia(n) && !images.some((i) => keyOf(i) === keyOf(n)) && keyOf(n) !== keyOf(v.videoClip ?? '')).sort((x, y) => keyOf(x).localeCompare(keyOf(y)));
+  const taken = new Set(adding ? known.filter((n) => usersOf(n, songs, sets).some((u) => u.id !== song.id)) : []);
+  const fresh = known.filter((n) => !taken.has(n));
   return (
     <section className="card">
       <Rule>Visuals</Rule>
@@ -79,7 +87,10 @@ export function SectionLook({ song, section, onChange }: { song: Song; section: 
       {adding && (
         <>
           <AddMedia onAdded={add} />
-          <div className="grid">{known.map((n) => <button key={n} onClick={() => add([n])}>{plainName(n)}{isVideo(n) && ' ▶'}</button>)}</div>
+          {taken.size > 0 && <p className="dim"><span className="dot" aria-hidden="true" /> Already used in another song or set</p>}
+          <div className="grid">
+            {[...fresh, ...taken].map((n) => <button key={n} className={taken.has(n) ? 'taken' : ''} onClick={() => add([n])}>{plainName(n)}{isVideo(n) && ' ▶'}{taken.has(n) && <span className="dot" role="img" aria-label="already used" />}</button>)}
+          </div>
         </>
       )}
       <Preview song={song} section={section} />

@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { compile, momentAt, rateFor } from '../src/engine.ts';
+import { compile, compilePart, momentAt, rateFor } from '../src/engine.ts';
 import { importMacSong } from '../src/importMac.ts';
-import type { Library } from '../src/model.ts';
+import { beatOf, tapStep } from '../src/model.ts';
+import type { Library, Section } from '../src/model.ts';
 // @ts-expect-error plain JavaScript, and already checked note by note against the Mac app
 import { compile as compilePhase0 } from '../phase0/engine.js';
 
@@ -45,4 +46,19 @@ test('shows the next chord, across held chords, repeats, and sections', () => {
 test('pitch shifts the short way round', () => {
   expect(rateFor(11, 0, 0)).toBeCloseTo(2 ** (-1 / 12));
   expect(rateFor(0, 9, -1)).toBeCloseTo(2 ** (3 / 12 - 1));
+});
+
+test('a part can have its own beat', () => {
+  const { patterns } = library;
+  const song = library.songs.find((s) => s.title === 'Carol')!;
+  const verse: Section = { ...song.sections[1], pattern: 'Stop-time', drums: undefined };
+  const kicks = (s: Section) => compilePart(song, s, patterns).events.filter((e) => e.voice === 'kick' && e.time < 240 / song.bpm - 0.01).map((e) => e.velocity);
+  expect(kicks(verse)).toEqual([1, 1]);
+  const hit = { ...verse, ...tapStep(verse, patterns, 'kick', 3) };
+  expect(hit.drums!.kick).toBe('X . . X . . . . X . . . . . . .');
+  expect(beatOf(hit, patterns).snare).toBe(beatOf(verse, patterns).snare);
+  expect(kicks(hit)).toEqual([1, 1, 1]);
+  const soft = { ...hit, ...tapStep(hit, patterns, 'kick', 3) };
+  expect(kicks(soft)).toEqual([1, 0.35, 1]);
+  expect(tapStep(soft, patterns, 'kick', 3)).toEqual({ pattern: 'Stop-time', drums: undefined }); // back to the ready-made one
 });

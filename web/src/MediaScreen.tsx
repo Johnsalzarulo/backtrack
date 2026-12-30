@@ -1,11 +1,10 @@
 // Every image and video, on this device or shared from another.
 import { useState } from 'react';
-import { AddMedia, FileView } from './Look.tsx';
-import { deleteMedia, fetchMedia, keyOf, shareAgain, shareMedia, sizeText, songMedia, useMedia, useSharing } from './media.ts';
+import { AddMedia, FileView, usersOf } from './Look.tsx';
+import { deleteMedia, fetchMedia, shareAgain, shareMedia, sizeText, useMedia, useSharing } from './media.ts';
 import { Confirm, Rule } from './parts.tsx';
 import { useKeepAwake } from './Playing.tsx';
-import { videoOf } from './show.ts';
-import { getLibrary, useStore } from './store.ts';
+import { useStore } from './store.ts';
 
 export function MediaScreen() {
   const { songs, sets } = useStore();
@@ -16,10 +15,7 @@ export function MediaScreen() {
   useKeepAwake(); // a phone stops uploading when it sleeps
   const all = [...new Set([...have.keys(), ...files?.keys() ?? []])].sort((a, b) => a.localeCompare(b));
   const away = all.filter((n) => !have.has(n));
-  const usedIn = (name: string) => [
-    ...songs.filter((s) => songMedia(s).some((n) => keyOf(n) === name)),
-    ...sets.filter((s) => s.items.some((i) => i.kind === 'video' && keyOf(videoOf(i, getLibrary().videos)?.file ?? '') === name)),
-  ].map((d) => d.title);
+  const usedIn = (name: string) => usersOf(name, songs, sets).map((d) => d.title);
   const status = (name: string) => {
     if (sending?.name === name) return `uploading, ${sending.percent}%`;
     if (!have.has(name)) return 'shared, not on this device yet';
