@@ -4,7 +4,7 @@ import { BlobNotFoundError, BlobPreconditionFailedError, get, head, put } from '
 import type { SharedLibrary } from '../src/sync.js';
 
 // Test deployments get their own copy, away from the real songs.
-const folder = process.env.VERCEL_ENV === 'production' ? 'live' : 'preview';
+export const folder = process.env.VERCEL_ENV === 'production' ? 'live' : 'preview';
 const FILE = `${folder}/songs.json`;
 
 export interface Stored { library: SharedLibrary; etag: string | null }
