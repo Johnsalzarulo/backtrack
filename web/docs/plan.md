@@ -205,15 +205,28 @@ Exporting a song's tempo, structure, and MIDI for recording.
 ## Technical choices
 
 - TypeScript web app in this repo's `web/` folder, installable to the home screen
-- Hosted database and private file storage, with a copy of the library on each
-  device. Browsers can clear stored files, so the app always checks they are
-  there instead of assuming.
+- Everything is hosted on Vercel. Merging to `main` publishes the app.
+- Videos, GIFs, and sounds go in Vercel Blob, using its private mode. Songs and
+  sets go in a small database added through Vercel.
+- Each device keeps a copy of the library. Browsers can clear stored files, so
+  the app always checks they are there instead of assuming.
 - Budget: up to $20 a month in total
-- One private login
+- One private login, described below
 - This repo is public. The owner chose to publish the songs and sounds on its
   `library` branch and in the Phase 0 test. The app itself reads from private
   storage, and credentials never go in the repo.
 - Automatic backups in a readable format, so songs are never trapped in the app
+
+### Login
+
+Sign in with Vercel, using the owner's existing Vercel account.
+
+- **Only the owner gets in.** The server checks for that specific account on
+  every request for songs or files. Having a Vercel account isn't enough.
+- **An expired login never stops a show or a rehearsal.** Songs already on a
+  device play without a login. It is needed only to sync or
+  upload. Edits made in the meantime wait on the device.
+- **Logins last for months**, so there is nothing to type at a gig.
 
 ## Not included
 
@@ -245,4 +258,5 @@ Counted from the real show in December 2026. This is the size to design for.
 
 ## Still open
 
-- Hosting and database services. Compare current prices at the start of Phase 1.
+- Which database to add through Vercel.
+- Vercel's plan limits and prices for storage and login haven't been checked.
