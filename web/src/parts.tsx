@@ -1,0 +1,62 @@
+// Small controls shared by the screens.
+import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+
+export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+
+export const Rule = ({ children }: { children: ReactNode }) => <h2 className="rule">{children}</h2>;
+
+export const Row = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="field"><span className="dim">{label}</span>{children}</div>
+);
+
+export const Meter = ({ value }: { value: number }) => <span className="meter"><i style={{ ['--v' as string]: value }} /></span>;
+
+export function Text({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return <Row label={label}><input aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" /></Row>;
+}
+
+export function Number({ label, value, min, max, unit, onChange }: { label: string; value: number; min: number; max: number; unit?: string; onChange: (v: number) => void }) {
+  const [typed, setTyped] = useState(String(value));
+  useEffect(() => setTyped(String(value)), [value]);
+  const set = (v: number) => onChange(Math.min(max, Math.max(min, Math.round(v))));
+  const finish = () => { const v = parseInt(typed, 10); if (v) set(v); setTyped(String(v ? Math.min(max, Math.max(min, v)) : value)); };
+  return (
+    <Row label={label}>
+      <span className="stepper">
+        <button onClick={() => set(value - 1)} disabled={value <= min} aria-label={`${label} down`}>−</button>
+        <input aria-label={label} inputMode="numeric" value={typed} onChange={(e) => setTyped(e.target.value)} onBlur={finish} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+        {unit && <span className="dim">{unit}</span>}
+        <button onClick={() => set(value + 1)} disabled={value >= max} aria-label={`${label} up`}>+</button>
+      </span>
+    </Row>
+  );
+}
+
+export function Choice({ label, value, options, onChange }: { label: string; value: string; options: string[]; onChange: (v: string) => void }) {
+  return (
+    <Row label={label}>
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
+        {options.map((o) => <option key={o}>{o}</option>)}
+      </select>
+    </Row>
+  );
+}
+
+// Off to full, for pads and bass.
+export function Levels({ label, value, names, onChange }: { label: string; value: number; names: string[]; onChange: (v: number) => void }) {
+  return (
+    <Row label={label}>
+      <span className="levels" role="group" aria-label={label}>
+        {names.map((n, i) => <button key={n} aria-pressed={i === value} onClick={() => onChange(i)}>{n}</button>)}
+      </span>
+    </Row>
+  );
+}
+
+// Asks once more before doing something that's a nuisance to undo.
+export function Confirm({ children, ask, onConfirm }: { children: ReactNode; ask: string; onConfirm: () => void }) {
+  const [asking, setAsking] = useState(false);
+  useEffect(() => { if (asking) { const t = setTimeout(() => setAsking(false), 4000); return () => clearTimeout(t); } }, [asking]);
+  return <button className={asking ? 'warn' : ''} onClick={() => (asking ? onConfirm() : setAsking(true))}>{asking ? ask : children}</button>;
+}

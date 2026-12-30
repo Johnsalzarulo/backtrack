@@ -1,0 +1,269 @@
+// Turns a song into a timed list of notes and plays it with Web Audio. The note
+// rules match the Mac app's Generators.swift, Clock.swift, and AudioEngine.swift.
+import { barsOf, linesOf, parseChord, progressionOf } from './model.ts';
+import type { Level, Pattern, Section, Song, Sounds } from './model.ts';
+
+type Voice = 'kick' | 'snare' | 'hh' | 'pad' | 'bass';
+export interface Note { time: number; voice: Voice; velocity: number; pitch?: number; end?: number; countIn?: boolean }
+export interface TrackSection { id: string; name: string; start: number; end: number; bars: number; bar: number; cells: string[]; lines: string[] }
+export interface Track { title: string; beat: number; countInBeats: number; sections: TrackSection[]; events: Note[]; duration: number }
+
+const parseGrid = (grid: string) =>
+  [...grid.replace(/\s/g, '')].slice(0, 16).map((c) => (/[XO]/.test(c) ? 1 : /[xo]/.test(c) ? 0.35 : 0));
+
+function padNotes(level: Level, root: number, minor: boolean, tick: number, changed: boolean): [number, number][] {
+  const third = (root + (minor ? 3 : 4)) % 12;
+  const fifth = (root + 7) % 12;
+  if (level === 1 && tick === 0 && changed) return [[root, 0.55], [fifth, 0.55]];
+  if (level === 2 && tick % 4 === 0) return [[root, 0.45], [third, 0.45], [fifth, 0.45]];
+  if (level === 3 && tick % 2 === 0) return [[[root, third, fifth][(tick / 2) % 3], 0.5]];
+  return [];
+}
+
+const BASS_EVERY = [0, 16, 8, 4];
+
+// Plays from `from` (a position in song.sections) to the end, after the count-in.
+// Times are in seconds from the start of the count-in.
+export function compile(song: Song, patterns: Pattern[], from = 0): Track {
+  const beat = 60 / song.bpm;
+  const bar = beat * 4;
+  const events: Note[] = [];
+  const sections: TrackSection[] = [];
+  const countInBeats = song.countIn * 4;
+  for (let i = 0; i < countInBeats; i++) events.push({ time: i * beat, voice: 'hh', velocity: i % 4 === 0 ? 1 : 0.55, countIn: true });
+
+  // Pads and bass ring until the chord changes, or until the Mac app's voice
+  // pool (8 pads, 4 bass) would have reused their slot.
+  const ringing: Record<'pad' | 'bass', Note[]> = { pad: [], bass: [] };
+  const release = (time: number) => {
+    for (const notes of Object.values(ringing)) {
+      for (const note of notes) note.end = time;
+      notes.length = 0;
+    }
+  };
+  const ring = (voice: 'pad' | 'bass', time: number, pitch: number, velocity: number) => {
+    const note: Note = { time, voice, velocity, pitch, end: Infinity };
+    if (ringing[voice].length === (voice === 'pad' ? 8 : 4)) ringing[voice].shift()!.end = time;
+    ringing[voice].push(note);
+    events.push(note);
+  };
+
+  let time = countInBeats * beat;
+  for (const section of song.sections.slice(from)) {
+    const cells = barsOf(progressionOf(song, section));
+    const bars = cells.length * section.repeats;
+    const pattern = patterns.find((p) => p.name === section.pattern);
+    const drums = pattern && (['kick', 'snare', 'hh'] as const).map((voice) => ({ voice, grid: parseGrid(pattern[voice]) }));
+    sections.push({ id: section.id, name: section.name, start: time, end: time + bars * bar, bars, bar, cells, lines: linesOf(section.lyrics) });
+    release(time);
+    for (let b = 0; b < bars; b++) {
+      const symbol = cells[b % cells.length];
+      const { root, minor } = parseChord(symbol);
+      const changed = b === 0 || symbol !== cells[(b - 1) % cells.length];
+      if (changed) release(time + b * bar);
+      for (let tick = 0; tick < 16; tick++) {
+        const at = time + b * bar + (tick * beat) / 4;
+        for (const { voice, grid } of drums ?? []) if (grid[tick]) events.push({ time: at, voice, velocity: grid[tick] });
+        for (const [pitch, velocity] of padNotes(section.pad, root, minor, tick, changed)) ring('pad', at, pitch, velocity);
+        if (section.bass && tick % BASS_EVERY[section.bass] === 0) ring('bass', at, root, 1);
+      }
+    }
+    time += bars * bar;
+  }
+  release(time);
+  return { title: song.title, beat, countInBeats, sections, events, duration: time };
+}
+
+export const barCount = (song: Song, section: Section) => barsOf(progressionOf(song, section)).length * section.repeats;
+export const songLength = (song: Song) => (song.sections.reduce((n, s) => n + barCount(song, s), 0) * 240) / song.bpm;
+
+export interface Moment {
+  countIn: number | null; // 1 to 4 while counting in
+  sectionIndex: number;
+  section: TrackSection;
+  bar: number;
+  beat: number;
+  line: number;
+  current: string[];
+  first: number; // position of current[0] in the section
+  next: string[];
+  nextChord: string | null; // the next chord that's different, or the next section's first
+}
+
+// What to show at a point in the song. Lines spread evenly over their section,
+// and enough are shown at once to cover about four bars, up to four lines.
+export function momentAt(track: Track, position: number): Moment {
+  const wholeBeat = Math.max(0, Math.floor(position / track.beat + 1e-6));
+  const counting = wholeBeat < track.countInBeats;
+  let sectionIndex = counting ? 0 : track.sections.findIndex((s) => position < s.end - 1e-6);
+  if (sectionIndex < 0) sectionIndex = track.sections.length - 1;
+  const section = track.sections[sectionIndex];
+  const into = Math.max(0, position - section.start);
+  const bar = Math.min(section.bars - 1, Math.floor(into / section.bar + 1e-6));
+  const line = Math.max(0, Math.min(section.lines.length - 1, Math.floor((into / (section.end - section.start)) * section.lines.length + 1e-6)));
+
+  const size = section.lines.length ? Math.min(4, Math.max(1, Math.round((4 * section.lines.length) / section.bars))) : 1;
+  const first = Math.floor(line / size) * size;
+  const following = track.sections[sectionIndex + 1];
+  const next = section.lines.slice(first + size, first + size * 2);
+
+  const chordAt = (b: number) => section.cells[b % section.cells.length];
+  let nextChord = counting ? chordAt(0) : following?.cells[0] ?? null;
+  for (let b = bar + 1; !counting && b < section.bars; b++) {
+    if (chordAt(b) !== chordAt(bar)) { nextChord = chordAt(b); break; }
+  }
+  return {
+    countIn: counting ? (wholeBeat % 4) + 1 : null, sectionIndex, section, bar, beat: wholeBeat % 4, line,
+    current: section.lines.slice(first, first + size), first, next: next.length ? next : following?.lines.slice(0, 2) ?? [], nextChord,
+  };
+}
+
+const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+const decoded = new Map<string, Promise<AudioBuffer>>();
+// An offline context decodes without waiting for the speaker to wake up.
+function loadSound(file: string): Promise<AudioBuffer> {
+  if (!decoded.has(file)) {
+    const loading = fetch(file)
+      .then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.arrayBuffer(); })
+      .then((data) => new OfflineAudioContext(2, 1, 48000).decodeAudioData(data));
+    loading.catch(() => decoded.delete(file)); // so the next try starts over
+    decoded.set(file, loading);
+  }
+  return decoded.get(file)!;
+}
+
+type Band = Record<Voice, { buffer: AudioBuffer; note: number; octave: number }>;
+export async function loadBand(song: Song, sounds: Sounds): Promise<Band> {
+  const drum = (file: string) => ({ file, note: 0, octave: 0 });
+  const kit = sounds.kits[song.kit];
+  const wanted = { kick: drum(kit.kick), snare: drum(kit.snare), hh: drum(kit.hh), pad: sounds.pads[song.pad], bass: sounds.basses[song.bass] };
+  const loaded = await Promise.all(Object.entries(wanted).map(async ([voice, s]) => [voice, { ...s, buffer: await loadSound(s.file) }]));
+  return Object.fromEntries(loaded) as Band;
+}
+
+// Takes the shortest way to the target note, so a sound keeps its register.
+export function rateFor(pitch: number, note: number, octave: number) {
+  let shift = pitch - note;
+  if (shift > 6) shift -= 12;
+  if (shift < -5) shift += 12;
+  return 2 ** (shift / 12 + octave);
+}
+
+// Notes are handed to the audio system several seconds early, so a busy or
+// throttled page can't make the band stumble.
+const LOOKAHEAD = 4;
+const MASTER_VOLUME = 0.35; // keeps the loudest song, All The Love, just under clipping
+
+export function playNote(ctx: BaseAudioContext, output: AudioNode, band: Band, note: Note, zero: number) {
+  const at = zero + note.time;
+  const { buffer, note: recorded, octave } = band[note.voice];
+  const source = ctx.createBufferSource();
+  const gain = ctx.createGain();
+  source.buffer = buffer;
+  source.connect(gain).connect(output);
+  source.onended = () => gain.disconnect();
+  source.start(at);
+  if (note.pitch === undefined) {
+    gain.gain.value = note.velocity;
+    return;
+  }
+  source.playbackRate.value = rateFor(note.pitch, recorded, octave);
+  const full = at + (note.voice === 'pad' ? 0.15 : 0.012);
+  const end = Math.max(zero + note.end!, full);
+  gain.gain.setValueAtTime(0, at);
+  gain.gain.linearRampToValueAtTime(note.velocity, full);
+  gain.gain.setValueAtTime(note.velocity, end);
+  gain.gain.linearRampToValueAtTime(0, end + 0.048);
+  source.stop(end + 0.06);
+}
+
+export function makeOutput(ctx: BaseAudioContext) {
+  const output = ctx.createGain();
+  output.gain.value = MASTER_VOLUME;
+  output.connect(ctx.destination);
+  return output;
+}
+
+export class Player {
+  track: Track | null = null; // set while playing
+  onEnd = () => {};
+  onInterrupt = () => {};
+  private ctx: AudioContext | null = null;
+  private failedStarts = 0;
+  private output!: GainNode;
+  private zero = 0;
+  private next = 0;
+  private timer = 0;
+  private started = false;
+
+  // Call straight from a tap. Browsers block sound otherwise.
+  async play(track: Track, loading: Promise<Band>) {
+    this.stop();
+    this.track = track;
+    // Play even when the iPhone's silent switch is on. After a failed start, let
+    // the phone choose, in case that was the problem.
+    const retry = this.failedStarts % 2 === 1;
+    const session = (navigator as { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = retry ? 'auto' : 'playback';
+    this.ctx ??= this.newContext(retry);
+    const { ctx } = this;
+    const resumed = ctx.resume();
+    const band = await Promise.race([
+      loading.catch((e) => { throw new Error(`A sound didn't load (${e.message}). Connect once so it can be saved.`); }),
+      wait(15000).then(() => { throw new Error("The sounds didn't load. Try again."); }),
+    ]);
+    await Promise.race([resumed, wait(3000)]);
+    await this.checkClock(ctx);
+    if (this.track !== track) return; // stopped while loading
+
+    this.output = makeOutput(ctx);
+    this.zero = ctx.currentTime + 0.15;
+    this.next = 0;
+    this.started = true;
+    const schedule = () => {
+      const horizon = ctx.currentTime + LOOKAHEAD;
+      while (this.next < track.events.length && this.zero + track.events[this.next].time < horizon) playNote(ctx, this.output, band, track.events[this.next++], this.zero);
+      if (ctx.currentTime >= this.zero + track.duration) { this.stop(); this.onEnd(); }
+    };
+    schedule();
+    this.timer = window.setInterval(schedule, 200);
+  }
+
+  private newContext(retry: boolean) {
+    const ctx = new AudioContext(retry ? {} : { latencyHint: 'playback' });
+    ctx.addEventListener('statechange', () => { if (this.started && ctx === this.ctx && ctx.state !== 'running') this.onInterrupt(); });
+    return ctx;
+  }
+
+  // An iPhone can leave the audio system asleep, or call it running while its
+  // clock stands still. Drop it then, so the next tap starts with a fresh one.
+  private async checkClock(ctx: AudioContext) {
+    const before = ctx.currentTime;
+    for (let i = 0; i < 20 && ctx.currentTime === before; i++) await wait(100);
+    if (ctx.currentTime !== before) return;
+    const { state } = ctx;
+    this.ctx = null;
+    this.failedStarts++;
+    ctx.close().catch(() => {});
+    throw new Error(`The phone didn't start the sound (${state}). Tap play again.`);
+  }
+
+  // Carry on after the phone paused the audio (screen lock, call, other app).
+  resume() { return this.ctx?.resume(); }
+
+  stop() {
+    clearInterval(this.timer);
+    this.track = null;
+    if (!this.started) return;
+    this.started = false;
+    const { output } = this;
+    output.gain.setTargetAtTime(0, this.ctx!.currentTime, 0.015);
+    setTimeout(() => output.disconnect(), 200);
+  }
+
+  // Seconds into the track that are coming out of the speaker right now.
+  get position() {
+    return this.started ? this.ctx!.currentTime - (this.ctx!.outputLatency || 0) - this.zero : 0;
+  }
+}

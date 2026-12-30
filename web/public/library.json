@@ -1,0 +1,2518 @@
+{
+ "songs": [
+  {
+   "id": "all-the-love",
+   "title": "All The Love",
+   "key": "D major",
+   "bpm": 118,
+   "countIn": 1,
+   "kit": "Vinyl",
+   "pad": "soft",
+   "bass": "soft",
+   "visuals": {
+    "theme": "light",
+    "visualizer": "audience-drums"
+   },
+   "progressions": [
+    {
+     "id": "2843c5f2",
+     "name": "Intro",
+     "chords": [
+      {
+       "symbol": "F#m",
+       "bars": 1
+      },
+      {
+       "symbol": "E",
+       "bars": 1
+      },
+      {
+       "symbol": "D",
+       "bars": 2
+      }
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "id": "917ef8a6",
+     "name": "Intro",
+     "progression": "2843c5f2",
+     "repeats": 2,
+     "lyrics": "",
+     "pattern": "Hats only",
+     "pad": 1,
+     "bass": 0,
+     "visuals": {}
+    },
+    {
+     "id": "5e0f0cb5",
+     "name": "Verse 1",
+     "progression": "2843c5f2",
+     "repeats": 2,
+     "lyrics": "We don't have to worry\nAnd we don't have to hold on\nTo pain we left behind\nWounds get healed with time",
+     "pattern": "Pure kick",
+     "pad": 2,
+     "bass": 1,
+     "visuals": {}
+    },
+    {
+     "id": "fe425db5",
+     "name": "Chorus 1",
+     "progression": "2843c5f2",
+     "repeats": 2,
+     "lyrics": "And now you got all the love and all the shine\nYou've always wanted all the time, now\nAnd now you got all the love and all the shine\nYou always wanted all the time",
+     "pattern": "Driving 8ths",
+     "pad": 3,
+     "bass": 3,
+     "visuals": {}
+    },
+    {
+     "id": "e69c7354",
+     "name": "Verse 2",
+     "progression": "2843c5f2",
+     "repeats": 2,
+     "lyrics": "We don't have to worry\nAnd we don't have to hold on\nTo pain we left behind\nWounds get healed with time",
+     "pattern": "Backbeat 8ths",
+     "pad": 2,
+     "bass": 2,
+     "visuals": {}
+    },
+    {
+     "id": "a26c82af",
+     "name": "Drummer break",
+     "progression": "2843c5f2",
+     "repeats": 2,
+     "lyrics": "",
+     "pattern": "Backbeat 8ths",
+     "pad": 1,
+     "bass": 1,
+     "visuals": {}
+    },
+    {
+     "id": "b15fcc7f",
+     "name": "Chorus 2",
+     "progression": "2843c5f2",
+     "repeats": 2,
+     "lyrics": "And now you got all the love and all the shine\nYou've always wanted all the time, now\nAnd now you got all the love and all the shine\nYou always wanted all the time",
+     "pattern": "Chorus lift",
+     "pad": 3,
+     "bass": 3,
+     "visuals": {
+      "visualEffect": "chroma"
+     }
+    }
+   ],
+   "unused": []
+  },
+  {
+   "id": "carol",
+   "title": "Carol",
+   "key": "G major",
+   "bpm": 128,
+   "countIn": 1,
+   "kit": "Basic",
+   "pad": "soft",
+   "bass": "80s",
+   "visuals": {
+    "theme": "light",
+    "visualizer": "orbit"
+   },
+   "progressions": [
+    {
+     "id": "96c055dc",
+     "name": "Intro",
+     "chords": [
+      {
+       "symbol": "G",
+       "bars": 1
+      },
+      {
+       "symbol": "Am",
+       "bars": 1
+      },
+      {
+       "symbol": "C",
+       "bars": 2
+      }
+     ]
+    },
+    {
+     "id": "891fb4b7",
+     "name": "Chorus",
+     "chords": [
+      {
+       "symbol": "Em",
+       "bars": 1
+      },
+      {
+       "symbol": "C",
+       "bars": 1
+      },
+      {
+       "symbol": "G",
+       "bars": 2
+      }
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "id": "00e2296d",
+     "name": "Intro",
+     "progression": "96c055dc",
+     "repeats": 2,
+     "lyrics": "",
+     "pattern": "Backbeat 8ths",
+     "pad": 1,
+     "bass": 1,
+     "visuals": {
+      "visualizer": "orbit",
+      "visualEffect": "glitch"
+     }
+    },
+    {
+     "id": "8898b775",
+     "name": "Verse 1",
+     "progression": "96c055dc",
+     "repeats": 4,
+     "lyrics": "Don't you know we're done\nI've been spelling this out now for months\nIt's not like it's been fun\nThis feeling of leaving someone\nForgive me my love\nThere's nothing that we could've done\nWe were both so young\nThere's so much that we didn't know",
+     "pattern": "Backbeat 8ths",
+     "pad": 1,
+     "bass": 2,
+     "visuals": {}
+    },
+    {
+     "id": "7d470671",
+     "name": "Chorus 1",
+     "progression": "891fb4b7",
+     "repeats": 4,
+     "lyrics": "Moving out and moving west\nBaby this is painful\nI know it's hard to understand\nHonestly, I just don't need a man",
+     "pattern": "Driving 8ths",
+     "pad": 3,
+     "bass": 3,
+     "visuals": {
+      "visualizer": "lyrics-line"
+     }
+    },
+    {
+     "id": "27abda20",
+     "name": "Instrumental",
+     "progression": "96c055dc",
+     "repeats": 1,
+     "lyrics": "",
+     "pattern": "Backbeat 8ths",
+     "pad": 1,
+     "bass": 1,
+     "visuals": {}
+    },
+    {
+     "id": "b65a139d",
+     "name": "Verse 2",
+     "progression": "96c055dc",
+     "repeats": 4,
+     "lyrics": "You probably think I've changed\nI've finally found who I am\nIt's not that there's no love\nSometimes that's not enough\nI know you're probably scared\nTrust me I know how you feel\nI wish you all the best\nThis feels so good to have off my chest",
+     "pattern": "Backbeat 8ths",
+     "pad": 1,
+     "bass": 0,
+     "visuals": {}
+    },
+    {
+     "id": "2dd77124",
+     "name": "Chorus 2",
+     "progression": "891fb4b7",
+     "repeats": 4,
+     "lyrics": "Moving out and moving west\nBaby this is painful\nI know it's hard to understand\nHonestly, I just don't need a man",
+     "pattern": "Driving 8ths",
+     "pad": 3,
+     "bass": 3,
+     "visuals": {
+      "visualizer": "lyrics-line"
+     }
+    },
+    {
+     "id": "b39fc17e",
+     "name": "Bridge",
+     "progression": "96c055dc",
+     "repeats": 4,
+     "lyrics": "",
+     "pattern": "Stop-time",
+     "pad": 2,
+     "bass": 2,
+     "visuals": {
+      "videoClip": "ross my marriage is over.mp4"
+     }
+    },
+    {
+     "id": "051f6f21",
+     "name": "Chorus final",
+     "progression": "891fb4b7",
+     "repeats": 4,
+     "lyrics": "Moving out and moving west\nBaby this is painful\nI know it's hard to understand\nHonestly, I just don't need a man",
+     "pattern": "Driving 8ths",
+     "pad": 3,
+     "bass": 3,
+     "visuals": {
+      "visualizer": "lyrics-line",
+      "visualEffect": "chroma"
+     }
+    }
+   ],
+   "unused": []
+  },
+  {
+   "id": "core-of-the-onion",
+   "title": "Core of the Onion",
+   "key": "D major",
+   "bpm": 110,
+   "countIn": 1,
+   "kit": "Glitch",
+   "pad": "piano",
+   "bass": "80s",
+   "visuals": {
+    "visualizer": "ripple"
+   },
+   "progressions": [
+    {
+     "id": "fbb021e6",
+     "name": "Intro a",
+     "chords": [
+      {
+       "symbol": "Bm",
+       "bars": 1
+      },
+      {
+       "symbol": "A",
+       "bars": 1
+      },
+      {
+       "symbol": "D",
+       "bars": 1
+      },
+      {
+       "symbol": "G",
+       "bars": 1
+      }
+     ]
+    },
+    {
+     "id": "cebbd1c4",
+     "name": "Tag",
+     "chords": [
+      {
+       "symbol": "Bm",
+       "bars": 1
+      },
+      {
+       "symbol": "A",
+       "bars": 1
+      },
+      {
+       "symbol": "G",
+       "bars": 2
+      }
+     ]
+    },
+    {
+     "id": "bef6a16c",
+     "name": "Chorus",
+     "chords": [
+      {
+       "symbol": "Bm",
+       "bars": 2
+      },
+      {
+       "symbol": "A",
+       "bars": 2
+      },
+      {
+       "symbol": "G",
+       "bars": 4
+      }
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "id": "faee8804",
+     "name": "Intro a",
+     "progression": "fbb021e6",
+     "repeats": 1,
+     "lyrics": "",
+     "pattern": "Hats only",
+     "pad": 1,
+     "bass": 0,
+     "visuals": {}
+    },
+    {
+     "id": "0b01b216",
+     "name": "Intro",
+     "progression": "fbb021e6",
+     "repeats": 3,
+     "lyrics": "",
+     "pattern": "Hats only",
+     "pad": 1,
+     "bass": 0,
+     "visuals": {
+      "videoClip": "White Lotus I am a very needy person.mp4"
+     }
+    },
+    {
+     "id": "6a0b6707",
+     "name": "Verse 1",
+     "progression": "fbb021e6",
+     "repeats": 2,
+     "lyrics": "Over and over I hide what's wrong with me\nStorm's eye is centered right over you and me",
+     "pattern": "Hats + backbeat",
+     "pad": 1,
+     "bass": 0,
+     "visuals": {}
+    },
+    {
+     "id": "9a119db2",
+     "name": "Tag 1",
+     "progression": "cebbd1c4",
+     "repeats": 2,
+     "lyrics": "Don't you get too close to me\nI just couldn't bear you to see",
+     "pattern": "Pure kick",
+     "pad": 1,
+     "bass": 2,
+     "visuals": {}
+    },
+    {
+     "id": "513aa182",
+     "name": "Verse 2",
+     "progression": "fbb021e6",
+     "repeats": 3,
+     "lyrics": "Over and over\nI just can't accept this me\nFor now it's stillness\nThe waters reflect you back\nThe more I hate myself\nI know you can't love this",
+     "pattern": "Hats + backbeat",
+     "pad": 1,
+     "bass": 1,
+     "visuals": {}
+    },
+    {
+     "id": "4baeee35",
+     "name": "Tag 2",
+     "progression": "cebbd1c4",
+     "repeats": 2,
+     "lyrics": "Don't you get too close to me\nI just couldn't bear you to see",
+     "pattern": "Pure kick",
+     "pad": 1,
+     "bass": 2,
+     "visuals": {
+      "visualizer": "lyrics-line",
+      "visualEffect": "glitch"
+     }
+    },
+    {
+     "id": "1a3b18a1",
+     "name": "Chorus 1",
+     "progression": "bef6a16c",
+     "repeats": 2,
+     "lyrics": "Come here my darling\nShow me the torrents beneath your waves\nCareful steps are over\nLet's dance with all the rain you have for me\nWe'll both have holes and capsize\nThe water will fill our lungs and we'll sink\nWe'll fight through it all together\nEvery drop of your stormy weather",
+     "pattern": "Rock basic",
+     "pad": 1,
+     "bass": 1,
+     "visuals": {
+      "visualizer": "lyrics-line",
+      "visualEffect": "glitch"
+     }
+    },
+    {
+     "id": "15b1d3e6",
+     "name": "Instrumental",
+     "progression": "fbb021e6",
+     "repeats": 3,
+     "lyrics": "",
+     "pattern": "Minimal pulse",
+     "pad": 1,
+     "bass": 0,
+     "visuals": {
+      "videoClip": "White Lotus Core of the Onion.mp4"
+     }
+    },
+    {
+     "id": "b82b9b33",
+     "name": "Chorus 2",
+     "progression": "bef6a16c",
+     "repeats": 2,
+     "lyrics": "Someday your waters will calm\nWe'll be here stranded together\nWe'll no longer fear these seas\nAnd what lies beneath your deep\nSalt water stripped of its sting\nStorms purify most everything\nThe air will breathe so easily\nIf you'll just see me and love me the same",
+     "pattern": "Driving 8ths",
+     "pad": 3,
+     "bass": 3,
+     "visuals": {
+      "visualizer": "lyrics-line",
+      "visualEffect": "glitch"
+     }
+    },
+    {
+     "id": "7b61b099",
+     "name": "Tag 4",
+     "progression": "cebbd1c4",
+     "repeats": 2,
+     "lyrics": "Don't you get too far from me\nI just couldn't bear not see",
+     "pattern": "Hats only",
+     "pad": 1,
+     "bass": 0,
+     "visuals": {}
+    }
+   ],
+   "unused": [
+    {
+     "id": "6bab9299",
+     "name": "Tag 3",
+     "progression": "cebbd1c4",
+     "repeats": 2,
+     "lyrics": "Don't you get too close to me\nI just couldn't bear you'd see",
+     "pattern": "Pure kick",
+     "pad": 1,
+     "bass": 3,
+     "visuals": {}
+    },
+    {
+     "id": "1b8143fb",
+     "name": "Verse 4",
+     "progression": "cebbd1c4",
+     "repeats": 2,
+     "lyrics": "Over and over\nI've tried to fit your shape\nHeld back my waters\nThe dam is starting to break",
+     "pattern": "Hats + backbeat",
+     "pad": 1,
+     "bass": 2,
+     "visuals": {}
+    }
+   ]
+  },
+  {
+   "id": "double-yellow-lines",
+   "title": "Double Yellow Lines",
+   "key": "D major",
+   "bpm": 110,
+   "countIn": 1,
+   "kit": "Vinyl",
+   "pad": "soft",
+   "bass": "80s",
+   "visuals": {
+    "visualizer": "ripple"
+   },
+   "progressions": [
+    {
+     "id": "a92f19b6",
+     "name": "Intro",
+     "chords": [
+      {
+       "symbol": "D",
+       "bars": 2
+      },
+      {
+       "symbol": "Bm",
+       "bars": 2
+      }
+     ]
+    },
+    {
+     "id": "bd5dd394",
+     "name": "Chorus",
+     "chords": [
+      {
+       "symbol": "E",
+       "bars": 2
+      },
+      {
+       "symbol": "G",
+       "bars": 2
+      },
+      {
+       "symbol": "E",
+       "bars": 2
+      },
+      {
+       "symbol": "G",
+       "bars": 2
+      }
+     ]
+    },
+    {
+     "id": "9ffceaed",
+     "name": "Instrumental",
+     "chords": [
+      {
+       "symbol": "D",
+       "bars": 1
+      },
+      {
+       "symbol": "A",
+       "bars": 1
+      },
+      {
+       "symbol": "G",
+       "bars": 2
+      }
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "id": "719275b3",
+     "name": "Intro",
+     "progression": "a92f19b6",
+     "repeats": 2,
+     "lyrics": "",
+     "pattern": "Backbeat 8ths",
+     "pad": 2,
+     "bass": 1,
+     "visuals": {
+      "visuals": [
+       "driving.gif"
+      ],
+      "visualEffect": "chroma"
+     }
+    },
+    {
+     "id": "deb05a54",
+     "name": "Verse 1",
+     "progression": "a92f19b6",
+     "repeats": 4,
+     "lyrics": "Your double yellow lines keep me from crossing\nIt's true I could just nudge the wheel\nBut I don't want to face that Kenworth\nThe fear and the lies keep you from crossing\nIt's true you could step by my side\nBut we both know you don't have the self worth",
+     "pattern": "Backbeat 8ths",
+     "pad": 0,
+     "bass": 0,
+     "visuals": {
+      "visuals": [
+       "chaplinstill.gif"
+      ]
+     }
+    },
+    {
+     "id": "16d9215e",
+     "name": "Chorus 1",
+     "progression": "bd5dd394",
+     "repeats": 1,
+     "lyrics": "Your distance is paper thin\nBut it might as well be Nebraska\nSummer break never lasts\nNeither does your laugh",
+     "pattern": "4/4 Drive",
+     "pad": 2,
+     "bass": 3,
+     "visuals": {
+      "visuals": [
+       "distance.gif"
+      ]
+     }
+    },
+    {
+     "id": "1a92b1f7",
+     "name": "Instrumental 1",
+     "progression": "a92f19b6",
+     "repeats": 1,
+     "lyrics": "",
+     "pattern": "Backbeat 8ths",
+     "pad": 2,
+     "bass": 1,
+     "visuals": {
+      "visuals": [
+       "driving.gif"
+      ],
+      "visualEffect": "chroma"
+     }
+    },
+    {
+     "id": "2c8495b3",
+     "name": "Verse 2",
+     "progression": "a92f19b6",
+     "repeats": 4,
+     "lyrics": "Your twisted velvet ropes keep crowds in line\nThis is how you survive\nEven though people could just duck under\nTape stretched across your yard keeps me from crossing\nI just have to walk through it, breaks\nBut I'll be implicated in your crime",
+     "pattern": "Backbeat 8ths",
+     "pad": 1,
+     "bass": 0,
+     "visuals": {
+      "visualizer": "lyrics-line"
+     }
+    },
+    {
+     "id": "226b5c27",
+     "name": "Chorus 2",
+     "progression": "bd5dd394",
+     "repeats": 1,
+     "lyrics": "Your distance is paper thin\nBut it might as well be Nebraska\nSummer break never lasts\nNeither does your laugh",
+     "pattern": "4/4 Drive",
+     "pad": 2,
+     "bass": 3,
+     "visuals": {
+      "visuals": [
+       "distance.gif"
+      ]
+     }
+    },
+    {
+     "id": "00238d7b",
+     "name": "Instrumental 2",
+     "progression": "9ffceaed",
+     "repeats": 2,
+     "lyrics": "",
+     "pattern": "4/4 Drive",
+     "pad": 3,
+     "bass": 3,
+     "visuals": {
+      "visuals": [
+       "inyourhead.gif"
+      ]
+     }
+    },
+    {
+     "id": "3228ae14",
+     "name": "Outro",
+     "progression": "9ffceaed",
+     "repeats": 4,
+     "lyrics": "If I could be in your head, I'd straighten a few things out\nIf I could be in your head, I'd finally understand",
+     "pattern": "4/4 Drive",
+     "pad": 3,
+     "bass": 3,
+     "visuals": {
+      "visuals": [
+       "inyourhead.gif"
+      ]
+     }
+    }
+   ],
+   "unused": []
+  },
+  {
+   "id": "get-yourself-together",
+   "title": "Get Yourself Together",
+   "key": "D major",
+   "bpm": 90,
+   "countIn": 1,
+   "kit": "Vinyl",
+   "pad": "soft",
+   "bass": "soft",
+   "visuals": {
+    "visualizer": "squares"
+   },
+   "progressions": [
+    {
+     "id": "5e83458b",
+     "name": "Intro",
+     "chords": [
+      {
+       "symbol": "Bm",
+       "bars": 1
+      },
+      {
+       "symbol": "G",
+       "bars": 1
+      },
+      {
+       "symbol": "D",
+       "bars": 2
+      }
+     ]
+    },
+    {
+     "id": "c66c01ea",
+     "name": "Chorus",
+     "chords": [
+      {
+       "symbol": "F#m",
+       "bars": 1
+      },
+      {
+       "symbol": "E",
+       "bars": 1
+      },
+      {
+       "symbol": "Bm",
+       "bars": 1
+      },
+      {
+       "symbol": "D",
+       "bars": 1
+      }
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "id": "e4a75529",
+     "name": "Intro",
+     "progression": "5e83458b",
+     "repeats": 1,
+     "lyrics": "",
+     "pattern": "Driving 8ths",
+     "pad": 2,
+     "bass": 0,
+     "visuals": {
+      "visualizer": "lines"
+     }
+    },
+    {
+     "id": "0913444d",
+     "name": "Verse 1",
+     "progression": "5e83458b",
+     "repeats": 4,
+     "lyrics": "Get yourself together or I'm leaving\nI've been carrying your baggage now too long\nYou haven't made a penny for a year now\nI get that you're depressed, but we've got bills\nYou've gotta want something more for yourself\nOtherwise, things will never change\nIt's not enough for me to want you better\nTake off that god awful sweater",
+     "pattern": "Driving 8ths",
+     "pad": 2,
+     "bass": 0,
+     "visuals": {
+      "visuals": [
+       "dumpsterfire.gif"
+      ]
+     }
+    },
+    {
+     "id": "750c4b1e",
+     "name": "Chorus 1",
+     "progression": "c66c01ea",
+     "repeats": 2,
+     "lyrics": "I'm sorry I can't fix you\nI'm sorry I can't fix you",
+     "pattern": "Kicks",
+     "pad": 0,
+     "bass": 1,
+     "visuals": {
+      "visualizer": "lyrics-block",
+      "visualEffect": "glitch"
+     }
+    },
+    {
+     "id": "5fd08b2c",
+     "name": "Instrumental",
+     "progression": "5e83458b",
+     "repeats": 2,
+     "lyrics": "",
+     "pattern": "Driving 8ths",
+     "pad": 2,
+     "bass": 0,
+     "visuals": {
+      "visuals": [
+       "Facemelt.gif"
+      ]
+     }
+    },
+    {
+     "id": "e31b4b59",
+     "name": "Verse 2",
+     "progression": "5e83458b",
+     "repeats": 4,
+     "lyrics": "Get yourself together or we're done here\nWhat do I have to say to make it clear?\nI've been trying to get you to go to therapy\nBut you say you know better, you say that it won't help\nI know your mom really messed you up\nBut I'm not her and I can't change the past\nYou've got to find a way to get over yourself\nOtherwise this will never last",
+     "pattern": "4/4 Drive",
+     "pad": 1,
+     "bass": 2,
+     "visuals": {
+      "visualizer": "lyrics-line"
+     }
+    },
+    {
+     "id": "3472f11b",
+     "name": "Chorus 2",
+     "progression": "c66c01ea",
+     "repeats": 2,
+     "lyrics": "I'm sorry I can't fix you\nI'm sorry I can't fix you\nI'm sorry I can't fix you\nI'm sorry I can't fix you",
+     "pattern": "Minimal pulse",
+     "pad": 0,
+     "bass": 1,
+     "visuals": {
+      "visuals": [
+       "deer falling apart.gif"
+      ],
+      "visualEffect": "glitch"
+     }
+    },
+    {
+     "id": "483c1e72",
+     "name": "Outro",
+     "progression": "c66c01ea",
+     "repeats": 2,
+     "lyrics": "",
+     "pattern": "Driving 8ths",
+     "pad": 2,
+     "bass": 3,
+     "visuals": {
+      "visualizer": "lines"
+     }
+    }
+   ],
+   "unused": []
+  },
+  {
+   "id": "i-dont-want-to-take-pills",
+   "title": "I Don't Want To Take Pills",
+   "key": "G minor",
+   "bpm": 140,
+   "countIn": 1,
+   "kit": "Basic",
+   "pad": "hollow",
+   "bass": "hard",
+   "visuals": {
+    "visualizer": "lines"
+   },
+   "progressions": [
+    {
+     "id": "0283060e",
+     "name": "Intro",
+     "chords": [
+      {
+       "symbol": "Dm",
+       "bars": 2
+      },
+      {
+       "symbol": "A#",
+       "bars": 2
+      },
+      {
+       "symbol": "Cm",
+       "bars": 2
+      },
+      {
+       "symbol": "Gm",
+       "bars": 2
+      }
+     ]
+    },
+    {
+     "id": "12119a82",
+     "name": "Prechorus",
+     "chords": [
+      {
+       "symbol": "Gm",
+       "bars": 2
+      },
+      {
+       "symbol": "F",
+       "bars": 2
+      },
+      {
+       "symbol": "D#",
+       "bars": 2
+      },
+      {
+       "symbol": "Cm",
+       "bars": 2
+      }
+     ]
+    },
+    {
+     "id": "1f97d475",
+     "name": "Chorus",
+     "chords": [
+      {
+       "symbol": "A#",
+       "bars": 1
+      },
+      {
+       "symbol": "F",
+       "bars": 1
+      },
+      {
+       "symbol": "Gm",
+       "bars": 2
+      }
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "id": "23806a42",
+     "name": "Intro",
+     "progression": "0283060e",
+     "repeats": 1,
+     "lyrics": "",
+     "pattern": "Silent",
+     "pad": 2,
+     "bass": 0,
+     "visuals": {
+      "visuals": [
+       "vintage pills 1.gif"
+      ],
+      "visualizer": "lines"
+     }
+    },
+    {
+     "id": "113e6f02",
+     "name": "Verse 1",
+     "progression": "0283060e",
+     "repeats": 3,
+     "lyrics": "I've been feeling like I just can't breathe\nSuffocated by everything\nIt's fair to say I've had a few nervous breakdowns\nI've been struggling to fall asleep\nI've been fighting every piece of me\nNot fair to her how I just spiraled down\nIt's always been the same for me\nThis weight pressing down on me\nI've got to find a way to cope with dying",
+     "pattern": "Heartbeat",
+     "pad": 2,
+     "bass": 0,
+     "visuals": {
+      "visuals": [
+       "vintage monster.gif",
+       "vintage hidden machine.gif"
+      ],
+      "visualMode": "bar",
+      "visualizer": "lines",
+      "visualEffect": "glitch"
+     }
+    },
+    {
+     "id": "bc570f24",
+     "name": "Prechorus 1",
+     "progression": "12119a82",
+     "repeats": 2,
+     "lyrics": "But tell me what I'm supposed to do\nWhen I can't stand the sight of you\nAnd everything inside of me\nIs screaming run away\nI can see it now that I'm safe and sound\nBut in those moments I'm six and crying\nI know you're trying\nI'm sick and dying",
+     "pattern": "Pure kick",
+     "pad": 2,
+     "bass": 3,
+     "visuals": {
+      "visuals": [
+       "vintage eyeball.gif"
+      ],
+      "visualizer": "lines"
+     }
+    },
+    {
+     "id": "950778cc",
+     "name": "Chorus 1",
+     "progression": "1f97d475",
+     "repeats": 3,
+     "lyrics": "I don't wanna take pills\nI don't wanna take pills\nI don't wanna take pills\nJust so I can breathe\nI don't wanna take pills\nI don't wanna take pills\nI don't wanna take pills\nJust so I can sleep\nI don't wanna take pills\nI don't wanna take pills\nI don't wanna take pills\nJust so I can be",
+     "pattern": "Boom-bap min",
+     "pad": 3,
+     "bass": 3,
+     "visuals": {
+      "visualizer": "lyrics-line",
+      "visualEffect": "glitch"
+     }
+    },
+    {
+     "id": "5dd02e06",
+     "name": "Instrumental",
+     "progression": "0283060e",
+     "repeats": 1,
+     "lyrics": "",
+     "pattern": "Silent",
+     "pad": 2,
+     "bass": 0,
+     "visuals": {
+      "visuals": [
+       "vintage pills 2.gif"
+      ],
+      "visualizer": "lines"
+     }
+    },
+    {
+     "id": "15fdd034",
+     "name": "Verse 2",
+     "progression": "0283060e",
+     "repeats": 3,
+     "lyrics": "I've been living back in '93\nStuck where my mom broke me\nI think there's scars here that might never heal\nI've somehow made it this far\nLiving with this bottomless pit\nI've got to keep walking on broken bones\nI know I've said it 18 ways\nHow I'm just not ok\nI need to be just fine with never feeling fine",
+     "pattern": "Heartbeat",
+     "pad": 2,
+     "bass": 0,
+     "visuals": {
+      "visuals": [
+       "vintage monster 2.gif",
+       "vintage robot transformation.gif"
+      ],
+      "visualMode": "bar",
+      "visualEffect": "chroma"
+     }
+    },
+    {
+     "id": "986e731f",
+     "name": "Prechorus 2a",
+     "progression": "12119a82",
+     "repeats": 1,
+     "lyrics": "But tell me what I'm supposed to do\nWhen I can't tell the lie from truth\nAnd everything inside of me is screaming run away",
+     "pattern": "Pure kick",
+     "pad": 2,
+     "bass": 3,
+     "visuals": {
+      "visuals": [
+       "vintage faces.gif"
+      ],
+      "visualizer": "lines"
+     }
+    },
+    {
+     "id": "9cf9df09",
+     "name": "Prechorus 2b",
+     "progression": "12119a82",
+     "repeats": 1,
+     "lyrics": "God, I hate it, it's complicated\nNot fair to you, then I'm scared of you\nIf we don't make it, I wouldn't blame you\nDarling, please don't go",
+     "pattern": "Stop-time",
+     "pad": 3,
+     "bass": 3,
+     "visuals": {
+      "visuals": [
+       "vintage robot 2.gif"
+      ],
+      "visualizer": "lines",
+      "visualEffect": "chroma"
+     }
+    },
+    {
+     "id": "b7d746c6",
+     "name": "Chorus final",
+     "progression": "1f97d475",
+     "repeats": 4,
+     "lyrics": "I don't wanna take pills\nI don't wanna take pills\nI don't wanna take pills\nJust so I can sleep\nI don't wanna take pills\nI don't wanna take pills\nI don't wanna take pills\nJust so I can sleep\nI don't wanna take pills\nI don't wanna take pills\nI don't wanna take pills (just so I can breathe)\nI don't wanna take pills\nI don't wanna take pills\nI don't wanna take pills (just so I can sleep)\nI don't wanna take pills\nI don't wanna take pills\nI don't wanna take pills",
+     "pattern": "4/4",
+     "pad": 3,
+     "bass": 3,
+     "visuals": {
+      "visualizer": "lyrics-line",
+      "visualEffect": "chroma"
+     }
+    }
+   ],
+   "unused": []
+  },
+  {
+   "id": "leaving-you-unread",
+   "title": "Leaving You Unread",
+   "key": "E major",
+   "bpm": 72,
+   "countIn": 1,
+   "kit": "Basic",
+   "pad": "piano",
+   "bass": "soft",
+   "visuals": {
+    "visualizer": "squares"
+   },
+   "progressions": [
+    {
+     "id": "9689dcfc",
+     "name": "Intro",
+     "chords": [
+      {
+       "symbol": "E",
+       "bars": 1
+      },
+      {
+       "symbol": "C#m",
+       "bars": 1
+      },
+      {
+       "symbol": "B",
+       "bars": 2
+      }
+     ]
+    },
+    {
+     "id": "9992150b",
+     "name": "Chorus",
+     "chords": [
+      {
+       "symbol": "G#m",
+       "bars": 1
+      },
+      {
+       "symbol": "F#",
+       "bars": 1
+      },
+      {
+       "symbol": "E",
+       "bars": 2
+      }
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "id": "3117f358",
+     "name": "Intro",
+     "progression": "9689dcfc",
+     "repeats": 2,
+     "lyrics": "",
+     "pattern": "Hats only",
+     "pad": 1,
+     "bass": 1,
+     "visuals": {}
+    },
+    {
+     "id": "ea0e5ab4",
+     "name": "Verse 1",
+     "progression": "9689dcfc",
+     "repeats": 2,
+     "lyrics": "I'm not sorry for moving on\nI'm sorry it happened so fast\nI know that it hurt you\nI never meant to hurt you\nI'm not sorry for finding love\nI'm sorry it wasn't you\nGod I wish it could be you\nJust couldn't make it work",
+     "pattern": "Hats only",
+     "pad": 1,
+     "bass": 1,
+     "visuals": {
+      "visualizer": "lyrics-line"
+     }
+    },
+    {
+     "id": "ce2af4c6",
+     "name": "Verse 2",
+     "progression": "9689dcfc",
+     "repeats": 2,
+     "lyrics": "I'm not sorry I finally left\nI'm sorry I couldn't stay\nI hate who that makes me\nI've heard what the people say\nI'm selfish, weak and vain\nCouldn't push past all the pain\nCouldn't even kill myself",
+     "pattern": "Hats only",
+     "pad": 1,
+     "bass": 1,
+     "visuals": {
+      "visualizer": "lyrics-line"
+     }
+    },
+    {
+     "id": "a4bd85be",
+     "name": "Chorus 1",
+     "progression": "9992150b",
+     "repeats": 2,
+     "lyrics": "I left when there was nothing left\nMoved on after holding on\nLong after your love was gone\nI wept when there was nothing left\nI cried through so many nights\nI'm finally finding sleep",
+     "pattern": "Verse hush",
+     "pad": 2,
+     "bass": 2,
+     "visuals": {
+      "visualizer": "lyrics-line"
+     }
+    },
+    {
+     "id": "aa6f4568",
+     "name": "Verse 3",
+     "progression": "9689dcfc",
+     "repeats": 2,
+     "lyrics": "I told you that this is the end\nYou can trash me to all our friends\nDon't text me at 10PM\nIt wasn't an accident\nI'm done with chasing\nDoesn't mean I never miss you\nShe'll never be you\nthat's why I'm moving on",
+     "pattern": "Hats only",
+     "pad": 1,
+     "bass": 1,
+     "visuals": {
+      "visuals": [
+       "strangewoman.gif"
+      ],
+      "visualizer": "lyrics-line"
+     }
+    },
+    {
+     "id": "ff456e28",
+     "name": "Chorus 2",
+     "progression": "9992150b",
+     "repeats": 2,
+     "lyrics": "I left when there was nothing left\nMoved on after holding on\nLong after your love was gone\nNothing left but contempt and sex\nI mean no disrespect\nWe once had something real",
+     "pattern": "Verse hush",
+     "pad": 2,
+     "bass": 2,
+     "visuals": {
+      "visuals": [
+       "empty room fresh prince.gif"
+      ],
+      "visualizer": "lyrics-line"
+     }
+    },
+    {
+     "id": "6dec464d",
+     "name": "Instrumental",
+     "progression": "9992150b",
+     "repeats": 2,
+     "lyrics": "",
+     "pattern": "Hats only",
+     "pad": 2,
+     "bass": 1,
+     "visuals": {
+      "visuals": [
+       "slow motion wave.gif"
+      ]
+     }
+    },
+    {
+     "id": "0c5b0015",
+     "name": "Bridge",
+     "progression": "9992150b",
+     "repeats": 1,
+     "lyrics": "You were my first, but not my last\nKintsugi failed there was too many cracks\nGod, you were gorgeous, but you couldn't hold me",
+     "pattern": "Silent",
+     "pad": 1,
+     "bass": 0,
+     "visuals": {
+      "visuals": [
+       "drownhand.gif"
+      ],
+      "visualizer": "lyrics-line"
+     }
+    },
+    {
+     "id": "e09a0165",
+     "name": "Chorus 3",
+     "progression": "9992150b",
+     "repeats": 2,
+     "lyrics": "I left when there was nothing left\nMoved on after holding on\nLong after your love was gone\nNothing left but contempt and sex\nI cried through so many nights\nI'm finally finding sleep",
+     "pattern": "Rock minimal",
+     "pad": 3,
+     "bass": 3,
+     "visuals": {
+      "visuals": [
+       "endlesshole.gif",
+       "empty room fresh prince.gif",
+       "bucket with a hole.gif"
+      ],
+      "visualMode": "bar",
+      "visualizer": "lyrics-line"
+     }
+    }
+   ],
+   "unused": []
+  },
+  {
+   "id": "listen-to-the-dead",
+   "title": "Listen to the Dead",
+   "key": "D major",
+   "bpm": 110,
+   "countIn": 1,
+   "kit": "Glitch",
+   "pad": "soft",
+   "bass": "80s",
+   "visuals": {
+    "theme": "light",
+    "visualizer": "ripple"
+   },
+   "progressions": [
+    {
+     "id": "b9b13679",
+     "name": "Intro",
+     "chords": [
+      {
+       "symbol": "Em",
+       "bars": 1
+      },
+      {
+       "symbol": "F#m",
+       "bars": 1
+      },
+      {
+       "symbol": "G",
+       "bars": 2
+      }
+     ]
+    },
+    {
+     "id": "4bb72300",
+     "name": "Verse",
+     "chords": [
+      {
+       "symbol": "Bm",
+       "bars": 1
+      },
+      {
+       "symbol": "A",
+       "bars": 1
+      },
+      {
+       "symbol": "D",
+       "bars": 2
+      }
+     ]
+    },
+    {
+     "id": "44076652",
+     "name": "Prechorus",
+     "chords": [
+      {
+       "symbol": "Bm",
+       "bars": 2
+      },
+      {
+       "symbol": "Em",
+       "bars": 2
+      }
+     ]
+    },
+    {
+     "id": "a67bc851",
+     "name": "Verse (2)",
+     "chords": [
+      {
+       "symbol": "Bm",
+       "bars": 1
+      },
+      {
+       "symbol": "A",
+       "bars": 1
+      },
+      {
+       "symbol": "D",
+       "bars": 2
+      },
+      {
+       "symbol": "Bm",
+       "bars": 1
+      },
+      {
+       "symbol": "A",
+       "bars": 1
+      },
+      {
+       "symbol": "D",
+       "bars": 1
+      },
+      {
+       "symbol": "G",
+       "bars": 1
+      }
+     ]
+    },
+    {
+     "id": "1ff5a110",
+     "name": "Outro",
+     "chords": [
+      {
+       "symbol": "Bm",
+       "bars": 1
+      },
+      {
+       "symbol": "D",
+       "bars": 1
+      },
+      {
+       "symbol": "Em",
+       "bars": 1
+      },
+      {
+       "symbol": "G",
+       "bars": 1
+      }
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "id": "29250915",
+     "name": "Intro",
+     "progression": "b9b13679",
+     "repeats": 2,
+     "lyrics": "We never listen to the dead\nWe never listen to the dead\nWe never listen to the dead\nWe never listen to the dead",
+     "pattern": "Backbeat 8ths",
+     "pad": 2,
+     "bass": 0,
+     "visuals": {
+      "visuals": [
+       "Song Listen to the Dead.jpg"
+      ]
+     }
+    },
+    {
+     "id": "8488d9c8",
+     "name": "Verse 1",
+     "progression": "4bb72300",
+     "repeats": 2,
+     "lyrics": "There's something in the water\nI can tell it's not quite right\nI saw the same thing with my father\nJust before he lost his sight",
+     "pattern": "Backbeat 8ths",
+     "pad": 1,
+     "bass": 2,
+     "visuals": {}
+    },
+    {
+     "id": "b5bfc64e",
+     "name": "Verse 2",
+     "progression": "4bb72300",
+     "repeats": 2,
+     "lyrics": "That canary died a mile ago\nBut we keep pressing on\nThey told us all about the last snow\nWe set up camp another night",
+     "pattern": "Backbeat 8ths",
+     "pad": 1,
+     "bass": 2,
+     "visuals": {}
+    },
+    {
+     "id": "2642d4a8",
+     "name": "Prechorus 1",
+     "progression": "44076652",
+     "repeats": 1,
+     "lyrics": "I don't mind, that the daughters didn't make it alive\nI feel fine, I love the way the mercury shines",
+     "pattern": "Stop-time",
+     "pad": 2,
+     "bass": 2,
+     "visuals": {}
+    },
+    {
+     "id": "60a2f87c",
+     "name": "Chorus 1",
+     "progression": "b9b13679",
+     "repeats": 2,
+     "lyrics": "We never listen to the dead\nWe never listen to the dead\nWe never listen to the dead\nWe never listen to the dead",
+     "pattern": "4/4 Drive",
+     "pad": 3,
+     "bass": 3,
+     "visuals": {
+      "visualizer": "lyrics-block"
+     }
+    },
+    {
+     "id": "b259692d",
+     "name": "Verse 3",
+     "progression": "a67bc851",
+     "repeats": 1,
+     "lyrics": "There's something wrong with the air here\nAll my hair's falling out\nI'm not the only one with nausea\nAround this rock life's so short",
+     "pattern": "Backbeat 8ths",
+     "pad": 1,
+     "bass": 2,
+     "visuals": {}
+    },
+    {
+     "id": "060873ab",
+     "name": "Verse 4",
+     "progression": "4bb72300",
+     "repeats": 2,
+     "lyrics": "We've known the truth for some time now\nWe're hanging paper with poison\nThese pretty walls make our skin crawl\nAnother iceberg to fall",
+     "pattern": "Backbeat 8ths",
+     "pad": 1,
+     "bass": 2,
+     "visuals": {}
+    },
+    {
+     "id": "7d9886dc",
+     "name": "Prechorus 2",
+     "progression": "44076652",
+     "repeats": 1,
+     "lyrics": "I don't mind, as long the band keeps playing on\nI'll be fine, so long as sugar keeps spinning clouds",
+     "pattern": "Stop-time",
+     "pad": 2,
+     "bass": 2,
+     "visuals": {}
+    },
+    {
+     "id": "40ca4600",
+     "name": "Chorus 2",
+     "progression": "b9b13679",
+     "repeats": 2,
+     "lyrics": "We never listen to the dead\nWe never listen to the dead\nWe never listen to the dead\nWe never listen to the dead",
+     "pattern": "4/4 Drive",
+     "pad": 3,
+     "bass": 3,
+     "visuals": {
+      "visualizer": "lyrics-block"
+     }
+    },
+    {
+     "id": "0c8466cb",
+     "name": "Outro",
+     "progression": "1ff5a110",
+     "repeats": 4,
+     "lyrics": "There were so many before us\nWho thought there's no way they'd ignore us\nBut now this air's hard to breathe, this heat's never ending, the world is dividing\nLosing trees through forests\nYour lectures just bored us\nYou told us listen to the math, but we all missed the point, we all knew better\nTruths become who's the loudest\nFacts seem to follow the money\nWe've been warned before, we all just ignore, we all have to do better, we have to do better",
+     "pattern": "4/4 Drive",
+     "pad": 3,
+     "bass": 3,
+     "visuals": {}
+    }
+   ],
+   "unused": []
+  },
+  {
+   "id": "painting-roses-red",
+   "title": "Painting Roses Red",
+   "key": "G major",
+   "bpm": 80,
+   "countIn": 1,
+   "kit": "Basic",
+   "pad": "hollow",
+   "bass": "soft",
+   "visuals": {
+    "visualizer": "squares"
+   },
+   "progressions": [
+    {
+     "id": "1c879e03",
+     "name": "Intro",
+     "chords": [
+      {
+       "symbol": "G",
+       "bars": 1
+      },
+      {
+       "symbol": "C",
+       "bars": 1
+      },
+      {
+       "symbol": "Em",
+       "bars": 1
+      },
+      {
+       "symbol": "C",
+       "bars": 1
+      }
+     ]
+    },
+    {
+     "id": "de9b8295",
+     "name": "Prechorus",
+     "chords": [
+      {
+       "symbol": "Em",
+       "bars": 1
+      },
+      {
+       "symbol": "C",
+       "bars": 1
+      },
+      {
+       "symbol": "Em",
+       "bars": 1
+      },
+      {
+       "symbol": "C",
+       "bars": 1
+      }
+     ]
+    },
+    {
+     "id": "10e3fbc7",
+     "name": "Chorus",
+     "chords": [
+      {
+       "symbol": "Em",
+       "bars": 1
+      },
+      {
+       "symbol": "C",
+       "bars": 1
+      }
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "id": "9975a4dc",
+     "name": "Intro",
+     "progression": "1c879e03",
+     "repeats": 1,
+     "lyrics": "",
+     "pattern": "Verse hush",
+     "pad": 1,
+     "bass": 0,
+     "visuals": {
+      "visuals": [
+       "alice peaking behind curtian.gif"
+      ]
+     }
+    },
+    {
+     "id": "9d8feb38",
+     "name": "Verse 1",
+     "progression": "1c879e03",
+     "repeats": 3,
+     "lyrics": "Everything to say has all been said\nI've painted all these roses red\nI've told you how I'm young and hopeless\nI've told you how I'm old and broken\nOf everything I've lost this has cost me\nMy lust for life is long long gone",
+     "pattern": "Rock minimal",
+     "pad": 2,
+     "bass": 1,
+     "visuals": {
+      "visualizer": "lyrics-line"
+     }
+    },
+    {
+     "id": "8f15ec9e",
+     "name": "Prechorus 1",
+     "progression": "de9b8295",
+     "repeats": 1,
+     "lyrics": "Her kiss would last for weeks\nAnd now they're gone before she leaves\nThese songs would come to me\nBut now they're gone before I sing",
+     "pattern": "Rock basic",
+     "pad": 2,
+     "bass": 2,
+     "visuals": {}
+    },
+    {
+     "id": "48438f57",
+     "name": "Chorus",
+     "progression": "10e3fbc7",
+     "repeats": 4,
+     "lyrics": "Buckets of white paint in a pitch black room\nHours of writing, the ink's been dry\nYears spent sorting the seconds\nThese labels and lists didn't save me one",
+     "pattern": "Rock basic",
+     "pad": 2,
+     "bass": 3,
+     "visuals": {
+      "visuals": [
+       "alice painting roses red.gif",
+       "alice doging letters.gif",
+       "alice stare.gif",
+       "alice falling.gif"
+      ],
+      "visualMode": "bar",
+      "visualEffect": "chroma"
+     }
+    },
+    {
+     "id": "b7204bba",
+     "name": "Turnaround 1",
+     "progression": "1c879e03",
+     "repeats": 1,
+     "lyrics": "",
+     "pattern": "Verse hush",
+     "pad": 2,
+     "bass": 1,
+     "visuals": {
+      "visuals": [
+       "alice laying in flowers.gif"
+      ]
+     }
+    },
+    {
+     "id": "ab54b274",
+     "name": "Verse 2",
+     "progression": "1c879e03",
+     "repeats": 2,
+     "lyrics": "Every note to play has all been played\nI've been at this all for years now chasing noise\nEvery song to sing has all been sung\nAs if to say our fear already won",
+     "pattern": "Rock minimal",
+     "pad": 2,
+     "bass": 1,
+     "visuals": {
+      "visuals": [
+       "alice lost in maize.gif"
+      ]
+     }
+    },
+    {
+     "id": "35792da9",
+     "name": "Prechorus 2",
+     "progression": "de9b8295",
+     "repeats": 2,
+     "lyrics": "Maybe this key will save me from loneliness\nMaybe this chord will fill this void\nIt's all just silence played louder\nIt all turns to white noise with the volume up",
+     "pattern": "Rock basic",
+     "pad": 2,
+     "bass": 2,
+     "visuals": {}
+    },
+    {
+     "id": "fa8d2a2a",
+     "name": "Chorus",
+     "progression": "10e3fbc7",
+     "repeats": 4,
+     "lyrics": "Buckets of white paint in a pitch black room\nHours of writing, the ink's been dry\nYears spent sorting the seconds\nThese labels and lists didn't save me one",
+     "pattern": "Rock basic",
+     "pad": 2,
+     "bass": 3,
+     "visuals": {
+      "visuals": [
+       "alice painting roses red.gif",
+       "alice doging letters.gif",
+       "alice stare.gif",
+       "alice falling.gif"
+      ],
+      "visualMode": "bar",
+      "visualEffect": "chroma"
+     }
+    },
+    {
+     "id": "0c59d5e3",
+     "name": "Instrumental",
+     "progression": "10e3fbc7",
+     "repeats": 2,
+     "lyrics": "",
+     "pattern": "Hats only",
+     "pad": 2,
+     "bass": 1,
+     "visuals": {
+      "visuals": [
+       "alice flowers calm.gif"
+      ]
+     }
+    },
+    {
+     "id": "9f7c4c1a",
+     "name": "Chorus",
+     "progression": "10e3fbc7",
+     "repeats": 4,
+     "lyrics": "Buckets of white paint in a pitch black room\nHours of writing, the ink's been dry\nYears spent sorting the seconds\nThese labels and lists didn't save me one",
+     "pattern": "Rock basic",
+     "pad": 2,
+     "bass": 3,
+     "visuals": {
+      "visuals": [
+       "alice painting roses red.gif",
+       "alice doging letters.gif",
+       "alice stare.gif",
+       "alice falling.gif"
+      ],
+      "visualMode": "bar",
+      "visualEffect": "chroma"
+     }
+    },
+    {
+     "id": "77d8c662",
+     "name": "Outro",
+     "progression": "1c879e03",
+     "repeats": 2,
+     "lyrics": "When words define words they lose their worth\nI'm singing in circles around my death\nI'll try to leave with nothing left\nI'll keep painting roses red",
+     "pattern": "Outro wind-down",
+     "pad": 1,
+     "bass": 1,
+     "visuals": {
+      "visualizer": "lyrics-line",
+      "visualEffect": "glitch"
+     }
+    }
+   ],
+   "unused": []
+  },
+  {
+   "id": "sleeping-cold",
+   "title": "Sleeping Cold",
+   "key": "E minor",
+   "bpm": 90,
+   "countIn": 1,
+   "kit": "Basic",
+   "pad": "soft",
+   "bass": "soft",
+   "visuals": {
+    "visualizer": "oscilloscope"
+   },
+   "progressions": [
+    {
+     "id": "130ade3f",
+     "name": "Drum intro",
+     "chords": [
+      {
+       "symbol": "G",
+       "bars": 1
+      },
+      {
+       "symbol": "F#m",
+       "bars": 1
+      }
+     ]
+    },
+    {
+     "id": "dfaa1ae1",
+     "name": "Intro",
+     "chords": [
+      {
+       "symbol": "G",
+       "bars": 1
+      },
+      {
+       "symbol": "F#m",
+       "bars": 1
+      },
+      {
+       "symbol": "Em",
+       "bars": 2
+      }
+     ]
+    },
+    {
+     "id": "cf628eb8",
+     "name": "Prechorus",
+     "chords": [
+      {
+       "symbol": "C",
+       "bars": 2
+      },
+      {
+       "symbol": "Am",
+       "bars": 2
+      }
+     ]
+    },
+    {
+     "id": "939bc281",
+     "name": "Chorus",
+     "chords": [
+      {
+       "symbol": "Em",
+       "bars": 2
+      }
+     ]
+    },
+    {
+     "id": "8aadcf5b",
+     "name": "Refrain",
+     "chords": [
+      {
+       "symbol": "Em",
+       "bars": 1
+      },
+      {
+       "symbol": "D",
+       "bars": 1
+      },
+      {
+       "symbol": "G",
+       "bars": 1
+      }
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "id": "74329a22",
+     "name": "Drum intro",
+     "progression": "130ade3f",
+     "repeats": 1,
+     "lyrics": "",
+     "pattern": "Rock minimal",
+     "pad": 0,
+     "bass": 0,
+     "visuals": {}
+    },
+    {
+     "id": "885ec8e0",
+     "name": "Intro",
+     "progression": "dfaa1ae1",
+     "repeats": 1,
+     "lyrics": "",
+     "pattern": "Rock minimal",
+     "pad": 0,
+     "bass": 1,
+     "visuals": {
+      "visuals": [
+       "hallway.gif"
+      ]
+     }
+    },
+    {
+     "id": "ad9ca2a8",
+     "name": "Verse 1",
+     "progression": "dfaa1ae1",
+     "repeats": 3,
+     "lyrics": "Making the bed with just one pillow\nI still smell you\nWe've talked through for hours\nTried buying you flowers\nIt all makes a mockery of love\nThis all came so fast, it took six years\nChecked off all but one of my fears",
+     "pattern": "Rock minimal",
+     "pad": 2,
+     "bass": 1,
+     "visuals": {
+      "visuals": [
+       "dyingplant.gif"
+      ]
+     }
+    },
+    {
+     "id": "1e115090",
+     "name": "Prechorus 1",
+     "progression": "cf628eb8",
+     "repeats": 2,
+     "lyrics": "I know for sure that things have changed\nDespite the fact we're still in pain\nThe entropy weighs more than faith\nBiking in the sand with flat tires",
+     "pattern": "Rock basic",
+     "pad": 2,
+     "bass": 2,
+     "visuals": {}
+    },
+    {
+     "id": "72564cb9",
+     "name": "Chorus 1a",
+     "progression": "cf628eb8",
+     "repeats": 1,
+     "lyrics": "You feel it in your bones\nI'm just no longer home",
+     "pattern": "Rock basic",
+     "pad": 3,
+     "bass": 2,
+     "visuals": {
+      "visuals": [
+       "spidercry.gif"
+      ]
+     }
+    },
+    {
+     "id": "2c2b97c6",
+     "name": "Chorus 1b",
+     "progression": "939bc281",
+     "repeats": 1,
+     "lyrics": "It takes two to dance but only one to call it",
+     "pattern": "Pure kick",
+     "pad": 1,
+     "bass": 2,
+     "visuals": {
+      "visuals": [
+       "dancing_dying.gif"
+      ]
+     }
+    },
+    {
+     "id": "313d669f",
+     "name": "Chorus 1c",
+     "progression": "cf628eb8",
+     "repeats": 1,
+     "lyrics": "If I could only rewind time\nIf I could only change your mind",
+     "pattern": "Rock basic",
+     "pad": 3,
+     "bass": 2,
+     "visuals": {
+      "visuals": [
+       "raincrying.gif"
+      ]
+     }
+    },
+    {
+     "id": "86451bf2",
+     "name": "Refrain",
+     "progression": "8aadcf5b",
+     "repeats": 1,
+     "lyrics": "Maybe, just maybe\nI wouldn't wanna die",
+     "pattern": "Half-time",
+     "pad": 2,
+     "bass": 1,
+     "visuals": {
+      "visualizer": "lyrics-line",
+      "visualEffect": "glitch"
+     }
+    },
+    {
+     "id": "9dc5eb64",
+     "name": "Interlude",
+     "progression": "dfaa1ae1",
+     "repeats": 1,
+     "lyrics": "",
+     "pattern": "Hats only",
+     "pad": 1,
+     "bass": 0,
+     "visuals": {}
+    },
+    {
+     "id": "d02e944b",
+     "name": "Verse 2",
+     "progression": "dfaa1ae1",
+     "repeats": 2,
+     "lyrics": "Make it work for the kids\nI'm begging you shameless\nTell me what I did\nI'll let you be blameless\nI'm losing the limb\nThere's no way this is painless\nIt's really a sin\nThere's so much that's so stainless",
+     "pattern": "Rock minimal",
+     "pad": 2,
+     "bass": 1,
+     "visuals": {
+      "visuals": [
+       "dyingplant.gif"
+      ]
+     }
+    },
+    {
+     "id": "fd5db0e9",
+     "name": "Prechorus 2",
+     "progression": "cf628eb8",
+     "repeats": 2,
+     "lyrics": "If I'm honest things haven't changed\nI can't keep on suppressing\nI'll double my meds\nWe can have separate beds\nI'll take back every word that I said",
+     "pattern": "Rock basic",
+     "pad": 2,
+     "bass": 2,
+     "visuals": {}
+    },
+    {
+     "id": "c479d6e6",
+     "name": "Chorus 2a",
+     "progression": "cf628eb8",
+     "repeats": 1,
+     "lyrics": "You feel it in your bones\nI'm just no longer home",
+     "pattern": "Rock basic",
+     "pad": 3,
+     "bass": 2,
+     "visuals": {
+      "visuals": [
+       "kilmercrying.gif"
+      ]
+     }
+    },
+    {
+     "id": "77351eb4",
+     "name": "Chorus 2b",
+     "progression": "939bc281",
+     "repeats": 1,
+     "lyrics": "It takes two to dance but only one to call it",
+     "pattern": "Pure kick",
+     "pad": 1,
+     "bass": 2,
+     "visuals": {
+      "visuals": [
+       "dancing_dying.gif"
+      ]
+     }
+    },
+    {
+     "id": "1b7f22be",
+     "name": "Chorus 2c",
+     "progression": "cf628eb8",
+     "repeats": 1,
+     "lyrics": "If I could only rewind time\nIf I could only change my mind",
+     "pattern": "Rock basic",
+     "pad": 3,
+     "bass": 2,
+     "visuals": {
+      "visuals": [
+       "willcrying.gif"
+      ]
+     }
+    },
+    {
+     "id": "50c8164b",
+     "name": "Outro",
+     "progression": "8aadcf5b",
+     "repeats": 1,
+     "lyrics": "Maybe, just maybe\nI wouldn't wanna die",
+     "pattern": "Outro wind-down",
+     "pad": 1,
+     "bass": 1,
+     "visuals": {
+      "visualizer": "lyrics-line",
+      "visualEffect": "glitch"
+     }
+    }
+   ],
+   "unused": []
+  },
+  {
+   "id": "the-bacon-or-the-egg",
+   "title": "The Bacon or the Egg",
+   "key": "B major",
+   "bpm": 120,
+   "countIn": 1,
+   "kit": "Basic",
+   "pad": "soft",
+   "bass": "80s",
+   "visuals": {},
+   "progressions": [
+    {
+     "id": "edab70bb",
+     "name": "Intro",
+     "chords": [
+      {
+       "symbol": "G#m",
+       "bars": 1
+      },
+      {
+       "symbol": "C#m",
+       "bars": 1
+      }
+     ]
+    },
+    {
+     "id": "b57fb606",
+     "name": "Verse",
+     "chords": [
+      {
+       "symbol": "G#m",
+       "bars": 2
+      },
+      {
+       "symbol": "C#m",
+       "bars": 2
+      }
+     ]
+    },
+    {
+     "id": "a63b8bad",
+     "name": "Prechorus",
+     "chords": [
+      {
+       "symbol": "D#m",
+       "bars": 2
+      },
+      {
+       "symbol": "F#",
+       "bars": 2
+      }
+     ]
+    },
+    {
+     "id": "3abd032a",
+     "name": "Chorus",
+     "chords": [
+      {
+       "symbol": "D#m",
+       "bars": 2
+      },
+      {
+       "symbol": "F#",
+       "bars": 1
+      },
+      {
+       "symbol": "B",
+       "bars": 1
+      }
+     ]
+    },
+    {
+     "id": "758112f5",
+     "name": "Outro",
+     "chords": [
+      {
+       "symbol": "D#m",
+       "bars": 1
+      },
+      {
+       "symbol": "B",
+       "bars": 1
+      }
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "id": "ca2a527f",
+     "name": "Intro",
+     "progression": "edab70bb",
+     "repeats": 1,
+     "lyrics": "",
+     "pattern": "Offbeat hats",
+     "pad": 2,
+     "bass": 1,
+     "visuals": {}
+    },
+    {
+     "id": "aef49707",
+     "name": "Verse 1",
+     "progression": "b57fb606",
+     "repeats": 2,
+     "lyrics": "I feel you. I feel you longing.\nI hear you. I hear your songs.\nI fear you, I fear your sorry.\nIs this the real you? are you deep down sad?",
+     "pattern": "Offbeat hats",
+     "pad": 0,
+     "bass": 1,
+     "visuals": {
+      "visuals": [
+       "crazyeyes.gif"
+      ]
+     }
+    },
+    {
+     "id": "73b4c920",
+     "name": "Prechorus",
+     "progression": "a63b8bad",
+     "repeats": 1,
+     "lyrics": "Sure there's seconds, with second thoughts.\nSure there's moments, I feel it too.",
+     "pattern": "Stop-time",
+     "pad": 2,
+     "bass": 1,
+     "visuals": {
+      "visuals": [
+       "xray.gif"
+      ],
+      "visualEffect": "glitch"
+     }
+    },
+    {
+     "id": "22dad01a",
+     "name": "Verse 2",
+     "progression": "b57fb606",
+     "repeats": 2,
+     "lyrics": "I see you, in that tiny box.\nWill it leak through? In all we do.\nIt's clear you, can't ever sit still.\nI need some real proof, these thoughts have no facts.",
+     "pattern": "Offbeat hats",
+     "pad": 2,
+     "bass": 0,
+     "visuals": {
+      "visuals": [
+       "VR.gif"
+      ]
+     }
+    },
+    {
+     "id": "6aea69ba",
+     "name": "Prechorus",
+     "progression": "a63b8bad",
+     "repeats": 1,
+     "lyrics": "Sure there's seconds, with second thoughts.\nSure there's moments, I feel it too.",
+     "pattern": "Stop-time",
+     "pad": 2,
+     "bass": 1,
+     "visuals": {
+      "visuals": [
+       "xray.gif"
+      ],
+      "visualEffect": "glitch"
+     }
+    },
+    {
+     "id": "7a43dc8c",
+     "name": "Chorus",
+     "progression": "3abd032a",
+     "repeats": 2,
+     "lyrics": "I've raised every bet you've made\nI've sung every note you've played\nI've held on while you've pushed me away\nAll your fears, I've done nothing but stay.",
+     "pattern": "4/4 Drive",
+     "pad": 3,
+     "bass": 2,
+     "visuals": {
+      "visuals": [
+       "mindblown.gif",
+       "screm.gif",
+       "bigbird.gif",
+       "napoleon.gif"
+      ],
+      "visualMode": "beat"
+     }
+    },
+    {
+     "id": "13f40bbd",
+     "name": "Outro",
+     "progression": "758112f5",
+     "repeats": 1,
+     "lyrics": "I've always been the bacon, I've never been the egg",
+     "pattern": "4/4 Drive",
+     "pad": 2,
+     "bass": 1,
+     "visuals": {
+      "visuals": [
+       "mickeyandminie.gif"
+      ],
+      "visualEffect": "tracking"
+     }
+    }
+   ],
+   "unused": []
+  }
+ ],
+ "patterns": [
+  {
+   "name": "Silent",
+   "kick": ". . . . . . . . . . . . . . . .",
+   "snare": ". . . . . . . . . . . . . . . .",
+   "hh": ". . . . . . . . . . . . . . . ."
+  },
+  {
+   "name": "Minimal pulse",
+   "kick": "X . . . . . . . . . . . . . . .",
+   "snare": ". . . . . . . . . . . . . . . .",
+   "hh": "X . . . X . . . X . . . X . . ."
+  },
+  {
+   "name": "4/4",
+   "kick": "X . . . . . . . X . . . . . . .",
+   "snare": ". . . . X . . . . . . . X . . .",
+   "hh": "X . . . X . . . X . . . X . . ."
+  },
+  {
+   "name": "4/4 Drive",
+   "kick": "X . . . X . . . X . . . X . . .",
+   "snare": ". . . . X . . . . . . . X . . .",
+   "hh": "X . x . X . x . X . x . X . x ."
+  },
+  {
+   "name": "Rock minimal",
+   "kick": "X . . . . . . . . . . . . . . .",
+   "snare": ". . . . . . . . X . . . . . . .",
+   "hh": "X . X . X . X . X . X . X . X ."
+  },
+  {
+   "name": "Rock basic",
+   "kick": "X . X . . . . . . . . . . . . .",
+   "snare": ". . . . . . . . X . . . . . . .",
+   "hh": "X . X . X . X . X . X . X . X ."
+  },
+  {
+   "name": "Rock 16th",
+   "kick": "X . . . . . X . . . . . . . X .",
+   "snare": ". . . . . . . . X . . . . . . .",
+   "hh": "X . X . X . X . X . X . X . X ."
+  },
+  {
+   "name": "Boom-bap min",
+   "kick": "X . . . . . . . . . . . . . . .",
+   "snare": ". . . . . . . . X . . . . . . .",
+   "hh": ". . . . X . . . . . . . X . . ."
+  },
+  {
+   "name": "Boom-bap",
+   "kick": "X . X . . . . . . . . . . . . .",
+   "snare": ". . . . . . . . X . . . . x . .",
+   "hh": "X . X . X . X . X . X . X . X ."
+  },
+  {
+   "name": "Boom-bap max",
+   "kick": "X . X . . . . . . . . . . . . .",
+   "snare": ". . . . . . . . X . . . . x . .",
+   "hh": "X . X . X . X . X . X . X . X ."
+  },
+  {
+   "name": "Kicks",
+   "kick": "X . . . . . . . X . . . . . . .",
+   "snare": ". . . . . . . . . . . . . . . .",
+   "hh": "X . . . X . . . X . . . X . . ."
+  },
+  {
+   "name": "Backbeat 8ths",
+   "kick": "X . . . . . . . X . . . . . . .",
+   "snare": ". . . . X . . . . . . . X . . .",
+   "hh": "X . X . X . X . X . X . X . X ."
+  },
+  {
+   "name": "Backbeat ghosts",
+   "kick": "X . . . . . . . X . . . . . . .",
+   "snare": ". . . . X . . . . . . . X . x .",
+   "hh": "X . X . X . X . X . X . X . X ."
+  },
+  {
+   "name": "Four on the floor",
+   "kick": "X . . . X . . . X . . . X . . .",
+   "snare": ". . . . X . . . . . . . X . . .",
+   "hh": "X . X . X . X . X . X . X . X ."
+  },
+  {
+   "name": "Motorik",
+   "kick": "X . . . X . . . X . . . X . . .",
+   "snare": ". . . . X . . . . x . . X . x .",
+   "hh": "X X X X X X X X X X X X X X X X"
+  },
+  {
+   "name": "Driving 8ths",
+   "kick": "X . . . . . X . X . . . . . X .",
+   "snare": ". . . . X . . . . . . . X . . .",
+   "hh": "X . X . X . X . X . X . X . X ."
+  },
+  {
+   "name": "Half-time",
+   "kick": "X . . . . . . . . . . . . . . .",
+   "snare": ". . . . . . . . X . . . . . . .",
+   "hh": "X . . . X . . . X . . . X . . ."
+  },
+  {
+   "name": "Stop-time",
+   "kick": "X . . . . . . . X . . . . . . .",
+   "snare": ". . . . X . . . . . . . X . . .",
+   "hh": ". . . . . . . . . . . . . . . ."
+  },
+  {
+   "name": "Offbeat hats",
+   "kick": "X . . . . . . . X . . . . . . .",
+   "snare": ". . . . X . . . . . . . X . . .",
+   "hh": ". . X . . . X . . . X . . . X ."
+  },
+  {
+   "name": "Chorus lift",
+   "kick": "X . . . . . X . X . . . X . . .",
+   "snare": ". . . . X . . . . . . . X . . .",
+   "hh": "X X X X X X X X X X X X X X X X"
+  },
+  {
+   "name": "Snare build",
+   "kick": "X . . . . . . . . . . . . . . .",
+   "snare": ". . . . . . . . . . . . X X X X",
+   "hh": "X . . . X . . . X . . . . . . ."
+  },
+  {
+   "name": "Verse hush",
+   "kick": "X . . . . . . . X . . . . . . .",
+   "snare": ". . . . . . . . . . . . . . . .",
+   "hh": ". . . . x . . . . . . . x . . ."
+  },
+  {
+   "name": "Outro wind-down",
+   "kick": "X . . . . . . . . . . . . . . .",
+   "snare": ". . . . . . . . . . . . X . . .",
+   "hh": "X . . . X . . . X . . . X . . ."
+  },
+  {
+   "name": "Hats only",
+   "kick": ". . . . . . . . . . . . . . . .",
+   "snare": ". . . . . . . . . . . . . . . .",
+   "hh": "X . . . X . . . X . . . X . . ."
+  },
+  {
+   "name": "Hats 8ths",
+   "kick": ". . . . . . . . . . . . . . . .",
+   "snare": ". . . . . . . . . . . . . . . .",
+   "hh": "X . X . X . X . X . X . X . X ."
+  },
+  {
+   "name": "Hats 16ths",
+   "kick": ". . . . . . . . . . . . . . . .",
+   "snare": ". . . . . . . . . . . . . . . .",
+   "hh": "X X X X X X X X X X X X X X X X"
+  },
+  {
+   "name": "Hats poly",
+   "kick": ". . . . . . . . . . . . . . . .",
+   "snare": ". . . . . . . . . . . . . . . .",
+   "hh": "X . . X . . X . . X . . X . X ."
+  },
+  {
+   "name": "Pure kick",
+   "kick": "X . . . X . . . X . . . X . . .",
+   "snare": ". . . . . . . . . . . . . . . .",
+   "hh": ". . . . . . . . . . . . . . . ."
+  },
+  {
+   "name": "Heartbeat",
+   "kick": "X . X . . . . . X . X . . . . .",
+   "snare": ". . . . . . . . . . . . . . . .",
+   "hh": ". . . . . . . . . . . . . . . ."
+  },
+  {
+   "name": "Snare march",
+   "kick": ". . . . . . . . . . . . . . . .",
+   "snare": "X . . . X . . . X . . . X . . .",
+   "hh": ". . . . . . . . . . . . . . . ."
+  },
+  {
+   "name": "Hats + backbeat",
+   "kick": ". . . . . . . . . . . . . . . .",
+   "snare": ". . . . X . . . . . . . X . . .",
+   "hh": "X . X . X . X . X . X . X . X ."
+  },
+  {
+   "name": "Old-school",
+   "kick": "X . . . . . . . X . . . . . . .",
+   "snare": ". . . . X . . . . . . . X . . .",
+   "hh": ". . . . . . . . . . . . . . . ."
+  },
+  {
+   "name": "One-drop",
+   "kick": ". . . . . . . . X . . . . . . .",
+   "snare": ". . . . . . . . X . . . . . . .",
+   "hh": ". . X . . . X . . . X . . . X ."
+  },
+  {
+   "name": "Punk drive",
+   "kick": "X . X . X . X . X . X . X . X .",
+   "snare": ". . . . X . . . . . . . X . . .",
+   "hh": "X . X . X . X . X . X . X . X ."
+  },
+  {
+   "name": "Trip-hop",
+   "kick": "X . . . . . X . . . . . . . . .",
+   "snare": ". . . . . . . . X . . . . . x .",
+   "hh": "X . x . X . x . X . x . X . x ."
+  },
+  {
+   "name": "Long build",
+   "kick": "X . . . . . . . . . . . . . . .",
+   "snare": ". . . . . . . . X . X . X X X X",
+   "hh": "X . X . X . X . X X X X X X X X"
+  }
+ ],
+ "sounds": {
+  "kits": {
+   "Basic": {
+    "kick": "/sounds/drums/Basic/kick.wav",
+    "snare": "/sounds/drums/Basic/snare.wav",
+    "hh": "/sounds/drums/Basic/hh.wav"
+   },
+   "Glitch": {
+    "kick": "/sounds/drums/Glitch/kick.wav",
+    "snare": "/sounds/drums/Glitch/snare.wav",
+    "hh": "/sounds/drums/Glitch/hh.wav"
+   },
+   "Live": {
+    "kick": "/sounds/drums/Live/kick.wav",
+    "snare": "/sounds/drums/Live/snare.wav",
+    "hh": "/sounds/drums/Live/hh.wav"
+   },
+   "Vinyl": {
+    "kick": "/sounds/drums/Vinyl/kick.wav",
+    "snare": "/sounds/drums/Vinyl/snare.wav",
+    "hh": "/sounds/drums/Vinyl/hh.wav"
+   }
+  },
+  "pads": {
+   "hard": {
+    "file": "/sounds/pads/hard.wav",
+    "note": 0,
+    "octave": 0
+   },
+   "hollow": {
+    "file": "/sounds/pads/hollow.wav",
+    "note": 9,
+    "octave": -1
+   },
+   "piano": {
+    "file": "/sounds/pads/piano.wav",
+    "note": 0,
+    "octave": -1
+   },
+   "soft": {
+    "file": "/sounds/pads/soft.wav",
+    "note": 0,
+    "octave": 0
+   },
+   "strings": {
+    "file": "/sounds/pads/strings.wav",
+    "note": 7,
+    "octave": 0
+   }
+  },
+  "basses": {
+   "80s": {
+    "file": "/sounds/bass/80s.wav",
+    "note": 0,
+    "octave": 0
+   },
+   "hard": {
+    "file": "/sounds/bass/hard.wav",
+    "note": 0,
+    "octave": 0
+   },
+   "soft": {
+    "file": "/sounds/bass/soft.wav",
+    "note": 0,
+    "octave": 0
+   }
+  }
+ }
+}
