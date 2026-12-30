@@ -133,7 +133,7 @@ a.button[aria-current] { background: var(--amber); color: #000; }
 .stage { position: relative; overflow: hidden; background: #000; }
 .stage canvas, .stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .preview { flex: none; border: 1px solid var(--line); }
-.tv { position: fixed; inset: 0; }
+.tv { position: fixed; inset: 0; display: grid; place-content: center; overflow: hidden; background: #000; }
 :fullscreen .tv { cursor: none; }
 
 /* Playing: one song or a whole show */

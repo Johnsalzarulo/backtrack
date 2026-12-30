@@ -27,7 +27,9 @@ with a link to edit the part you stopped in.
 
 For a show, open a set on the laptop and choose **Play this set**. Open the TV window, drag it to the TV,
 and click it to go full screen. If it gets closed, press T to bring it back
-and T again to fill the screen. `Space` starts and stops, `←` `→` move
+and T again to fill the screen. **Fit the picture to the TV** puts a
+test card on it: choose an old 4:3 TV or a flat one, then raise the edges until the whole
+outline shows. The laptop remembers it. `Space` starts and stops, `←` `→` move
 through the set, and `↑` `↓` move to the next or previous part of a song, at the
 next bar if it's playing. The keys work from either window.
 
@@ -57,6 +59,7 @@ Preview deployments keep their songs in a separate file.
 - `src/importMac.ts`: converts Mac app songs and setlists
 - `src/show.ts`, `src/PlayScreen.tsx`, `src/Playing.tsx`, `src/TvScreen.tsx`: playing a
   song or a set. The performer's window is in charge and the TV window draws what it's told
+- `src/tvWindow.ts`: opening the TV window, and fitting the picture to the TV's shape and edges
 - `src/stage.ts`: everything the audience sees, also used for previews
 - `src/visuals.ts`: the drawn scenes, the effects, and the colors. Everything is drawn in
   white on black and colored last, so any effect works with any color
@@ -74,6 +77,7 @@ Preview deployments keep their songs in a separate file.
 - `src/sync.ts`: the rules for combining edits from different devices
 - `api/`: login, and the shared copy of the songs
 - `src/sw.js`: keeps the app and sounds on the device. The build fills in its file list.
+  Updates wait to be let in, so the TV window never runs newer code than the performer's
 - `public/library.json` and `public/sounds`: made by the import. Don't edit by hand.
 
 This will replace the macOS app in [the rest of this repo](../README.md), which stays the show rig until this has survived full rehearsals.

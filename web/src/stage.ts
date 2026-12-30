@@ -126,9 +126,9 @@ export class Stage {
     }
   }
 
-  draw(playing: boolean, position: number) {
+  draw(playing: boolean, position: number, card = false) {
     const { item, clips } = this;
-    if (!item || !playing) { clips.sync(null); this.artist.draw({ kind: 'idle' }); return; }
+    if (!item || !playing) { clips.sync(null); this.artist.draw({ kind: card ? 'card' : 'idle' }); return; }
     if (item.kind === 'video') {
       if (this.elsewhere ? !this.elsewhere() : !clips.sync({ file: item.file, at: position, volume: 1 }, item.loop)) this.artist.draw({ kind: 'idle' });
     } else if (item.kind === 'countdown') {

@@ -227,6 +227,7 @@ function paragraph(pen: Pen, text: string, x: number, y: number, w: number, h: n
 
 export type Scene =
   | { kind: 'idle' }
+  | { kind: 'card' } // for fitting the picture to the TV
   | { kind: 'song'; track: Track; position: number; image?: CanvasImageSource & { width?: number; height?: number; displayWidth?: number; displayHeight?: number } | null }
   | { kind: 'countdown'; label: string; left: number; total: number; message: string };
 
@@ -263,6 +264,7 @@ export class Artist {
     let effect = 'none';
     let beat = { index: 0, age: Infinity, inBar: 0, bar: 0 };
     if (scene.kind === 'idle') this.snow(pen, w, h, now);
+    if (scene.kind === 'card') this.card(pen, w, h);
     if (scene.kind === 'countdown') this.countdown(pen, scene, inset, w, h);
     if (scene.kind === 'song') {
       const { track, position, image } = scene;
@@ -352,6 +354,16 @@ export class Artist {
     pen.drawImage(c, 0, 0, w, h);
     pen.globalAlpha = 1;
     pen.imageSmoothingEnabled = true;
+  }
+
+  // An outline at the very edge, and a circle that's only round if the shape is right.
+  private card(pen: Pen, w: number, h: number) {
+    const line = h * 0.012;
+    pen.lineWidth = line;
+    pen.strokeRect(line / 2, line / 2, w - line, h - line);
+    pen.beginPath(); pen.arc(w / 2, h / 2, h * 0.36, 0, TAU); pen.stroke();
+    pen.font = FONT(h * 0.05, 500); pen.textAlign = 'center'; pen.textBaseline = 'middle';
+    ['The circle', 'should be round.', '', 'The outline should', 'just be showing.'].forEach((s, i) => pen.fillText(s, w / 2, h * (0.5 + (i - 2) * 0.065)));
   }
 
   private countdown(pen: Pen, { label, left, total, message }: Extract<Scene, { kind: 'countdown' }>, inset: number, w: number, h: number) {

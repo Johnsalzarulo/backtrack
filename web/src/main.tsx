@@ -39,6 +39,14 @@ function useRoute() {
   return hash.replace(/^#\/?/, '').split('/');
 }
 
+// A new version waits to be let in, so windows that are already open keep matching.
+async function takeUpdate() {
+  const waiting = (await navigator.serviceWorker.getRegistration())?.waiting;
+  if (!waiting) { location.reload(); return; }
+  navigator.serviceWorker.addEventListener('controllerchange', () => location.reload());
+  waiting.postMessage('update');
+}
+
 // Saves the app and every sound on the device, and spots new versions.
 function useOffline() {
   const [state, setState] = useState('saving…');
@@ -51,6 +59,9 @@ function useOffline() {
     navigator.serviceWorker.register('/sw.js').then(async (registration) => {
       await navigator.serviceWorker.ready;
       setState('saved, works with no signal');
+      const look = () => { if (registration.waiting) setUpdate(true); };
+      registration.addEventListener('updatefound', () => registration.installing?.addEventListener('statechange', look));
+      look();
       document.addEventListener('visibilitychange', () => { if (!document.hidden) registration.update().catch(() => {}); });
     }).catch((e) => setState(had ? 'saved, works with no signal' : `NOT saved: ${e.message}`));
   }, []);
@@ -88,7 +99,7 @@ function App() {
   if (page === 'play' && song?.sections.length) return <PlayScreen key={`${id}/${from}`} player={player} set={setOfOne(song)} songs={songs} single options={{ part: from < song.sections.length ? from : 0 }} offline={offline.state} />;
   return (
     <>
-      {offline.update && <button className="banner" onClick={() => location.reload()}>New version ready. Tap to update.</button>}
+      {offline.update && <button className="banner" onClick={takeUpdate}>New version ready. Tap to update.</button>}
       {saveError && <p className="banner" role="alert">{saveError}</p>}
       {page === 'new' ? <PasteScreen />
         : set ? <SetScreen key={set.id} set={set} songs={songs} onPlay={(index) => playSet(set, index)} />
