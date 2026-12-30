@@ -3,7 +3,7 @@
 // whole: videos and images are made to fit, instead of filling the screen and losing their sides.
 export interface TvPicture { screen: 'flat' | 'crt'; edges: number; whole: boolean }
 export const FLAT: TvPicture = { screen: 'flat', edges: 0, whole: false };
-export const CRT: TvPicture = { screen: 'crt', edges: 4, whole: true };
+export const CRT: TvPicture = { screen: 'crt', edges: 4, whole: false };
 export const tvPicture = (): TvPicture => ({ ...FLAT, ...JSON.parse(localStorage.getItem('tvPicture') ?? '{}') });
 export const setTvPicture = (picture: TvPicture) => localStorage.setItem('tvPicture', JSON.stringify(picture)); // the TV window hears about it from the browser
 
