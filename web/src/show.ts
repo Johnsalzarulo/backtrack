@@ -2,7 +2,7 @@
 // in the set. The TV window only draws what it is told here.
 import { Player, compile, compileCountdown, loadBand } from './engine.ts';
 import type { Track } from './engine.ts';
-import { getMedia } from './media.ts';
+import { getMedia, isVideo, plainName } from './media.ts';
 import type { Countdown, Library, SetItem, SetList, Song, Video } from './model.ts';
 import { Clips, clipAt } from './stage.ts';
 import type { StageItem } from './stage.ts';
@@ -17,9 +17,16 @@ export interface ShowItem {
   song?: Song; video?: Video; countdown?: Countdown; track?: Track; stage: StageItem | null; // null: nothing to play
 }
 
+// The video a set item plays: one that came with the app, or any added file.
+export function videoOf({ ref, video }: SetItem, videos: Video[]): Video | undefined {
+  const found = videos.find((v) => v.title === ref) ?? (isVideo(ref) ? { title: plainName(ref), file: ref, volume: 100 } : undefined);
+  return found && { ...found, ...video };
+}
+
 // Everything is worked out when the show opens, so later edits can't change it.
 export function lineUp(set: SetList, songs: Song[], { videos, countdowns, patterns }: Library): ShowItem[] {
-  return set.items.map(({ id, kind, ref, then }): ShowItem => {
+  return set.items.map((entry): ShowItem => {
+    const { id, kind, ref, then } = entry;
     const item = { id, kind, then, title: ref, stage: null };
     if (kind === 'song') {
       const song = songs.find((s) => s.id === ref);
@@ -31,8 +38,8 @@ export function lineUp(set: SetList, songs: Song[], { videos, countdowns, patter
       const countdown = countdowns.find((c) => c.title === ref);
       return countdown ? { ...item, countdown, track: compileCountdown(countdown, patterns), stage: { kind, countdown } } : item;
     }
-    const video = videos.find((v) => v.title === ref);
-    return video ? { ...item, video, stage: { kind, file: video.file, loop: video.loop } } : item;
+    const video = videoOf(entry, videos);
+    return video ? { ...item, title: video.title, video, stage: { kind, file: video.file, loop: video.loop } } : item;
   });
 }
 
@@ -126,6 +133,9 @@ export class Show {
     }
     this.changed();
   }
+
+  // Picks up files that arrived after this item came up.
+  reload() { if (!this.playing) this.prepare(); }
 
   // Songs and countdowns wait for Space. Videos start as soon as they come up.
   async go(to: number, start = false) {

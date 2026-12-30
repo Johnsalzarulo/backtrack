@@ -32,4 +32,4 @@ async function run(name: string) {
   return out;
 }
 export { handler as GET };
-async function handler() { return Response.json({ plain: await run('plain.gif'), odd: await run('tést & 50% #1 (a+b)?.gif') }); }
+async function handler() { return Response.json({ odd: await run('tést & 50% #1 (a+b)?.gif') }); }

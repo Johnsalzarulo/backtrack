@@ -1,0 +1,56 @@
+import { beforeEach, expect, test, vi } from 'vitest';
+import { freeName, unsent } from '../src/media.ts';
+import { videoOf } from '../src/show.ts';
+
+const blob = vi.hoisted(() => ({ list: vi.fn(), del: vi.fn(), issueSignedToken: vi.fn(async () => ({})), presignUrl: vi.fn(async (_: unknown, o: { pathname: string }) => ({ presignedUrl: `https://files.test/${o.pathname}` })) }));
+vi.mock('@vercel/blob', () => blob);
+vi.mock('../api/_storage.js', () => ({ folder: 'preview' }));
+const { DELETE, GET, POST } = await import('../api/media.ts');
+const { newSession } = await import('../api/_session.ts');
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  Object.assign(process.env, { OWNER_ID: 'owner', VERCEL_APP_CLIENT_ID: 'app', VERCEL_APP_CLIENT_SECRET: 'x', BLOB_READ_WRITE_TOKEN: 'vercel_blob_rw_store_secret' });
+});
+const ask = (query: string, init: RequestInit = {}, cookie = newSession().split(';')[0]) => new Request(`https://x.test/api/media${query}`, { ...init, headers: { cookie, 'content-type': 'application/json' } });
+const permit = (pathname: string) => ask('', { method: 'POST', body: JSON.stringify({ type: 'blob.generate-client-token', payload: { pathname, multipart: false, clientPayload: null } }) });
+
+test('only the owner can see, add, or delete files', async () => {
+  for (const cookie of ['', `${newSession().split(';')[0]}x`]) {
+    expect((await GET(ask('', {}, cookie))).status).toBe(401);
+    expect((await GET(ask('?name=a.gif', {}, cookie))).status).toBe(401);
+    expect((await POST(ask('', { method: 'POST', body: '{}' }, cookie))).status).toBe(401);
+    expect((await DELETE(ask('?name=a.gif', { method: 'DELETE' }, cookie))).status).toBe(401);
+  }
+  expect(blob.del).not.toHaveBeenCalled();
+});
+
+test('lists every page of files', async () => {
+  blob.list.mockResolvedValueOnce({ blobs: [{ pathname: 'preview/media/a.gif', size: 1 }], hasMore: true, cursor: 'c' }).mockResolvedValueOnce({ blobs: [{ pathname: 'preview/media/b.gif', size: 2 }], hasMore: false });
+  expect(await (await GET(ask(''))).json()).toEqual({ folder: 'preview/media/', files: [{ name: 'a.gif', size: 1 }, { name: 'b.gif', size: 2 }] });
+});
+
+test('files can only go in the media folder', async () => {
+  expect((await POST(permit('preview/media/a.gif'))).status).toBe(200);
+  for (const path of ['preview/songs.json', 'live/media/a.gif', 'preview/media/../songs.gif', 'preview/media/a.html', 'preview/media/.gif']) expect((await POST(permit(path))).status).toBe(400);
+  expect((await DELETE(ask(`?name=${encodeURIComponent('../songs.json')}`, { method: 'DELETE' }))).status).toBe(400);
+  expect((await GET(ask(`?name=${encodeURIComponent('../songs.json')}`))).status).toBe(400);
+});
+
+test('new files get a name of their own', () => {
+  const taken = new Set(['image.gif', 'image 2.gif']);
+  expect(freeName('image.gif', (n) => taken.has(n))).toBe('image 3.gif');
+  expect(freeName('new.gif', (n) => taken.has(n))).toBe('new.gif');
+});
+
+test('a file deleted on another device is not sent back', () => {
+  expect(unsent(['a', 'b', 'c'], new Set(['a']), new Set(['a', 'b']))).toEqual(['c']);
+});
+
+test('added videos play in a set, with their own settings', () => {
+  const item = { id: '1', kind: 'video' as const };
+  const came = [{ title: 'Milk', file: 'Milk.mp4', volume: 50 }];
+  expect(videoOf({ ...item, ref: 'Milk', video: { loop: true } }, came)).toEqual({ title: 'Milk', file: 'Milk.mp4', volume: 50, loop: true });
+  expect(videoOf({ ...item, ref: 'my cat.mov' }, came)).toEqual({ title: 'my cat', file: 'my cat.mov', volume: 100 });
+  expect(videoOf({ ...item, ref: 'Gone' }, came)).toBeUndefined();
+});

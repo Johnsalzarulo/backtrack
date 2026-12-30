@@ -6,6 +6,7 @@ import { addDoc, deletedDocs, makeBackup, restoreBackup, settle, sync, useStore 
 import type { SyncState } from './store.ts';
 import { newId } from './model.ts';
 import type { Doc } from './model.ts';
+import { MediaScreen } from './MediaScreen.tsx';
 import { setSummary } from './SetScreen.tsx';
 
 const SYNC: Record<SyncState, string> = {
@@ -19,7 +20,7 @@ const SYNC: Record<SyncState, string> = {
 };
 const when = (at: number) => (at ? new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'never');
 
-export function LibraryScreen({ offline, tab }: { offline: string; tab: 'songs' | 'sets' }) {
+export function LibraryScreen({ offline, tab }: { offline: string; tab: 'songs' | 'sets' | 'media' }) {
   const { songs, sets, clashes, syncState } = useStore();
   const [delay, setDelay] = useState(lyricDelay.get());
   const [message, setMessage] = useState('');
@@ -60,7 +61,9 @@ export function LibraryScreen({ offline, tab }: { offline: string; tab: 'songs' 
       <nav className="levels" aria-label="Library">
         <a className="button" aria-current={tab === 'songs' ? 'page' : undefined} href="#/">Songs</a>
         <a className="button" aria-current={tab === 'sets' ? 'page' : undefined} href="#/sets">Sets</a>
+        <a className="button" aria-current={tab === 'media' ? 'page' : undefined} href="#/media">Media</a>
       </nav>
+      {tab === 'media' && <MediaScreen />}
       {tab === 'sets' && (
         <>
           <ol className="list">
@@ -76,7 +79,7 @@ export function LibraryScreen({ offline, tab }: { offline: string; tab: 'songs' 
       </ol>}
       {tab === 'songs' && <a className="button primary" href="#/new">Add a song from Notes</a>}
 
-      <section className="card">
+      {tab !== 'media' && <><section className="card">
         <Rule>This device</Rule>
         <dl className="rows"><dt>Offline</dt><dd>{offline}</dd><dt>Sync</dt><dd>{SYNC[syncState]}</dd></dl>
         {syncState === 'login' && <a className="button primary" href="/api/auth/login">Log in with Vercel</a>}
@@ -97,7 +100,7 @@ export function LibraryScreen({ offline, tab }: { offline: string; tab: 'songs' 
         <Rule>Lyric delay</Rule>
         <p className="dim">If the words change before you hear them on a Bluetooth speaker, turn this up.</p>
         <div className="row"><button aria-label="Less delay" onClick={() => nudge(-50)}>−</button><output>{delay} ms</output><button aria-label="More delay" onClick={() => nudge(50)}>+</button></div>
-      </section>
+      </section></>}
     </main>
   );
 }

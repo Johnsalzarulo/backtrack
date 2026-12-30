@@ -21,7 +21,8 @@ export async function GET(request: Request) {
     if (!isName(name)) return answer({ error: 'bad request' }, 400);
     const pathname = PLACE + name;
     const validUntil = Date.now() + 3_600_000;
-    const token = await issueSignedToken({ pathname, operations: ['get'], validUntil });
+    // Covers any path, because a token can't name one with ? or * in it. The link itself is for one file.
+    const token = await issueSignedToken({ pathname: '*', operations: ['get'], validUntil });
     return answer({ url: (await presignUrl(token, { operation: 'get', pathname, access: 'private', validUntil })).presignedUrl });
   }
   const files: { name: string; size: number }[] = [];
