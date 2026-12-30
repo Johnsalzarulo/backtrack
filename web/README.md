@@ -4,8 +4,8 @@ One library of songs, sets, and visuals: rehearse and edit from a phone,
 perform from a laptop, never touch JSON.
 
 **Status: Phase 1.** Songs can be played, edited, and pasted in from Notes, and
-everything works offline. Edits stay on one device until login and syncing are
-built. Read [the plan](docs/plan.md).
+everything works offline. Login and syncing are built and need the setup below.
+Read [the plan](docs/plan.md).
 
 | Task | Command (in `web/`) |
 |---|---|
@@ -17,13 +17,29 @@ built. Read [the plan](docs/plan.md).
 Vercel publishes `main`. The [Phase 0 test](phase0/README.md) is still at
 `/phase0/`, because it has the Mac and TV windows.
 
+## Login and sync
+
+`api/` runs on Vercel. Songs are kept in one private Vercel Blob file, with a
+copy for each day under `backups/`. Only one Vercel account can log in. Until
+all of these are set, syncing is off and edits stay on the device:
+
+| Setting | What it is |
+|---|---|
+| A private Blob store connected to the project | Adds its own settings |
+| `OWNER_ID` | The Vercel user id that may log in |
+| `VERCEL_APP_CLIENT_ID`, `VERCEL_APP_CLIENT_SECRET` | From a Sign in with Vercel app whose callback is `/api/auth/callback` on the site |
+
+Preview deployments keep their songs in a separate file.
+
 ## Where things live
 
 - `src/model.ts`: how a song is stored
 - `src/engine.ts`: turns a song into notes, plays them, and works out what to show
 - `src/paste.ts`: reads a song pasted from Notes
 - `src/importMac.ts`: converts Mac app songs
-- `src/store.ts`: saves songs on the device, with undo and history
+- `src/store.ts`: saves songs on the device, with undo and history, and syncs them
+- `src/sync.ts`: the rules for combining edits from different devices
+- `api/`: login, and the shared copy of the songs
 - `src/sw.js`: keeps the app and sounds on the device. The build fills in its file list.
 - `public/library.json` and `public/sounds`: made by the import. Don't edit by hand.
 
