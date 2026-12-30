@@ -1,6 +1,7 @@
 // Draws what the audience sees. The shapes and how they move come from the Mac
 // app's VisualsView.swift and PostEffectsView.swift, redrawn in chunky pixels
 // of one color. No fake scanlines or glow, because the show plays on a real CRT.
+import { drawBig } from './bigType.ts';
 import { momentAt } from './engine.ts';
 import type { Track } from './engine.ts';
 import { drawHello } from './hello.ts';
@@ -8,7 +9,7 @@ import { hitTimes, pulseAt, sinceHit } from './hits.ts';
 import type { Voice } from './hits.ts';
 import { DOTS, PIXELS, SMOOTH, field } from './instruments.ts';
 import { INKS } from './model.ts';
-import { WORDS, drawWords, random } from './words.ts';
+import { INSET, WORDS, drawWords, plain, random, write } from './words.ts';
 
 export const SCENES: Record<string, string> = {
   none: 'None', haze: 'Haze', road: 'Night road', contours: 'Contours', waterfall: 'Waterfall', ridge: 'Ridgeline', lissajous: 'Lissajous',
@@ -18,7 +19,6 @@ export const SCENES: Record<string, string> = {
 export const EFFECTS: Record<string, string> = { none: 'None', glitch: 'Glitch', chroma: 'Color split', tracking: 'Worn tape' };
 
 const AMBER = INKS.amber.color;
-const FONT = (size: number, weight = 300) => `${weight} ${size}px 'Roboto Mono', ui-monospace, Menlo, monospace`;
 const TAU = Math.PI * 2;
 const ROWS = 216; // pixels along the shorter side of the shapes
 
@@ -184,46 +184,11 @@ const SHAPES: Record<string, (pen: Pen, b: Beat, track: Track, position: number)
         if (at > position + FALL) break;
         pen.fillRect(cx - lane * 0.36, line - ((at - position) / FALL) * h * 0.86 - m * 0.02, lane * 0.72, m * 0.04);
       }
-      pen.font = FONT(Math.round(m * 0.07), 500); pen.textAlign = 'center'; pen.textBaseline = 'middle';
-      pen.fillText({ kick: 'KICK', snare: 'SNARE', hh: 'HATS' }[voice], cx, y + h * 0.45);
+      const name = { kick: 'KICK', snare: 'SNARE', hh: 'HATS' }[voice];
+      write(pen, name, Math.round(cx - name.length * 6 + 1), Math.round(y + h * 0.45) - 7, 2);
     });
   },
 };
-
-// The biggest text that fits, spread to both edges like a printed block.
-const fits = new Map<string, { size: number; rows: string[][] }>();
-function fit(text: string, w: number, h: number) {
-  const key = `${w} ${h} ${text}`;
-  if (!fits.has(key)) {
-    if (fits.size > 200) fits.clear();
-    const wrap = (columns: number) => text.split('\n').flatMap((line) => {
-      const rows: string[][] = [[]];
-      let used = 0;
-      for (const word of line.split(/\s+/).filter(Boolean)) {
-        if (used && used + 1 + word.length > columns) { rows.push([]); used = 0; }
-        rows.at(-1)!.push(word);
-        used += (used ? 1 : 0) + word.length;
-      }
-      return rows;
-    });
-    const longest = Math.max(1, ...text.split(/\s+/).map((s) => s.length));
-    let [low, high] = [8, Math.min(h * 0.8, w / longest / 0.6)];
-    for (let i = 0; i < 16; i++) { const mid = (low + high) / 2; if (wrap(Math.floor(w / (mid * 0.6) + 1e-6)).length * mid * 1.15 <= h) low = mid; else high = mid; }
-    fits.set(key, { size: low, rows: wrap(Math.floor(w / (low * 0.6) + 1e-6)) });
-  }
-  return fits.get(key)!;
-}
-function paragraph(pen: Pen, text: string, x: number, y: number, w: number, h: number, center = false) {
-  const { size, rows } = fit(text, w, h);
-  pen.font = FONT(size); pen.textBaseline = 'middle'; pen.textAlign = 'left';
-  const top = y + h / 2 - ((rows.length - 1) * size * 1.15) / 2;
-  rows.forEach((words, r) => {
-    const length = words.join(' ').length * size * 0.6;
-    const spread = !center && r < rows.length - 1 && words.length > 1 && length > w * 0.6 ? (w - length) / (words.length - 1) : 0;
-    let at = center ? x + (w - length) / 2 : x;
-    for (const word of words) { pen.fillText(word, at, top + r * size * 1.15); at += (word.length + 1) * size * 0.6 + spread; }
-  });
-}
 
 export type Scene =
   | { kind: 'idle' }
@@ -251,7 +216,6 @@ export class Artist {
     for (const s of [{ c: this.canvas }, this.picture, this.layer]) size(s, w, h);
     const { pen } = this.picture;
     const now = performance.now() / 1000;
-    const inset = Math.min(w, h) * 0.07; // old TVs cut off the edges
     pen.setTransform(1, 0, 0, 1, 0, 0); pen.globalAlpha = 1; pen.globalCompositeOperation = 'source-over'; pen.filter = 'none';
     pen.fillStyle = '#000'; pen.fillRect(0, 0, w, h);
     const colors = scene.kind === 'song' ? momentAt(scene.track, scene.position).section.look : { ink: AMBER, color: false };
@@ -263,7 +227,7 @@ export class Artist {
     let effect = 'none';
     let beat = { index: 0, age: Infinity, inBar: 0, bar: 0 };
     if (scene.kind === 'idle') this.snow(pen, w, h, now);
-    if (scene.kind === 'countdown') this.countdown(pen, scene, inset, w, h);
+    if (scene.kind === 'countdown') this.countdown(pen, scene, w, h);
     if (scene.kind === 'song') {
       const { track, position, image } = scene;
       const m = momentAt(track, position);
@@ -276,8 +240,10 @@ export class Artist {
       const strip = WORDS[words]?.strip;
       if (m.countIn) {
         effect = 'none';
-        pen.font = FONT(h * 0.8); pen.textAlign = 'center'; pen.textBaseline = 'middle';
-        pen.fillText(String(m.countIn), w / 2, h * 0.54);
+        this.onPixels(pen, w, h, (small, sw, sh) => {
+          const k = Math.floor(Math.min(sw / 5, sh / 7) * 0.75);
+          write(small, String(m.countIn), Math.round((sw - 5 * k) / 2), Math.round((sh - 7 * k) / 2), k);
+        });
       } else if (image) {
         lit = false;
         const [iw, ih] = [Number(image.displayWidth ?? image.width), Number(image.displayHeight ?? image.height)];
@@ -286,13 +252,11 @@ export class Artist {
         pen.drawImage(image, (w - iw * zoom) / 2, (h - ih * zoom) / 2, iw * zoom, ih * zoom);
         pen.filter = 'none';
         if (!look.color) { pen.globalCompositeOperation = 'multiply'; pen.fillRect(0, 0, w, h); pen.globalCompositeOperation = 'source-over'; }
-        if (strip) this.shapes(pen, 'none', words, track, position, w, h);
-      } else if (words === 'lyrics-line') paragraph(pen, lines[m.line], inset, inset, w - inset * 2, h - inset * 2);
-      else if (words === 'lyrics-block') paragraph(pen, lines.join('\n'), inset, inset, w - inset * 2, h - inset * 2);
-      else {
+        if (strip !== undefined) this.shapes(pen, 'none', words, track, position, w, h);
+      } else {
         // A part with nothing to sing still needs something to look at.
         const empty = look.scene === 'none' && look.words !== 'none' && !lines.length;
-        this.shapes(pen, empty ? 'oscilloscope' : words !== 'none' && !strip ? 'none' : look.scene, words, track, position, w, h);
+        this.shapes(pen, empty ? 'oscilloscope' : words !== 'none' && strip === undefined ? 'none' : look.scene, words, track, position, w, h);
       }
     }
 
@@ -300,38 +264,45 @@ export class Artist {
     if (!original) this.color(colors, w, h);
   }
 
-  // Drawn small, then blown up. Smooth ones are drawn straight onto the picture.
-  private shapes(target: Pen, scene: string, words: string, track: Track, position: number, w: number, h: number) {
+  // Draws small, then blows it up.
+  private onPixels(target: Pen, w: number, h: number, draw: (pen: Pen, sw: number, sh: number) => void) {
     const { pen, c } = this.pixels;
     const px = Math.min(w, h) / ROWS;
     const [sw, sh] = [Math.round(w / px), Math.round(h / px)];
     size(this.pixels, sw, sh);
     pen.clearRect(0, 0, sw, sh);
     pen.fillStyle = pen.strokeStyle = this.ink;
-    const strip = WORDS[words]?.strip ?? 0;
-    const room = sh - (strip && strip + 4);
-    const m = Math.min(sw, room) * 0.86;
-    pen.lineJoin = 'round';
-    const since = (v: Voice) => sinceHit(track, v, position);
-    const pulse = (v: Voice) => pulseAt(track, v, position);
-    const moment = momentAt(track, position);
-    const { section, bar } = moment;
-    const through = (position - section.start) / (section.end - section.start);
-    const beats = position / track.beat;
-    const view = { w: sw, h: sh, room, track, position, beats, through, pulse };
-    const smooth = (draw: () => void) => { target.save(); target.scale(w / sw, h / sh); target.lineJoin = 'round'; draw(); target.restore(); };
-    if (SMOOTH[scene]) smooth(() => SMOOTH[scene](target, view));
-    else if (PIXELS[scene]) PIXELS[scene](pen, view);
-    else (SHAPES[scene] ?? SHAPES.constellation)(pen, {
-      full: { w: sw, h: sh }, low: strip > 0, beats,
-      x: sw / 2, y: room / 2, w: sw * 0.88, h: room * 0.86, m, sx: (sw * 0.88) / m, sy: (room * 0.86) / m, time: position, bar, pads: [6, 4, 6, 8][section.pad],
-      through, since, on: (v) => since(v) < HOLD[v], pulse,
-    }, track, position);
-    if (WORDS[words]?.smooth) smooth(() => drawHello(target, track, moment, position, sw, sh));
-    else if (words !== 'none') drawWords(pen, words, track, moment, position, sw, sh);
+    draw(pen, sw, sh);
     target.imageSmoothingEnabled = false;
     target.drawImage(c, 0, 0, w, h);
     target.imageSmoothingEnabled = true;
+  }
+
+  // Smooth ones are drawn straight onto the picture.
+  private shapes(target: Pen, scene: string, words: string, track: Track, position: number, w: number, h: number) {
+    this.onPixels(target, w, h, (pen, sw, sh) => {
+      const strip = WORDS[words]?.strip ?? 0;
+      const room = sh - (strip && strip + 4);
+      const m = Math.min(sw, room) * 0.86;
+      pen.lineJoin = 'round';
+      const since = (v: Voice) => sinceHit(track, v, position);
+      const pulse = (v: Voice) => pulseAt(track, v, position);
+      const moment = momentAt(track, position);
+      const { section, bar } = moment;
+      const through = (position - section.start) / (section.end - section.start);
+      const beats = position / track.beat;
+      const view = { w: sw, h: sh, room, track, position, beats, through, pulse };
+      const smooth = (draw: () => void) => { target.save(); target.scale(w / sw, h / sh); target.lineJoin = 'round'; draw(); target.restore(); };
+      if (SMOOTH[scene]) smooth(() => SMOOTH[scene](target, view));
+      else if (PIXELS[scene]) PIXELS[scene](pen, view);
+      else (SHAPES[scene] ?? SHAPES.constellation)(pen, {
+        full: { w: sw, h: sh }, low: strip > 0, beats,
+        x: sw / 2, y: room / 2, w: sw * 0.88, h: room * 0.86, m, sx: (sw * 0.88) / m, sy: (room * 0.86) / m, time: position, bar, pads: [6, 4, 6, 8][section.pad],
+        through, since, on: (v) => since(v) < HOLD[v], pulse,
+      }, track, position);
+      if (WORDS[words]?.smooth) smooth(() => drawHello(target, track, moment, position, sw, sh));
+      else if (words !== 'none') drawWords(pen, words, track, moment, position, sw, sh);
+    });
   }
 
   private snow(pen: Pen, w: number, h: number, now: number) {
@@ -354,19 +325,25 @@ export class Artist {
     pen.imageSmoothingEnabled = true;
   }
 
-  private countdown(pen: Pen, { label, left, total, message }: Extract<Scene, { kind: 'countdown' }>, inset: number, w: number, h: number) {
-    const width = w - inset * 2;
-    const center = (text: string, y: number, px: number) => { pen.font = FONT(Math.min(px, width / text.length / 0.6)); pen.textAlign = 'center'; pen.textBaseline = 'middle'; pen.fillText(text, w / 2, y); };
-    center(label.toUpperCase(), h * 0.14, h * 0.055);
-    const whole = Math.ceil(left - 1e-6);
-    center(`${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`, h * 0.41, h * 0.42);
-    pen.lineWidth = h * 0.004;
-    const [y, tall] = [h * 0.65, h * 0.035];
-    pen.strokeRect(inset, y, width, tall);
-    const blocks = 40;
-    const gap = width / blocks;
-    for (let i = 0; i < Math.round((1 - left / total) * blocks); i++) pen.fillRect(inset + i * gap + gap * 0.15, y + tall * 0.2, gap * 0.7, tall * 0.6);
-    if (message) paragraph(pen, message, inset, h * 0.75, width, h * 0.17, true);
+  private countdown(target: Pen, { label, left, total, message }: Extract<Scene, { kind: 'countdown' }>, w: number, h: number) {
+    this.onPixels(target, w, h, (pen, sw, sh) => {
+      const width = sw - INSET * 2;
+      const center = (text: string, middle: number, most: number, widest = text.length) => {
+        const k = Math.max(1, Math.min(most, Math.floor(width / (widest * 6 - 1))));
+        write(pen, text, Math.round((sw - (text.length * 6 - 1) * k) / 2), Math.round(sh * middle - 3.5 * k), k);
+      };
+      const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+      center(plain(label), 0.14, 2);
+      center(clock(Math.ceil(left - 1e-6)), 0.4, 10, clock(Math.ceil(total)).length); // the same size all the way down
+      const blocks = 40;
+      const step = Math.floor((width - 5) / blocks);
+      const wide = step * blocks + 5; // a border and a gap on each side
+      const [x, y] = [Math.round((sw - wide) / 2), Math.round(sh * 0.64)];
+      pen.lineWidth = 1;
+      pen.strokeRect(x + 0.5, y + 0.5, wide - 1, 10);
+      for (let i = 0; i < Math.round((1 - left / total) * blocks); i++) pen.fillRect(x + 3 + i * step, y + 3, step - 1, 5);
+      if (message) drawBig(pen, message, 'sans', INSET, Math.round(sh * 0.74), width, Math.round(sh * 0.2), { center: true, most: 30 });
+    });
   }
 
   private finish(effect: string, beat: { index: number; age: number; inBar: number; bar: number }, w: number, h: number, now: number, lit: boolean) {

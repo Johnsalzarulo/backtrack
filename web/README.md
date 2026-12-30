@@ -63,6 +63,7 @@ Preview deployments keep their songs in a separate file.
 - `src/instruments.ts`: the scenes that look like lab equipment. Some are smooth lines, not pixels
 - `src/hits.ts`: when each instrument plays, for the drawings
 - `src/words.ts`: the lyric styles in chunky pixels, and their font
+- `src/bigType.ts`: the lyric styles in ordinary letters, snapped to the same pixels
 - `src/hello.ts`: the cursive lyric style and its font, which has credits that must stay with it
 - `src/SongScreen.tsx`, `src/SectionScreen.tsx`, `src/Band.tsx`, `src/Look.tsx`: editing
   a song, a part, what the band plays in it, and what the audience sees

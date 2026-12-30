@@ -1,13 +1,15 @@
 // Lyric styles drawn in the same chunky pixels as the scenes, with their own font.
+import { drawBig } from './bigType.ts';
 import type { Moment, Track } from './engine.ts';
 
 type Pen = CanvasRenderingContext2D;
 
 // `strip` words sit along the bottom, over the scene or an image, and use that many
-// pixels of it. The others need the whole screen. `smooth` ones are real curves, not pixels.
+// pixels of it. 0 is on top of the scene, in the middle. The others need the whole screen.
+// `smooth` ones are real curves, not pixels.
 export const WORDS: Record<string, { name: string; strip?: number; smooth?: boolean }> = {
   none: { name: 'None' }, 'lyrics-line': { name: 'Big, one line' }, 'lyrics-block': { name: 'Big, whole part' },
-  subtitle: { name: 'Subtitle', strip: 74 }, dialogue: { name: 'Dialogue box', strip: 94 }, sign: { name: 'Bar sign', strip: 72 },
+  subtitle: { name: 'Subtitle', strip: 74 }, shout: { name: '8BIT SHOUT', strip: 0 }, dialogue: { name: 'Dialogue box', strip: 94 }, sign: { name: 'Bar sign', strip: 72 },
   terminal: { name: 'Terminal' }, departures: { name: 'Departures board' }, cipher: { name: 'Cipher' }, hello: { name: 'Hello', smooth: true },
 };
 
@@ -37,7 +39,7 @@ export const plain = (text: string) => typed(text).toUpperCase(); // the pixel f
 function letter(pen: Pen, c: string, x: number, y: number, k: number, dot = k) {
   FONT[c]?.forEach((row, j) => { for (let i = 0; i < 5; i++) if ((row >> (4 - i)) & 1) pen.fillRect(x + i * k, y + j * k, dot, dot); });
 }
-const write = (pen: Pen, text: string, x: number, y: number, k: number) => { for (let i = 0; i < text.length; i++) letter(pen, text[i], x + i * 6 * k, y, k); };
+export const write = (pen: Pen, text: string, x: number, y: number, k: number) => { for (let i = 0; i < text.length; i++) letter(pen, text[i], x + i * 6 * k, y, k); };
 
 export function wrap(words: string[], columns: number): string[][] {
   const rows: string[][] = [[]];
@@ -48,6 +50,13 @@ export function wrap(words: string[], columns: number): string[][] {
     used += (used ? 1 : 0) + word.length;
   }
   return rows;
+}
+
+// Rows of similar length, not one short one at the end.
+export function balance(words: string[], columns: number): string[][] {
+  const { length } = wrap(words, columns);
+  while (columns > longest(words) && wrap(words, columns - 1).length === length) columns--;
+  return wrap(words, columns);
 }
 
 const columnsIn = (w: number, k: number) => Math.max(1, Math.floor((w + k) / (6 * k)));
@@ -122,6 +131,23 @@ export function drawWords(pen: Pen, style: string, track: Track, m: Moment, posi
     const top = Math.floor(sung / most) * most;
     return { rows: rows.slice(top, top + most), first: rows.slice(0, top).flat().length };
   };
+
+  if (style === 'lyrics-line') drawBig(pen, m.section.lines[m.line], 'sans', INSET, INSET, inner, h - INSET * 2);
+  if (style === 'lyrics-block') drawBig(pen, m.section.lines.join('\n'), 'serif', INSET, INSET, inner, h - INSET * 2);
+
+  // The subtitle, as big as it goes.
+  if (style === 'shout') {
+    const k = Math.max(2, dotSize(line.words, inner, h - INSET * 2, 9));
+    const rows = balance(line.words, columnsIn(inner, k));
+    const top = Math.round((h - (rows.length * 9 - 2) * k) / 2);
+    rows.forEach((row, r) => {
+      const text = row.join(' ');
+      const wide = (text.length * 6 - 1) * k;
+      const [x, y] = [Math.round((w - wide) / 2), top + r * 9 * k];
+      erase(x - 2 * k, y - 2 * k, wide + 4 * k, 11 * k);
+      write(pen, text, x, y, k);
+    });
+  }
 
   if (style === 'subtitle') {
     const { rows } = page(wrap(line.words, columnsIn(inner, 2)), 3);
