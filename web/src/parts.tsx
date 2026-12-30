@@ -60,3 +60,10 @@ export function Confirm({ children, ask, onConfirm }: { children: ReactNode; ask
   useEffect(() => { if (asking) { const t = setTimeout(() => setAsking(false), 4000); return () => clearTimeout(t); } }, [asking]);
   return <button className={asking ? 'warn' : ''} onClick={() => (asking ? onConfirm() : setAsking(true))}>{asking ? ask : children}</button>;
 }
+
+// Links between the screens of one song or section.
+export const Tabs = ({ label, base, now, names }: { label: string; base: string; now: string; names: Record<string, string> }) => (
+  <nav className="levels" aria-label={label}>
+    {Object.entries(names).map(([tab, name]) => <a key={tab} className="button" aria-current={tab === now ? 'page' : undefined} href={tab ? `${base}/${tab}` : base}>{name}</a>)}
+  </nav>
+);

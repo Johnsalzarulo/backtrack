@@ -1,14 +1,19 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { barCount, lineEnds } from './engine.ts';
 import { ROOTS, linesOf, newId, pitchClass, progressionOf, realign } from './model.ts';
 import type { Chord, Level, Section, Song } from './model.ts';
-import { Choice, Confirm, Levels, Number, Rule, Text } from './parts.tsx';
+import { Choice, Confirm, Levels, Number, Rule, Tabs, Text } from './parts.tsx';
 import { SectionLook } from './Look.tsx';
 import { UndoButton } from './SongScreen.tsx';
 import { edit, getLibrary } from './store.ts';
 
-export function SectionScreen({ song, section, onPlay }: { song: Song; section: Section; onPlay: (from: number) => void }) {
+const TABS = { '': 'Chords', band: 'Band', visuals: 'Visuals', part: 'Part' };
+
+// Words and chords first. Everything else has its own tab.
+export function SectionScreen({ song, section, tab, onPlay }: { song: Song; section: Section; tab: string; onPlay: (from: number) => void }) {
   const { patterns } = getLibrary();
+  const now = tab in TABS ? tab : '';
   // Grow to show every line, including wrapped ones.
   const fit = (box: HTMLTextAreaElement | null) => { if (box) { box.style.height = 'auto'; box.style.height = `${box.scrollHeight + 2}px`; } };
   const index = song.sections.findIndex((s) => s.id === section.id);
@@ -35,27 +40,32 @@ export function SectionScreen({ song, section, onPlay }: { song: Song; section: 
       <h1>{section.name}</h1>
       <button className="primary big-button" onClick={() => onPlay(index)}><span>Play from here</span><span aria-hidden="true">»</span></button>
 
+      <Tabs label="Part" base={`#/song/${song.id}/${section.id}`} now={now} names={TABS} />
+
+      {now === '' && <>
+      <Chords song={song} section={section}>
+        <Number label="Repeats" value={section.repeats} min={1} max={32} unit={`= ${barCount(song, section)} bars`} onChange={(repeats) => set('repeats', { repeats })} />
+      </Chords>
+
       <section className="card">
         <Rule>Lyrics</Rule>
-        <textarea aria-label="Lyrics" ref={fit} value={section.lyrics} rows={4} onChange={(e) => set('lyrics', { lyrics: e.target.value, lineWeights: realign(linesOf(section.lyrics), section.lineWeights, linesOf(e.target.value)) })} placeholder="No lyrics in this section" />
+        <textarea aria-label="Lyrics" ref={fit} value={section.lyrics} rows={4} onChange={(e) => set('lyrics', { lyrics: e.target.value, lineWeights: realign(linesOf(section.lyrics), section.lineWeights, linesOf(e.target.value)) })} placeholder="No lyrics in this part" />
         {linesOf(section.lyrics).length > 1 && <LineTiming song={song} section={section} onChange={(lineWeights) => set('timing', { lineWeights })} />}
       </section>
+      </>}
 
-      <Chords song={song} section={section} />
-
-      <section className="card">
+      {now === 'band' && <section className="card">
         <Rule>Band</Rule>
-        <Number label="Repeats" value={section.repeats} min={1} max={32} unit={`= ${barCount(song, section)} bars`} onChange={(repeats) => set('repeats', { repeats })} />
         <Choice label="Drums" value={section.pattern} options={patterns.map((p) => p.name)} onChange={(pattern) => set('pattern', { pattern })} />
         {section.pattern === 'Silent' && <p className="dim">No drums here, so nothing keeps time for you.</p>}
         <Levels label="Pad" value={section.pad} names={['Off', 'Hold', 'Pulse', 'Arp']} onChange={(v) => set('pad', { pad: v as Level })} />
         <Levels label="Bass" value={section.bass} names={['Off', '1', '1+3', 'All 4']} onChange={(v) => set('bass', { bass: v as Level })} />
-      </section>
+      </section>}
 
-      <SectionLook song={song} section={section} onChange={(tag, visuals) => set(`look ${tag}`, { visuals })} />
+      {now === 'visuals' && <SectionLook song={song} section={section} onChange={(tag, visuals) => set(`look ${tag}`, { visuals })} />}
 
-      <section className="card">
-        <Rule>Section</Rule>
+      {now === 'part' && <section className="card">
+        <Rule>Part</Rule>
         <Text label="Name" value={section.name} onChange={(name) => set('name', { name })} />
         <div className="pair">
           <button disabled={index === 0} onClick={() => move(-1)}>Move earlier</button>
@@ -63,7 +73,7 @@ export function SectionScreen({ song, section, onPlay }: { song: Song; section: 
           <button onClick={copy}>Duplicate</button>
           <Confirm ask="Tap again to remove" onConfirm={remove}>Remove</Confirm>
         </div>
-      </section>
+      </section>}
     </main>
   );
 }
@@ -102,7 +112,7 @@ function LineTiming({ song, section, onChange }: { song: Song; section: Section;
   );
 }
 
-function Chords({ song, section }: { song: Song; section: Section }) {
+function Chords({ song, section, children }: { song: Song; section: Section; children: ReactNode }) {
   const progression = progressionOf(song, section);
   const [picked, setPicked] = useState<number | null>(null);
   const { chords } = progression;
@@ -146,6 +156,7 @@ function Chords({ song, section }: { song: Song; section: Section }) {
           </div>
         </div>
       )}
+      {children}
       {users.length > 1 && (
         <>
           <p className="dim">Shared by {users.map((u) => u.name).join(', ')}. Changing a chord changes all of them.</p>

@@ -35,7 +35,7 @@ export function PasteScreen() {
       <label className="field"><span className="dim">BPM</span><input inputMode="numeric" value={bpm} onChange={(e) => setBpm(e.target.value)} placeholder="40 to 240" /></label>
       {read.notes.length > 0 && <section className="card"><Rule>Guesses</Rule><ul className="notes">{read.notes.map((n) => <li key={n}>{n}</li>)}</ul></section>}
       <section className="card">
-        <Rule>Sections</Rule>
+        <Rule>Parts</Rule>
         <ol className="list">
           {read.song.sections.map((s) => (
             <li key={s.id}><div>
