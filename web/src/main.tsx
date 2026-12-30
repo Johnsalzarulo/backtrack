@@ -11,6 +11,7 @@ import { SectionScreen } from './SectionScreen.tsx';
 import { SetScreen, nextSong } from './SetScreen.tsx';
 import { ShowScreen } from './ShowScreen.tsx';
 import { SongScreen } from './SongScreen.tsx';
+import { keepThumbsShared } from './thumbs.tsx';
 import { TvScreen } from './TvScreen.tsx';
 import { getLibrary, open, useStore } from './store.ts';
 import './style.css';
@@ -123,4 +124,6 @@ function App() {
 
 document.addEventListener('gesturestart', (e) => e.preventDefault()); // iPhone pinch zoom
 const root = createRoot(document.getElementById('root')!);
-open(!location.hash.startsWith('#/tv')).then(() => root.render(<App />), (e) => root.render(<p className="banner" role="alert">Couldn't open your songs: {e.message}</p>));
+const isTv = location.hash.startsWith('#/tv');
+if (!isTv) keepThumbsShared();
+open(!isTv).then(() => root.render(<App />), (e) => root.render(<p className="banner" role="alert">Couldn't open your songs: {e.message}</p>));

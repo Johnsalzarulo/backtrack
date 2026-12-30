@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { barCount, songLength } from './engine.ts';
-import { barsOf, isSet, newId, progressionOf } from './model.ts';
+import { barsOf, isSong, newId, progressionOf } from './model.ts';
 import type { Section, Song, Visuals } from './model.ts';
 import { Choice, Confirm, Number, Row, Rule, Tabs, Text, clock } from './parts.tsx';
 import { canUndo, edit, getLibrary, removeDoc, undoEdit, versionsOf } from './store.ts';
 import type { Version } from './store.ts';
 import { Preview } from './Look.tsx';
+import { SongLooks } from './Picker.tsx';
 import { STYLES } from './visuals.ts';
 
 export function UndoButton({ id }: { id: string }) {
@@ -82,14 +83,18 @@ export function SongScreen({ song, tab, stoppedAt, onPlay }: { song: Song; tab: 
         <Choice label="Bass" value={song.bass} options={Object.keys(sounds.basses)} onChange={(bass) => set('bass', { bass })} />
       </section>}
 
-      {now === 'visuals' && <section className="card">
-        <Rule>Visuals</Rule>
+      {now === 'visuals' && <><section className="card">
+        <Rule>Style</Rule>
         <p className="dim">What the audience sees. Each part can change it.</p>
         <Choice label="Style" value={song.visuals.visualizer ?? 'constellation'} options={STYLES} onChange={(visualizer) => look({ visualizer })} />
         <Choice label="Screen" value={song.visuals.theme === 'light' ? 'light' : 'dark'} options={{ dark: 'Dark, lit shapes', light: 'Lit, dark shapes' }} onChange={(theme) => look({ theme })} />
         <Choice label="Images" value={song.visuals.tint ?? 'amber'} options={{ amber: 'Amber', color: 'Original colors' }} onChange={(tint) => look({ tint: tint === 'color' ? 'color' : undefined })} />
         {song.sections.length > 0 && <Preview song={song} />}
-      </section>}
+      </section>
+      <section className="card">
+        <Rule>Images and videos</Rule>
+        <SongLooks song={song} />
+      </section></>}
 
       {now === 'details' && <>
       <section className="card">
@@ -112,7 +117,7 @@ export function SongScreen({ song, tab, stoppedAt, onPlay }: { song: Song; tab: 
 type SongVersion = Version & { song: Song };
 function History({ song }: { song: Song }) {
   const [versions, setVersions] = useState<SongVersion[] | null>(null);
-  useEffect(() => { versionsOf(song.id).then((all) => setVersions(all.filter((v): v is SongVersion => !isSet(v.song)))); }, [song]);
+  useEffect(() => { versionsOf(song.id).then((all) => setVersions(all.filter((v): v is SongVersion => isSong(v.song)))); }, [song]);
   if (!versions) return null;
   if (!versions.length) return <p className="dim">None yet. A copy is kept each time you start editing.</p>;
   return (

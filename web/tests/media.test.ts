@@ -3,10 +3,10 @@ import { freeName, unsent } from '../src/media.ts';
 import { fromPath, toPath } from '../src/mediaNames.ts';
 import { videoOf } from '../src/show.ts';
 
-const blob = vi.hoisted(() => ({ list: vi.fn(), del: vi.fn(), issueSignedToken: vi.fn(async () => ({})), presignUrl: vi.fn(async (_: unknown, o: { pathname: string }) => ({ presignedUrl: `https://files.test/${o.pathname}` })) }));
+const blob = vi.hoisted(() => ({ list: vi.fn(), put: vi.fn(), get: vi.fn(async () => ({ statusCode: 200, stream: new Blob(['x']).stream() })), del: vi.fn(), issueSignedToken: vi.fn(async () => ({})), presignUrl: vi.fn(async (_: unknown, o: { pathname: string }) => ({ presignedUrl: `https://files.test/${o.pathname}` })) }));
 vi.mock('@vercel/blob', () => blob);
 vi.mock('../api/_storage.js', () => ({ folder: 'preview' }));
-const { DELETE, GET, POST } = await import('../api/media.ts');
+const { DELETE, GET, POST, PUT } = await import('../api/media.ts');
 const { newSession } = await import('../api/_session.ts');
 
 beforeEach(() => {
@@ -20,15 +20,29 @@ test('only the owner can see, add, or delete files', async () => {
   for (const cookie of ['', `${newSession().split(';')[0]}x`]) {
     expect((await GET(ask('', {}, cookie))).status).toBe(401);
     expect((await GET(ask('?name=a.gif', {}, cookie))).status).toBe(401);
+    expect((await GET(ask('?thumb=a.gif', {}, cookie))).status).toBe(401);
+    expect((await PUT(ask('?thumb=a.gif', { method: 'PUT', body: 'x' }, cookie))).status).toBe(401);
     expect((await POST(ask('', { method: 'POST', body: '{}' }, cookie))).status).toBe(401);
     expect((await DELETE(ask('?name=a.gif', { method: 'DELETE' }, cookie))).status).toBe(401);
   }
   expect(blob.del).not.toHaveBeenCalled();
+  expect(blob.put).not.toHaveBeenCalled();
 });
 
 test('lists every page of files', async () => {
-  blob.list.mockResolvedValueOnce({ blobs: [{ pathname: 'preview/media/a.gif', size: 1 }], hasMore: true, cursor: 'c' }).mockResolvedValueOnce({ blobs: [{ pathname: 'preview/media/b.gif', size: 2 }], hasMore: false });
-  expect(await (await GET(ask(''))).json()).toEqual({ folder: 'preview/media/', files: [{ name: 'a.gif', size: 1 }, { name: 'b.gif', size: 2 }] });
+  blob.list.mockImplementation(async ({ prefix, cursor }) => (prefix.includes('thumbs') ? { blobs: [{ pathname: 'preview/thumbs/a.gif', size: 9 }], hasMore: false }
+    : cursor ? { blobs: [{ pathname: 'preview/media/b.gif', size: 2 }], hasMore: false } : { blobs: [{ pathname: 'preview/media/a.gif', size: 1 }], hasMore: true, cursor: 'c' }));
+  expect(await (await GET(ask(''))).json()).toEqual({ folder: 'preview/media/', files: [{ name: 'a.gif', size: 1 }, { name: 'b.gif', size: 2 }], thumbs: ['a.gif'] });
+});
+
+test('small pictures are saved and read by name', async () => {
+  const save = (name: string, body: string) => PUT(ask(`?thumb=${encodeURIComponent(name)}`, { method: 'PUT', body }));
+  expect((await save('Odd #1.gif', 'x')).status).toBe(200);
+  expect(blob.put.mock.calls[0][0]).toMatch(/^preview\/thumbs\/[^#]+\.gif$/);
+  for (const [name, body] of [['../songs.json', 'x'], ['a.gif', ''], ['a.gif', 'x'.repeat(200_001)]]) expect((await save(name, body)).status).toBe(400);
+  expect((await GET(ask('?thumb=a.gif'))).headers.get('content-type')).toBe('image/jpeg');
+  blob.get.mockResolvedValueOnce(null as never);
+  expect((await GET(ask('?thumb=a.gif'))).status).toBe(404);
 });
 
 test('files can only go in the media folder', async () => {

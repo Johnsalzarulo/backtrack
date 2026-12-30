@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
-import type { Song } from '../src/model.ts';
+import type { Song, TagList } from '../src/model.ts';
 import { applyChanges, combine, markSent, needsSending, toChange } from '../src/sync.ts';
-import type { Local, SharedLibrary } from '../src/sync.ts';
+import type { Local, Shared, SharedLibrary } from '../src/sync.ts';
 
 const song = (title: string): Song => ({ id: 's', title, key: '', bpm: 90, countIn: 1, kit: 'Basic', pad: 'soft', bass: 'soft', visuals: {}, progressions: [], sections: [], unused: [] });
 
@@ -88,4 +88,17 @@ test('an undo during a sync is not lost', () => {
   phone.sync(server);
   expect(phone.local!.song.title).toBe('original');
   expect(server.library.s.song.title).toBe('original');
+});
+
+test('tags changed on two devices join up instead of asking', () => {
+  const list = (tags: Record<string, string[]>): TagList => ({ id: 'media-tags', title: 'Media tags', items: [], tags });
+  const base = list({ 'a.gif': ['sad'], 'b.gif': ['old'], 'c.gif': ['keep'] });
+  const mine: Local = { id: 'media-tags', song: list({ 'a.gif': ['sad', 'alice'], 'c.gif': ['keep'] }), updatedAt: 2, rev: 1, base: { song: base } };
+  const theirs: Shared = { id: 'media-tags', song: list({ ...base.tags, 'd.gif': ['driving'] }), updatedAt: 3, rev: 2 };
+  const after = combine(mine, theirs);
+  expect(after.other).toBeUndefined();
+  expect((after.song as TagList).tags).toEqual({ 'a.gif': ['sad', 'alice'], 'c.gif': ['keep'], 'd.gif': ['driving'] });
+  expect(needsSending(after)).toBe(true);
+  const first = combine({ id: 'media-tags', song: list({ 'a.gif': ['x'] }), updatedAt: 1 }, theirs); // both made the first tags
+  expect((first.song as TagList).tags).toMatchObject({ 'a.gif': ['x'], 'd.gif': ['driving'] });
 });

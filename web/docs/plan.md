@@ -26,7 +26,8 @@ every chorus.
 - **Song:** title, key, BPM, count-in, kit, pad and bass sounds, default visuals
 - **Progressions** (such as Verse or Chorus): chords with their lengths
 - **Sections**, in play order: which progression to use, repeat count, lyrics,
-  drum pattern or its own beat, pad and bass levels, visuals
+  drum pattern or its own beat, bass and pad lines (a ready-made one or 16 steps
+  that follow the chords), visuals
 
 Changing a chord updates every section that uses that progression, unless "only
 change this one" is chosen, which gives that section its own copy.
@@ -113,7 +114,8 @@ Edited in the same app, on phone or laptop, from a Visuals tab on each song.
   `squares`, `dots`, `ink`, `oscilloscope`, `constellation`, and a drum chart that
   replaces the audience drumming game
 - Effects: `glitch`, `chroma`, `tracking`
-- A media library: upload once, use in any song
+- A media library: upload once, use in any song. Files have small pictures and tags
+  that sync, and each song has one page showing what every part uses
 - A preview that plays the song and shows what the audience will see
 
 ## Countdowns

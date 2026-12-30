@@ -25,7 +25,7 @@ export const plainName = (name: string) => name.replace(/\.\w+$/, '');
 
 let have: ReadonlyMap<string, number> = new Map(); // on this device, with sizes
 const listeners = new Set<() => void>();
-const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
+export const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 const announce = () => listeners.forEach((l) => l());
 async function refreshMedia() {
   const store = await files('readonly');
@@ -34,6 +34,7 @@ async function refreshMedia() {
   announce();
 }
 refreshMedia().catch(() => {});
+export const mediaNow = () => ({ have, sharing });
 export const useMedia = () => useSyncExternalStore(subscribe, () => have);
 
 export const getMedia = async (name: string): Promise<Blob | undefined> => done((await files('readonly')).get(keyOf(name)));
@@ -72,12 +73,14 @@ export async function addMedia(chosen: File[]): Promise<string[]> {
 export interface Sharing {
   state: 'checking' | 'off' | 'login' | 'offline' | 'failed' | 'on';
   files: ReadonlyMap<string, number> | null; // shared files with sizes, once known
+  thumbs: ReadonlySet<string>; // shared files that have a small picture
   sending: { name: string; left: number; percent: number } | null;
   getting: { left: number; percent: number } | null;
   error: string;
 }
-let sharing: Sharing = { state: 'checking', files: null, sending: null, getting: null, error: '' };
+let sharing: Sharing = { state: 'checking', files: null, thumbs: new Set(), sending: null, getting: null, error: '' };
 const change = (values: Partial<Sharing>) => { sharing = { ...sharing, ...values }; announce(); };
+export const thumbShared = (name: string) => change({ thumbs: new Set(sharing.thumbs).add(name) });
 export const useSharing = () => useSyncExternalStore(subscribe, () => sharing);
 
 // Files this device has seen shared. If one is gone later, it was deleted on
@@ -95,12 +98,12 @@ async function ask(query = '', init?: RequestInit) {
   return response.json();
 }
 async function listShared() {
-  const answer = await ask() as { folder: string; files: { name: string; size: number }[] } | null;
+  const answer = await ask() as { folder: string; files: { name: string; size: number }[]; thumbs?: string[] } | null;
   if (!answer) return false;
   folder = answer.folder;
   const shared = new Map(answer.files.map((f) => [f.name, f.size]));
   setSeen(new Set([...seen(), ...shared.keys()]));
-  change({ state: 'on', files: shared });
+  change({ state: 'on', files: shared, thumbs: new Set(answer.thumbs) });
   return true;
 }
 const trouble = (e: unknown) => (navigator.onLine ? { state: 'failed' as const, error: (e as Error).message } : { state: 'offline' as const, error: '' });
@@ -130,7 +133,8 @@ export async function shareMedia() {
         try {
           await upload(folder + toPath(name), blob, {
             access: 'private', handleUploadUrl: '/api/media', contentType: blob.type || undefined, multipart: blob.size > 20_000_000,
-            onUploadProgress: ({ percentage }) => change({ sending: { name, left, percent: Math.round(percentage) } }),
+            // The last of these can come after the upload is over.
+            onUploadProgress: ({ percentage }) => { if (sharing.sending?.name === name) change({ sending: { name, left, percent: Math.round(percentage) } }); },
           });
         } catch (e) {
           if (!navigator.onLine) throw e;
@@ -218,7 +222,7 @@ export async function deleteMedia(name: string) {
     if (!(await ask(`?name=${encodeURIComponent(name)}`, { method: 'DELETE' }))) throw new Error('Log in to delete a shared file');
     const files = new Map(sharing.files);
     files.delete(name);
-    change({ files });
+    change({ files, thumbs: new Set([...sharing.thumbs].filter((n) => n !== name)) });
   }
   await done((await files('readwrite')).delete(name));
   await refreshMedia();

@@ -29,6 +29,8 @@ export interface Section {
   drums?: Beat; // a beat made for this part, used instead of the pattern
   pad: Level;
   bass: Level;
+  padLine?: Line; // used instead of the level
+  bassLine?: Line;
   visuals: Visuals;
 }
 
@@ -50,11 +52,20 @@ export interface Song {
 export interface SetItem { id: string; kind: 'song' | 'video' | 'countdown'; ref: string; then?: 'continue'; video?: Pick<Video, 'loop' | 'notes'> & { volume?: number } } // ref = song id, a title, or a video's file name. video = changes for this set
 export interface SetList { id: string; title: string; items: SetItem[] }
 
-export type Doc = Song | SetList;
-export const isSet = (doc: Doc): doc is SetList => 'items' in doc;
+// Tags for images and videos, by file name in lowercase. There's one of these, and
+// it syncs like a song. Its empty items list makes older versions of the app take it for a set.
+export interface TagList { id: string; title: string; items: []; tags: Record<string, string[]> }
+export const TAGS = 'media-tags';
+
+export type Doc = Song | SetList | TagList;
+export const isTags = (doc: Doc): doc is TagList => 'tags' in doc;
+export const isSet = (doc: Doc): doc is SetList => 'items' in doc && !isTags(doc);
+export const isSong = (doc: Doc): doc is Song => !('items' in doc);
 
 // One bar for each drum, in 16 steps: X is a hit, x a soft one, and . a rest.
 export interface Beat { kick: string; snare: string; hh: string }
+// One bar for the bass or pad: 16 steps, or a word. See patterns.ts.
+export interface Line { steps: string; short?: boolean; wide?: boolean }
 export interface Pattern extends Beat { name: string }
 
 // note = the pitch class it was recorded at. octave = how far to shift it.
@@ -102,23 +113,6 @@ export function chordsFromBars(bars: string[]): Chord[] {
 }
 
 export const progressionOf = (song: Song, section: Section) => song.progressions.find((p) => p.id === section.progression)!;
-export const DRUMS = ['kick', 'snare', 'hh'] as const;
-const SILENT: Beat = { kick: '.'.repeat(16), snare: '.'.repeat(16), hh: '.'.repeat(16) };
-export const beatOf = (section: Section, patterns: Pattern[]): Beat => section.drums ?? patterns.find((p) => p.name === section.pattern) ?? SILENT;
-export const stepsOf = (grid: string) => [...grid.replace(/\s/g, '')].slice(0, 16).map((c) => (/[XO]/.test(c) ? 'X' : /[xo]/.test(c) ? 'x' : '.'));
-
-// Each tap on a step goes from rest to hit to soft hit. A beat that ends up the
-// same as a ready-made one goes back to using that one.
-export function tapStep(section: Section, patterns: Pattern[], drum: keyof Beat, step: number): Pick<Section, 'pattern' | 'drums'> {
-  const beat = beatOf(section, patterns);
-  const all = Object.fromEntries(DRUMS.map((d) => [d, stepsOf(beat[d])])) as Record<keyof Beat, string[]>;
-  all[drum][step] = { '.': 'X', X: 'x', x: '.' }[all[drum][step]]!;
-  const same = (p: Pattern) => DRUMS.every((d) => stepsOf(p[d]).join() === all[d].join());
-  const ready = patterns.find((p) => p.name === section.pattern && same(p)) ?? patterns.find(same);
-  if (ready) return { pattern: ready.name, drums: undefined };
-  return { pattern: section.pattern, drums: { kick: all.kick.join(' '), snare: all.snare.join(' '), hh: all.hh.join(' ') } };
-}
-
 export const linesOf = (lyrics: string) => lyrics.split('\n').map((l) => l.trim()).filter(Boolean);
 
 // After the words change, lines that are still there keep their length.

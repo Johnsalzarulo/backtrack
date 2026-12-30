@@ -1,6 +1,6 @@
 // The rules for sharing songs between devices. The server and the app both use
 // this file. No edit is ever silently overwritten.
-import type { Doc } from './model.ts';
+import type { Doc, TagList } from './model.ts';
 
 // `song` holds a song or a set. It got its name first, and devices already have
 // songs saved under it.
@@ -66,5 +66,17 @@ export function combine(local: Local | undefined, shared: Shared): Local {
   if (!editedHere) return take;
   // The server only has something this edit was made on top of: the edit stands.
   if (local.rev === rev || (local.base && same(local.base, shared))) return { ...mine, rev, base: take.base };
+  if ('tags' in song && 'tags' in local.song) return { ...mine, song: joinTags(local.base?.song, local.song, song), rev, base: take.base };
   return { ...local, other: shared };
+}
+
+// Tags changed on two devices join up file by file, so there's nothing to choose.
+function joinTags(base: Doc | undefined, mine: TagList, theirs: TagList): TagList {
+  const before = base && 'tags' in base ? base.tags : {};
+  const tags = { ...theirs.tags };
+  for (const name of new Set([...Object.keys(before), ...Object.keys(mine.tags)])) {
+    if (JSON.stringify(mine.tags[name]) === JSON.stringify(before[name])) continue;
+    if (mine.tags[name]) tags[name] = mine.tags[name]; else delete tags[name];
+  }
+  return { ...theirs, tags };
 }
