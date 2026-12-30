@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { barCount, lineEnds } from './engine.ts';
+import { barCount, compilePart, lineEnds, loadBand } from './engine.ts';
+import type { Player } from './engine.ts';
+import { Drums } from './Drums.tsx';
 import { ROOTS, linesOf, newId, pitchClass, progressionOf, realign } from './model.ts';
 import type { Chord, Level, Section, Song } from './model.ts';
-import { Choice, Confirm, Levels, Number, Rule, Tabs, Text } from './parts.tsx';
+import { Confirm, Levels, Number, Rule, Tabs, Text } from './parts.tsx';
 import { SectionLook } from './Look.tsx';
 import { UndoButton } from './SongScreen.tsx';
 import { edit, getLibrary } from './store.ts';
@@ -11,8 +13,21 @@ import { edit, getLibrary } from './store.ts';
 const TABS = { '': 'Chords', band: 'Band', visuals: 'Visuals', part: 'Part' };
 
 // Words and chords first. Everything else has its own tab.
-export function SectionScreen({ song, section, tab, onPlay }: { song: Song; section: Section; tab: string; onPlay: (from: number) => void }) {
-  const { patterns } = getLibrary();
+export function SectionScreen({ song, section, tab, player, onPlay }: { song: Song; section: Section; tab: string; player: Player; onPlay: (from: number) => void }) {
+  const { patterns, sounds } = getLibrary();
+  const [looping, setLooping] = useState(false);
+  const [started, setStarted] = useState(0);
+  const [problem, setProblem] = useState('');
+  const track = () => compilePart(song, section, patterns);
+  const loop = async () => {
+    if (looping) { player.stop(); setLooping(false); return; }
+    setProblem('');
+    setLooping(true);
+    player.onInterrupt = () => { player.stop(); setLooping(false); };
+    try { await player.loop(track(), loadBand(song, sounds)); setStarted((n) => n + 1); } catch (e) { player.stop(); setLooping(false); setProblem((e as Error).message); }
+  };
+  useEffect(() => { player.swap(track()); }, [song, section, started]); // hear each edit as it's made
+  useEffect(() => () => { if (player.looping) player.stop(); }, []);
   const now = tab in TABS ? tab : '';
   // Grow to show every line, including wrapped ones.
   const fit = (box: HTMLTextAreaElement | null) => { if (box) { box.style.height = 'auto'; box.style.height = `${box.scrollHeight + 2}px`; } };
@@ -38,7 +53,11 @@ export function SectionScreen({ song, section, tab, onPlay }: { song: Song; sect
     <main className="home">
       <nav className="top"><a href={`#/song/${song.id}`}>← {song.title}</a><UndoButton id={song.id} /></nav>
       <h1>{section.name}</h1>
-      <button className="primary big-button" onClick={() => onPlay(index)}><span>Play from here</span><span aria-hidden="true">»</span></button>
+      <div className="play-row">
+        <button className="primary big-button" onClick={() => onPlay(index)}><span>Play from here</span><span aria-hidden="true">»</span></button>
+        <button className="big-button" aria-pressed={looping} onClick={loop}><span>{looping ? 'Stop' : 'Loop'}</span><span aria-hidden="true">{looping ? '■' : '↻'}</span></button>
+      </div>
+      {problem && <p className="banner" role="alert">{problem}</p>}
 
       <Tabs label="Part" base={`#/song/${song.id}/${section.id}`} now={now} names={TABS} />
 
@@ -56,8 +75,7 @@ export function SectionScreen({ song, section, tab, onPlay }: { song: Song; sect
 
       {now === 'band' && <section className="card">
         <Rule>Band</Rule>
-        <Choice label="Drums" value={section.pattern} options={patterns.map((p) => p.name)} onChange={(pattern) => set('pattern', { pattern })} />
-        {section.pattern === 'Silent' && <p className="dim">No drums here, so nothing keeps time for you.</p>}
+        <Drums song={song} section={section} player={player} looping={looping} onChange={(values) => set('drums', values)} />
         <Levels label="Pad" value={section.pad} names={['Off', 'Hold', 'Pulse', 'Arp']} onChange={(v) => set('pad', { pad: v as Level })} />
         <Levels label="Bass" value={section.bass} names={['Off', '1', '1+3', 'All 4']} onChange={(v) => set('bass', { bass: v as Level })} />
       </section>}

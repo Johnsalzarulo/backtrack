@@ -1,6 +1,6 @@
 // Turns a song into a timed list of notes and plays it with Web Audio. The note
 // rules match the Mac app's Generators.swift, Clock.swift, and AudioEngine.swift.
-import { barsOf, linesOf, parseChord, progressionOf } from './model.ts';
+import { DRUMS, barsOf, beatOf, linesOf, parseChord, progressionOf, stepsOf } from './model.ts';
 import type { Countdown, Level, Pattern, Section, Song, Sounds } from './model.ts';
 
 type Voice = 'kick' | 'snare' | 'hh' | 'pad' | 'bass';
@@ -9,8 +9,7 @@ export interface TrackSection { id: string; name: string; start: number; end: nu
 export interface Look { style: string; effect: string; lit: boolean; color: boolean; images: string[]; every: 'bar' | 'beat'; clip?: string; clipVolume: number }
 export interface Track { title: string; beat: number; countInBeats: number; sections: TrackSection[]; events: Note[]; duration: number }
 
-const parseGrid = (grid: string) =>
-  [...grid.replace(/\s/g, '')].slice(0, 16).map((c) => (/[XO]/.test(c) ? 1 : /[xo]/.test(c) ? 0.35 : 0));
+const VELOCITY: Record<string, number> = { X: 1, x: 0.35 };
 
 function padNotes(level: Level, root: number, minor: boolean, tick: number, changed: boolean): [number, number][] {
   const third = (root + (minor ? 3 : 4)) % 12;
@@ -53,8 +52,8 @@ export function compile(song: Song, patterns: Pattern[], from = 0): Track {
   for (const section of song.sections.slice(from)) {
     const cells = barsOf(progressionOf(song, section));
     const bars = cells.length * section.repeats;
-    const pattern = patterns.find((p) => p.name === section.pattern);
-    const drums = pattern && (['kick', 'snare', 'hh'] as const).map((voice) => ({ voice, grid: parseGrid(pattern[voice]) }));
+    const pattern = beatOf(section, patterns);
+    const drums = DRUMS.map((voice) => ({ voice, grid: stepsOf(pattern[voice]).map((c) => VELOCITY[c] ?? 0) }));
     const lines = linesOf(section.lyrics);
     sections.push({ id: section.id, name: section.name, start: time, end: time + bars * bar, bars, bar, cells, lines, lineEnds: lineEnds(section, lines.length), pad: section.pad, look: lookOf(song, section) });
     release(time);
@@ -65,7 +64,7 @@ export function compile(song: Song, patterns: Pattern[], from = 0): Track {
       if (changed) release(time + b * bar);
       for (let tick = 0; tick < 16; tick++) {
         const at = time + b * bar + (tick * beat) / 4;
-        for (const { voice, grid } of drums ?? []) if (grid[tick]) events.push({ time: at, voice, velocity: grid[tick] });
+        for (const { voice, grid } of drums) if (grid[tick]) events.push({ time: at, voice, velocity: grid[tick] });
         for (const [pitch, velocity] of padNotes(section.pad, root, minor, tick, changed)) ring('pad', at, pitch, velocity);
         if (section.bass && tick % BASS_EVERY[section.bass] === 0) ring('bass', at, root, 1);
       }
@@ -75,6 +74,9 @@ export function compile(song: Song, patterns: Pattern[], from = 0): Track {
   release(time);
   return { title: song.title, beat, countInBeats, sections, events, duration: time };
 }
+
+// One part on its own, for looping while it's edited.
+export const compilePart = (song: Song, section: Section, patterns: Pattern[]) => compile({ ...song, countIn: 0, sections: [section] }, patterns);
 
 // A countdown runs like a song: its music loops until the time is up.
 export function compileCountdown({ music, seconds, title }: Countdown, patterns: Pattern[]): Track {
@@ -183,6 +185,7 @@ export function rateFor(pitch: number, note: number, octave: number) {
 // Notes are handed to the audio system several seconds early, so a busy or
 // throttled page can't make the band stumble.
 const LOOKAHEAD = 4;
+const LOOP_LOOKAHEAD = 0.25; // short, so an edit is heard almost at once
 const MASTER_VOLUME = 0.35; // keeps the loudest song, All The Love, just under clipping
 
 export function playNote(ctx: BaseAudioContext, output: AudioNode, band: Band, note: Note, zero: number) {
@@ -217,6 +220,7 @@ export function makeOutput(ctx: BaseAudioContext) {
 
 export class Player {
   track: Track | null = null; // set while playing
+  looping = false;
   onEnd = () => {};
   onInterrupt = () => {};
   private ctx: AudioContext | null = null;
@@ -229,9 +233,67 @@ export class Player {
   private cut: { when: number; at: number; zero: number; next: number; output: GainNode } | null = null; // a jump that's on its way
   private past = { until: 0, zero: 0 }; // the clock before the last jump, for sound still on its way to the speaker
   private band!: Band;
+  private round: { done: number; outputs: Record<Voice, GainNode> } | null = null; // while looping. done = how far notes have been handed over
+
+  async play(track: Track, loading: Promise<Band>, start = 0) { // start = the section after the count-in
+    if (!(await this.begin(track, loading))) return;
+    if (start) this.jump(track.sections[start].start, track.countInBeats * track.beat);
+    this.schedule();
+    this.timer = window.setInterval(() => this.schedule(), 200);
+  }
+
+  // Goes round and round until stopped. Use swap to change what it plays.
+  async loop(track: Track, loading: Promise<Band>) {
+    const ready = this.begin(track, loading);
+    this.looping = true; // from the tap on, so it can be stopped while loading
+    if (!(await ready)) return;
+    const outputs = Object.fromEntries([...DRUMS, 'pad', 'bass'].map((v) => [v, this.voiceOutput()])) as Record<Voice, GainNode>;
+    this.round = { done: this.zero, outputs };
+    this.scheduleRound();
+    this.timer = window.setInterval(() => this.scheduleRound(), 50);
+  }
+
+  private voiceOutput() {
+    const output = this.ctx!.createGain();
+    output.connect(this.output);
+    return output;
+  }
+
+  private scheduleRound() {
+    const { round, track, zero } = this;
+    if (!round || !track) return;
+    const { duration } = track;
+    const now = this.ctx!.currentTime;
+    const horizon = now + LOOP_LOOKAHEAD;
+    const from = Math.max(round.done, now); // after a stall, skip what was missed
+    for (let start = zero + Math.floor((from - zero) / duration) * duration; start < horizon; start += duration) {
+      for (const e of track.events) if (start + e.time >= from && start + e.time < horizon) playNote(this.ctx!, round.outputs[e.voice], this.band, e, start);
+    }
+    round.done = Math.max(round.done, horizon);
+  }
+
+  // Changes the loop while it plays, without losing its place. Drum hits just
+  // follow the new beat. A changed pad or bass is cut and picked up midway.
+  swap(track: Track) {
+    const { round, track: old } = this;
+    if (!round || !old) return;
+    const at = round.done;
+    const into = (((at - this.zero) % old.duration) * track.beat / old.beat) % track.duration;
+    this.zero = at - into;
+    this.track = track;
+    for (const voice of ['pad', 'bass'] as const) {
+      const notes = (t: Track) => JSON.stringify(t.events.filter((e) => e.voice === voice));
+      if (notes(track) === notes(old)) continue;
+      const output = round.outputs[voice];
+      output.gain.setTargetAtTime(0, at, 0.015);
+      setTimeout(() => output.disconnect(), 600);
+      round.outputs[voice] = this.voiceOutput();
+      for (const e of track.events) if (e.voice === voice && e.time < into && e.end! > into + 0.1) playNote(this.ctx!, round.outputs[voice], this.band, { ...e, time: into }, this.zero);
+    }
+  }
 
   // Call straight from a tap. Browsers block sound otherwise.
-  async play(track: Track, loading: Promise<Band>, start = 0) { // start = the section after the count-in
+  private async begin(track: Track, loading: Promise<Band>) {
     this.stop();
     this.track = track;
     // Play even when the iPhone's silent switch is on. After a failed start, let
@@ -248,7 +310,7 @@ export class Player {
     ]);
     await Promise.race([resumed, wait(3000)]);
     await this.checkClock(ctx);
-    if (this.track !== track) return; // stopped while loading
+    if (this.track !== track) return false; // stopped while loading
 
     this.band = band;
     this.output = makeOutput(ctx);
@@ -256,9 +318,7 @@ export class Player {
     this.next = 0;
     this.past = { until: 0, zero: 0 };
     this.started = true;
-    if (start) this.jump(track.sections[start].start, track.countInBeats * track.beat);
-    this.schedule();
-    this.timer = window.setInterval(() => this.schedule(), 200);
+    return true;
   }
 
   private schedule() {
@@ -336,6 +396,8 @@ export class Player {
   stop() {
     clearInterval(this.timer);
     this.track = null;
+    this.round = null;
+    this.looping = false;
     if (!this.started) return;
     this.started = false;
     const outputs = [this.output, ...(this.cut ? [this.cut.output] : [])];
@@ -350,6 +412,7 @@ export class Player {
   get position() {
     if (!this.started) return 0;
     const heard = this.ctx!.currentTime - (this.ctx!.outputLatency || 0);
+    if (this.round) return Math.max(0, heard - this.zero) % this.track!.duration;
     if (heard < this.past.until) return heard - this.past.zero;
     return heard - (this.cut && heard >= this.cut.when ? this.cut.zero : this.zero);
   }
