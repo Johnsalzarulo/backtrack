@@ -4,6 +4,8 @@
 import { momentAt } from './engine.ts';
 import type { Track } from './engine.ts';
 import { drawHello } from './hello.ts';
+import { FLUID } from './fluid.ts';
+import { GAMES } from './games.ts';
 import { hitTimes, pulseAt, sinceHit } from './hits.ts';
 import type { Voice } from './hits.ts';
 import { DOTS, PIXELS, SMOOTH, field } from './instruments.ts';
@@ -12,7 +14,7 @@ import { WORDS, drawWords, random } from './words.ts';
 
 export const SCENES: Record<string, string> = {
   none: 'None', haze: 'Haze', road: 'Night road', contours: 'Contours', waterfall: 'Waterfall', ridge: 'Ridgeline', lissajous: 'Lissajous',
-  current: 'Current', helicorder: 'Helicorder', culture: 'Culture', constellation: 'Constellation', orbit: 'Orbit', ink: 'Ink',
+  current: 'Current', helicorder: 'Helicorder', culture: 'Culture', ferrofluid: 'Ferrofluid', magnet: 'Magnet map', dungeon: 'Dungeon', runner: 'Runner', constellation: 'Constellation', orbit: 'Orbit', ink: 'Ink',
   squares: 'Squares', dots: 'Dots', lines: 'Lines', ripple: 'Ripple', oscilloscope: 'Oscilloscope', 'audience-drums': 'Drum chart',
 };
 export const EFFECTS: Record<string, string> = { none: 'None', glitch: 'Glitch', chroma: 'Color split', tracking: 'Worn tape' };
@@ -54,6 +56,8 @@ function box(pen: Pen, x: number, y: number, halfW: number, halfH: number, wobbl
 // full is the whole screen. The rest leaves room for words along the bottom.
 interface Beat { full: { w: number; h: number }; low: boolean; beats: number; sx: number; sy: number; x: number; y: number; w: number; h: number; m: number; time: number; bar: number; pads: number; through: number; on: (v: Voice) => boolean; pulse: (v: Voice) => number; since: (v: Voice) => number }
 
+const SMOOTH_SCENES = { ...SMOOTH, ...FLUID };
+const PIXEL_SCENES = { ...PIXELS, ...GAMES };
 const SHAPES: Record<string, (pen: Pen, b: Beat, track: Track, position: number) => void> = {
   none() {},
   // A soft pattern that drifts. The kick pushes it outward.
@@ -235,7 +239,7 @@ const surface = () => { const c = document.createElement('canvas'); return { c, 
 const size = ({ c }: { c: HTMLCanvasElement }, w: number, h: number) => { if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } };
 
 // These cover the whole screen, past the edges the TV cuts off. The rest stay inside them.
-const BLEEDS = ['haze', 'road', 'culture', 'contours', 'current'];
+const BLEEDS = ['haze', 'road', 'culture', 'contours', 'current', 'ferrofluid', 'magnet', 'dungeon'];
 
 // One of these per screen. It draws lit parts of the picture in one color on black.
 export class Artist {
@@ -334,8 +338,8 @@ export class Artist {
     const through = (position - section.start) / (section.end - section.start);
     const beats = position / track.beat;
     const view = { w: sw, h: sh, room, track, position, beats, through, pulse };
-    if (SMOOTH[scene]) smooth(x, y, () => SMOOTH[scene](target, view));
-    else if (PIXELS[scene]) PIXELS[scene](pen, view);
+    if (SMOOTH_SCENES[scene]) smooth(x, y, () => SMOOTH_SCENES[scene](target, view));
+    else if (PIXEL_SCENES[scene]) PIXEL_SCENES[scene](pen, view);
     else (SHAPES[scene] ?? SHAPES.constellation)(pen, {
       full: { w: sw, h: sh }, low: strip > 0, beats,
       x: sw / 2, y: room / 2, w: sw * 0.88, h: room * 0.86, m, sx: (sw * 0.88) / m, sy: (room * 0.86) / m, time: position, bar, pads: [6, 4, 6, 8][section.pad],

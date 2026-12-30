@@ -10,11 +10,11 @@ import { INSET, random } from './words.ts';
 
 type Pen = CanvasRenderingContext2D;
 // room is the height left above words along the bottom.
-interface View { w: number; h: number; room: number; track: Track; position: number; beats: number; through: number; pulse: (v: Voice) => number }
+export interface View { w: number; h: number; room: number; track: Track; position: number; beats: number; through: number; pulse: (v: Voice) => number }
 export type Instrument = (pen: Pen, view: View) => void;
 
 const TAU = Math.PI * 2;
-const ease = (k: number) => { const t = Math.max(0, Math.min(1, k)); return t * t * (3 - 2 * t); };
+export const ease = (k: number) => { const t = Math.max(0, Math.min(1, k)); return t * t * (3 - 2 * t); };
 const wobble = (x: number, seed: number) => Math.sin(x * 0.21 + seed * 2.4) * 0.5 + Math.sin(x * 0.47 + seed * 5.1) * 0.3 + Math.sin(x * 0.93 + seed * 8.7) * 0.2;
 
 // Shades made only of lit and unlit dots.

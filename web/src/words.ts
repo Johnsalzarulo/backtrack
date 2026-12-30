@@ -37,7 +37,7 @@ export const plain = (text: string) => typed(text).toUpperCase(); // the pixel f
 function letter(pen: Pen, c: string, x: number, y: number, k: number, dot = k) {
   FONT[c]?.forEach((row, j) => { for (let i = 0; i < 5; i++) if ((row >> (4 - i)) & 1) pen.fillRect(x + i * k, y + j * k, dot, dot); });
 }
-const write = (pen: Pen, text: string, x: number, y: number, k: number) => { for (let i = 0; i < text.length; i++) letter(pen, text[i], x + i * 6 * k, y, k); };
+export const write = (pen: Pen, text: string, x: number, y: number, k: number) => { for (let i = 0; i < text.length; i++) letter(pen, text[i], x + i * 6 * k, y, k); };
 
 export function wrap(words: string[], columns: number): string[][] {
   const rows: string[][] = [[]];
