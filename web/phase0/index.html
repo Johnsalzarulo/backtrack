@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>BackTrack test</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="home" id="home">
+  <div><h1 id="title">Loading…</h1><p class="dim" id="offline">Saving for offline use…</p></div>
+  <button class="primary" id="play" disabled>Play from the top</button>
+  <div class="card" id="report" hidden></div>
+  <section class="card">
+    <strong>Start from a section</strong>
+    <div class="grid" id="sections"></div>
+  </section>
+  <section class="card">
+    <strong>Lyric delay</strong>
+    <p class="dim">If the words change before you hear them on a Bluetooth speaker, turn this up.</p>
+    <div class="row"><button id="less" aria-label="Less delay">−</button><output id="delay"></output><button id="more" aria-label="More delay">+</button></div>
+  </section>
+  <p><a class="dim" href="stage.html">Open the Mac and TV test</a></p>
+</main>
+<main class="player" id="player" hidden>
+  <div id="screen" style="display:contents"></div>
+  <button id="stop">Stop</button>
+</main>
+<script type="module">
+import { Player, loadAll, goOffline } from './engine.js';
+import { makeScreen, keepAwake } from './screen.js';
+const $ = (id) => document.getElementById(id);
+
+const { track, files } = await loadAll();
+const player = new Player(track, files);
+const draw = makeScreen($('screen'), track);
+const updateLock = keepAwake(() => player.playing);
+$('title').textContent = track.name;
+$('play').disabled = false;
+
+let delay = Number(localStorage.getItem('lyricDelay') ?? 0);
+const showDelay = () => { $('delay').textContent = `${delay} ms`; localStorage.setItem('lyricDelay', delay); };
+$('less').onclick = () => { delay = Math.max(0, delay - 50); showDelay(); };
+$('more').onclick = () => { delay = Math.min(1000, delay + 50); showDelay(); };
+showDelay();
+
+function start(from) {
+  $('home').hidden = true;
+  $('player').hidden = false;
+  $('stop').textContent = 'Stop';
+  player.play(from).then(updateLock, (e) => { player.stop(); showHome(); report(`Couldn't play: ${e.message}`); });
+  const frame = () => {
+    if (!player.playing) return;
+    draw(player.started ? Math.max(from, player.position - delay / 1000) : from);
+    requestAnimationFrame(frame);
+  };
+  frame();
+}
+function showHome() { $('home').hidden = false; $('player').hidden = true; updateLock(); }
+function report(text) { $('report').hidden = false; $('report').textContent = text; }
+
+$('play').onclick = () => start(0);
+for (const s of track.sections) {
+  const b = document.createElement('button');
+  b.textContent = s.name;
+  b.onclick = () => start(s.start);
+  $('sections').append(b);
+}
+let interrupted = false;
+$('stop').onclick = () => {
+  if (interrupted) { interrupted = false; $('stop').textContent = 'Stop'; player.resume(); } else { player.stop(); showHome(); }
+};
+player.onInterrupt = () => { interrupted = true; $('stop').textContent = 'The phone paused the sound. Tap to continue.'; };
+player.onEnd = (r) => {
+  interrupted = false;
+  showHome();
+  report(`${r.completed ? 'Played to the end' : 'Stopped early'}. Late notes: ${r.late}. Longest page stall: ${r.longestStall} ms. `
+    + `Clock drift: ${r.drift} ms. Reported sound delay: ${r.latency} ms. Interruptions: ${r.interruptions}. `
+    + `Internet: ${navigator.onLine ? 'on' : 'off'}.`);
+};
+goOffline().then(() => { $('offline').textContent = 'Saved. Works in airplane mode.'; }, (e) => { $('offline').textContent = `Not saved for offline use: ${e.message}`; });
+</script>
+</body>
+</html>

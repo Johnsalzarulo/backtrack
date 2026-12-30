@@ -1,0 +1,4 @@
+{
+  "redirects": [{ "source": "/", "destination": "/phase0/", "permanent": false }],
+  "trailingSlash": true
+}

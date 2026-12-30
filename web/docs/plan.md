@@ -145,7 +145,8 @@ Before a set, a **ready for show** check:
 
 ### 0. Tech test
 
-Small throwaway tests of the risky parts, using demo content only.
+Small throwaway tests of the risky parts, using one real song and a plain test
+video. The pages and steps are in [`web/phase0`](../phase0/README.md).
 
 On the phone, one hardcoded song:
 
@@ -195,8 +196,9 @@ Exporting a song's tempo, structure, and MIDI for recording.
   there instead of assuming.
 - Budget: up to $20 a month in total
 - One private login
-- This repo is public, so real songs, sounds, media, and credentials never go in
-  it
+- This repo is public. The owner chose to publish the songs and sounds on its
+  `library` branch and in the Phase 0 test. The app itself reads from private
+  storage, and credentials never go in the repo.
 - Automatic backups in a readable format, so songs are never trapped in the app
 
 ## Not included

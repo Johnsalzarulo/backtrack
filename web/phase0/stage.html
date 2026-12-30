@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BackTrack stage test</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+<style>
+.set { display: flex; gap: 8px; flex-wrap: wrap; }
+.set span { padding: 8px 14px; border-radius: 10px; background: #1b1b1b; }
+.set .on { background: #fff; color: #000; }
+#video { flex: 1; min-height: 0; width: 100%; }
+#screen { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+</style>
+</head>
+<body>
+<main class="player">
+  <div class="bar">
+    <div class="set" id="set"></div>
+    <button id="open">Open the TV window</button>
+  </div>
+  <div id="screen"></div>
+  <video id="video" src="" hidden playsinline></video>
+  <div class="bar dim"><span id="status">Loading…</span><span id="info"></span></div>
+</main>
+<script type="module">
+import { Player, loadAll, goOffline } from './engine.js';
+import { makeScreen, keepAwake } from './screen.js';
+const $ = (id) => document.getElementById(id);
+
+const items = [{ kind: 'song', name: 'Song' }, { kind: 'video', name: 'Video' }, { kind: 'song', name: 'Song again' }];
+let index = 0;
+
+const { track, files } = await loadAll();
+const player = new Player(track, files);
+const draw = makeScreen($('screen'), track);
+const video = $('video');
+video.src = URL.createObjectURL(await (await fetch('clip.mp4')).blob());
+
+const item = () => items[index];
+const isPlaying = () => (item().kind === 'song' ? player.playing : !video.paused && !video.ended);
+const position = () => (item().kind === 'song' ? player.position : video.currentTime);
+const updateLock = keepAwake(isPlaying);
+
+// This window is in charge. The TV window only draws what it is told here.
+const channel = new BroadcastChannel('backtrack-stage');
+const send = () => channel.postMessage({ type: 'state', kind: item().kind, playing: item().kind === 'song' ? player.started === true : isPlaying(), position: position(), at: Date.now() });
+
+let lastSeen = 0;
+channel.onmessage = ({ data }) => {
+  lastSeen = Date.now();
+  if (data.type === 'key') press(data.key);
+  if (data.type === 'hello') send();
+};
+
+function halt() {
+  player.stop();
+  video.pause();
+}
+function begin() {
+  if (item().kind === 'song') player.play().then(send, (e) => { player.stop(); $('info').textContent = `Couldn't play: ${e.message}`; });
+  else { video.currentTime = 0; video.play().catch((e) => { $('info').textContent = `Couldn't play the video: ${e.message}`; }); }
+}
+// Songs wait for Space. Videos start as soon as they come up.
+function go(to) {
+  halt();
+  index = Math.min(items.length - 1, Math.max(0, to));
+  if (item().kind === 'video') begin();
+  refresh();
+}
+function press(key) {
+  if (key === ' ') { if (isPlaying()) halt(); else begin(); refresh(); }
+  if (key === 'ArrowRight' && index < items.length - 1) go(index + 1);
+  if (key === 'ArrowLeft' && index > 0) go(index - 1);
+}
+function refresh() {
+  $('set').replaceChildren(...items.map((it, i) => { const s = document.createElement('span'); s.textContent = it.name; s.classList.toggle('on', i === index); return s; }));
+  $('screen').hidden = item().kind !== 'song';
+  video.hidden = item().kind !== 'video';
+  if (item().kind === 'song' && !player.playing) draw(0);
+  updateLock();
+  send();
+}
+
+player.onEnd = (r) => {
+  $('info').textContent = `Late notes: ${r.late}. Longest stall: ${r.longestStall} ms. Drift: ${r.drift} ms.`;
+  if (r.completed && index < items.length - 1) go(index + 1); else refresh();
+};
+video.onplaying = video.onpause = send;
+video.onended = () => { if (index < items.length - 1) go(index + 1); };
+
+document.addEventListener('keydown', (e) => {
+  if (![' ', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  e.preventDefault();
+  if (!e.repeat) press(e.key);
+});
+$('open').onclick = (e) => { e.currentTarget.blur(); window.open('audience.html', 'backtrack-audience', 'popup,width=960,height=540'); };
+
+setInterval(() => {
+  send();
+  $('status').textContent = `${isPlaying() ? 'Playing' : 'Ready. Space starts it'} · TV window ${Date.now() - lastSeen < 3000 ? 'connected' : 'not open'} · Internet ${navigator.onLine ? 'on' : 'off'} · ${saved}`;
+}, 250);
+(function frame() {
+  if (item().kind === 'song' && player.started) draw(player.position);
+  requestAnimationFrame(frame);
+})();
+
+let saved = 'saving for offline use';
+goOffline().then(() => { saved = 'saved for offline use'; }, () => { saved = 'NOT saved for offline use'; });
+refresh();
+</script>
+</body>
+</html>

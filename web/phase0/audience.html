@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BackTrack TV window</title>
+<link rel="icon" href="icon.png">
+<style>
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: #000; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; }
+body.full { cursor: none; }
+#kick { position: fixed; inset: 0; margin: auto; width: 60vmin; height: 60vmin; background: #c1121f; opacity: 0; }
+#snare { position: fixed; left: 0; right: 0; bottom: 0; height: 6vh; background: #fff; opacity: 0; }
+#text { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; padding: 6vw; font-size: 9vmin; font-weight: 800; line-height: 1.1; }
+video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#hint { position: fixed; left: 0; right: 0; bottom: 10vh; text-align: center; color: #999; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="kick"></div><div id="snare"></div><div id="text"></div>
+<video id="video" muted playsinline hidden></video>
+<p id="hint">Drag this window to the TV, then click it to fill the screen.</p>
+<script type="module">
+import { loadAll, lyricsAt } from './engine.js';
+const $ = (id) => document.getElementById(id);
+const { track } = await loadAll();
+const video = $('video');
+// Always silent. The performer window plays the video's sound.
+video.src = URL.createObjectURL(await (await fetch('clip.mp4')).blob());
+const hits = { kick: [], snare: [] };
+for (const e of track.events) hits[e.voice]?.push(e.time);
+
+let state = { kind: 'song', playing: false, position: 0, at: Date.now() };
+const channel = new BroadcastChannel('backtrack-stage');
+channel.onmessage = ({ data }) => { if (data.type === 'state') state = data; };
+channel.postMessage({ type: 'hello' });
+setInterval(() => channel.postMessage({ type: 'alive' }), 1000);
+
+const now = () => state.position + (Date.now() - state.at) / 1000;
+window.shownPosition = now; // lets the automated check measure sync
+
+function flash(voice, position, length) {
+  const list = hits[voice];
+  let i = list.findIndex((t) => t > position);
+  if (i < 0) i = list.length;
+  return i === 0 ? 0 : Math.max(0, 1 - (position - list[i - 1]) / length);
+}
+
+(function frame() {
+  requestAnimationFrame(frame);
+  // Go dark if the performer window has gone.
+  const live = state.playing && Date.now() - state.at < 3000;
+  const song = live && state.kind === 'song';
+  const clip = live && state.kind === 'video';
+  video.hidden = !clip;
+  if (clip) {
+    if (Math.abs(video.currentTime - now()) > 0.12 && now() < (video.duration || 0) - 0.2) video.currentTime = now();
+    if (video.paused && !video.ended) video.play().catch(() => {});
+  } else if (!video.paused) video.pause();
+  const at = song ? lyricsAt(track, now()) : null;
+  $('kick').style.opacity = song ? flash('kick', now(), 0.25) : 0;
+  $('snare').style.opacity = song ? flash('snare', now(), 0.2) : 0;
+  $('text').textContent = !song ? '' : at.countIn ?? at.section.lines[at.line] ?? '';
+})();
+
+document.addEventListener('click', () => document.documentElement.requestFullscreen());
+document.addEventListener('fullscreenchange', () => {
+  $('hint').hidden = !!document.fullscreenElement;
+  document.body.classList.toggle('full', !!document.fullscreenElement);
+});
+// Keys work here too: pass them to the window that is in charge.
+document.addEventListener('keydown', (e) => {
+  if (![' ', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  e.preventDefault();
+  if (!e.repeat) channel.postMessage({ type: 'key', key: e.key });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+:root { color-scheme: dark; --dim: #8b8b8b; --accent: #ffd23f; }
+* { box-sizing: border-box; margin: 0; }
+body { background: #000; color: #fff; font-family: system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+button { font: inherit; color: inherit; background: #222; border: 1px solid #444; border-radius: 12px; padding: 12px 16px; min-height: 48px; cursor: pointer; }
+button.primary { background: var(--accent); color: #000; border: 0; font-weight: 700; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.dim { color: var(--dim); }
+[hidden] { display: none !important; }
+
+.player { height: 100dvh; display: flex; flex-direction: column; gap: 14px; padding: max(16px, env(safe-area-inset-top)) 18px max(16px, env(safe-area-inset-bottom)); }
+.bar { display: flex; justify-content: space-between; gap: 12px; }
+.section { font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.chords { display: flex; gap: 8px; flex-wrap: wrap; }
+.chords span { flex: 1; min-width: 56px; text-align: center; padding: 10px 4px; border-radius: 10px; background: #1b1b1b; font-size: clamp(24px, 8vmin, 48px); font-weight: 700; }
+.chords .on { background: var(--accent); color: #000; }
+.lyrics { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 0.5em; }
+.now { font-size: clamp(30px, 9.5vmin, 80px); line-height: 1.12; font-weight: 700; }
+.now p { opacity: 0.6; margin-bottom: 0.25em; }
+.now p.on { opacity: 1; }
+.next { font-size: clamp(18px, 5vmin, 40px); line-height: 1.25; color: var(--dim); }
+.big { font-size: 40vmin; font-weight: 800; text-align: center; line-height: 1; }
+progress { width: 100%; height: 6px; appearance: none; border: 0; background: #222; }
+progress::-webkit-progress-bar { background: #222; }
+progress::-webkit-progress-value { background: var(--accent); }
+
+.home { max-width: 640px; margin: 0 auto; padding: max(24px, env(safe-area-inset-top)) 18px 48px; display: grid; gap: 20px; }
+.home .primary { font-size: 22px; min-height: 72px; }
+.grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.card { background: #161616; border-radius: 14px; padding: 16px; display: grid; gap: 10px; line-height: 1.45; }
+.row { display: flex; align-items: center; gap: 12px; }
+.row output { flex: 1; text-align: center; }
