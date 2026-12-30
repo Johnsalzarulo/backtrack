@@ -14,10 +14,9 @@ package struct CountdownJSON: Codable {
     package let visualEffect: String?        // post-processing effect; default "none"
 
     // Optional looping musical motif. Field names mirror the song
-    // schema so the two decks share authoring muscle memory.
-    // A countdown has a motif when
-    // `chords`, `pattern`, or `sections` is present; otherwise it's a
-    // silent timer exactly as before.
+    // schema so the two share authoring muscle memory. A countdown has
+    // a motif when `chords`, `pattern`, or `sections` is present;
+    // otherwise it's a silent timer.
     package let bpm: Double?                 // tempo for the loop; default 90 when motif present
     package let kit: String?                 // drum kit folder name (= song `kit`)
     package let pattern: String?             // drum pattern name (= part `pattern`)

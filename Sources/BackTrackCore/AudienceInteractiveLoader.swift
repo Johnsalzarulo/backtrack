@@ -109,6 +109,12 @@ package enum AudienceInteractiveLoader {
         return LotteryScript(prizes: prizes)
     }
 
+    // Exchange ids match regardless of case or surrounding spaces. Use
+    // this for both an exchange's `id` and every `next` pointing at one.
+    private static func normalizedId(_ raw: String) -> String {
+        raw.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     // Validates the exchanges array for a transmission audience-
     // interactive. Rules:
     //   - At least one exchange.
@@ -126,18 +132,18 @@ package enum AudienceInteractiveLoader {
         // valid id targets for the second pass).
         var seenIds: Set<String> = []
         for ex in raw {
-            let trimmed = ex.id.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !trimmed.isEmpty else {
+            let id = normalizedId(ex.id)
+            guard !id.isEmpty else {
                 throw ContentError(
                     "transmission exchange has empty 'id'"
                 )
             }
-            guard !seenIds.contains(trimmed) else {
+            guard !seenIds.contains(id) else {
                 throw ContentError(
-                    "transmission has duplicate exchange id '\(trimmed)'"
+                    "transmission has duplicate exchange id '\(id)'"
                 )
             }
-            seenIds.insert(trimmed)
+            seenIds.insert(id)
         }
         // Second pass: compile each exchange and resolve `next`.
         var exchanges: [TransmissionExchange] = []
@@ -164,7 +170,7 @@ package enum AudienceInteractiveLoader {
                 )
             }
             exchanges.append(TransmissionExchange(
-                id: ex.id,
+                id: normalizedId(ex.id),
                 header: ex.header ?? "INCOMING",
                 incoming: ex.incoming ?? "",
                 green: green,
@@ -206,7 +212,7 @@ package enum AudienceInteractiveLoader {
                 "transmission exchange '\(exchangeId)' autoAdvance.holdSeconds must be > 0 (got \(raw.holdSeconds))"
             )
         }
-        let normalized = raw.next.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalized = normalizedId(raw.next)
         guard !normalized.isEmpty else {
             throw ContentError(
                 "transmission exchange '\(exchangeId)' autoAdvance.next is empty"
@@ -237,9 +243,7 @@ package enum AudienceInteractiveLoader {
                 "transmission exchange '\(exchangeId)' \(button) choice has empty 'label'"
             )
         }
-        let normalized = raw.next
-            .lowercased()
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalized = normalizedId(raw.next)
         guard !normalized.isEmpty else {
             throw ContentError(
                 "transmission exchange '\(exchangeId)' \(button) choice has empty 'next'"

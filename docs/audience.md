@@ -362,7 +362,7 @@ apply. Tune via system volume or `AVSpeechUtterance.volume`.
 
 | Field | Meaning |
 |-------|---------|
-| `id` | Required. Unique within the script. Referenced by other exchanges' `next` fields. |
+| `id` | Required. Unique within the script, ignoring case. Referenced by other exchanges' `next` fields. |
 | `header` | Optional. Small dim text above the message body — `"INCOMING"` (default), `"OUTGOING"`, `"NEW MESSAGE RECEIVED"`. On gate-style exchanges (empty `incoming`) the header is rendered as a large centerpiece instead of a top label. |
 | `incoming` | Optional. Body text. `\n` line breaks render as visible breaks; blank lines between thought-fragments stay visible. Default empty (signals a gate). |
 | `green` / `red` | Optional. Reply choices on each button. Both must be present together, **or both absent**. Mutually exclusive with `autoAdvance`. Each has `label` (the visible reply text — wrap in parens for silent stage-direction style) and `next`. |
