@@ -4,7 +4,7 @@ One library of songs, sets, and visuals: rehearse and edit from a phone,
 perform from a laptop, never touch JSON.
 
 **Status: Phase 2.** Songs can be played, edited, and pasted in from Notes, sets
-can be built, rehearsed, and performed with a TV window, and everything works
+can be built and performed with a TV window, and everything works
 offline. Songs, sets, images, and videos sync between devices. Next is a full
 rehearsal on the real rig. Read [the plan](docs/plan.md).
 
@@ -18,9 +18,14 @@ rehearsal on the real rig. Read [the plan](docs/plan.md).
 Vercel publishes `main`. The [Phase 0 test](phase0/README.md) is still at
 `/phase0/`, because it has the Mac and TV windows.
 
-## Performing
+## Playing
 
-Open a set and choose **Perform this set**. Open the TV window, drag it to the TV,
+One screen plays everything, from one song on a phone to a whole show. Everything
+has a button, and a phone leaves out the TV's picture and the meters. Tap a part to
+start there, or to go there at the next bar while playing. Stopping keeps your place,
+with a link to edit the part you stopped in.
+
+For a show, open a set on the laptop and choose **Play this set**. Open the TV window, drag it to the TV,
 and click it to go full screen. If it gets closed, press T to bring it back
 and T again to fill the screen. `Space` starts and stops, `←` `→` move
 through the set, and `↑` `↓` move to the next or previous part of a song, at the
@@ -50,8 +55,8 @@ Preview deployments keep their songs in a separate file.
 - `src/engine.ts`: turns a song into notes, plays them, and works out what to show
 - `src/paste.ts`: reads a song pasted from Notes
 - `src/importMac.ts`: converts Mac app songs and setlists
-- `src/show.ts`, `src/ShowScreen.tsx`, `src/TvScreen.tsx`: the show. The performer's
-  window is in charge and the TV window draws what it's told
+- `src/show.ts`, `src/PlayScreen.tsx`, `src/Playing.tsx`, `src/TvScreen.tsx`: playing a
+  song or a set. The performer's window is in charge and the TV window draws what it's told
 - `src/stage.ts`: everything the audience sees, also used for previews
 - `src/visuals.ts`: the drawn styles and effects
 - `src/SongScreen.tsx`, `src/SectionScreen.tsx`, `src/Band.tsx`, `src/Look.tsx`: editing
@@ -59,7 +64,7 @@ Preview deployments keep their songs in a separate file.
 - `src/media.ts`: images and videos on the device, and sharing them. `api/media.ts`
   hands out permission, and files go straight to and from Vercel Blob
 - `src/Picker.tsx`, `src/thumbs.tsx`: finding a file by picture, name, or tag
-- `src/SetScreen.tsx`: builds a set and rehearses it in order
+- `src/SetScreen.tsx`: builds a set
 - `src/store.ts`: saves songs and sets on the device, with undo and history, and syncs them
 - `src/sync.ts`: the rules for combining edits from different devices
 - `api/`: login, and the shared copy of the songs

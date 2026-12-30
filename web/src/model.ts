@@ -9,7 +9,8 @@ export type Level = 0 | 1 | 2 | 3;
 // What the audience sees. A section's settings win over the song's.
 export interface Visuals {
   theme?: string; // light = dark shapes on a lit screen
-  tint?: 'color'; // images are amber unless this is set
+  ink?: string; // a key of INKS. Amber if missing.
+  tint?: 'color'; // images are in the ink's color unless this is set
   visualizer?: string;
   visuals?: string[];
   visualMode?: string;
@@ -17,6 +18,12 @@ export interface Visuals {
   videoClip?: string;
   videoClipVolume?: number;
 }
+
+// The colors a screen can be lit in, after old monitors and displays.
+export const INKS: Record<string, { name: string; color: string }> = {
+  amber: { name: 'Amber', color: '#f7b93e' }, white: { name: 'White', color: '#f4f4ee' }, green: { name: 'Green', color: '#4dff88' },
+  blue: { name: 'Blue', color: '#6fd6ff' }, red: { name: 'Red', color: '#ff5340' },
+};
 
 export interface Section {
   id: string;

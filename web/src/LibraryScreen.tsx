@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { songLength } from './engine.ts';
 import { lyricDelay } from './Playing.tsx';
-import { Rule, clock } from './parts.tsx';
+import { Rule, Search, clock, hasWords } from './parts.tsx';
 import { addDoc, deletedDocs, makeBackup, restoreBackup, settle, sync, useStore } from './store.ts';
 import type { SyncState } from './store.ts';
 import { newId } from './model.ts';
@@ -23,9 +23,11 @@ const when = (at: number) => (at ? new Date(at).toLocaleString([], { month: 'sho
 export function LibraryScreen({ offline, tab }: { offline: string; tab: 'songs' | 'sets' | 'media' }) {
   const { songs, sets, clashes, syncState } = useStore();
   const [delay, setDelay] = useState(lyricDelay.get());
+  const [typed, setTyped] = useState('');
   const [message, setMessage] = useState('');
   const [deleted, setDeleted] = useState<Doc[] | null>(null);
   const file = useRef<HTMLInputElement>(null);
+  const found = songs.filter((s) => hasWords(`${s.title} ${s.sections.map((p) => p.lyrics).join(' ')}`, typed));
   const nudge = (by: number) => { const ms = Math.min(1000, Math.max(0, delay + by)); lyricDelay.set(ms); setDelay(ms); };
   const backup = async () => {
     const name = `backtrack-${new Date().toISOString().slice(0, 10)}.json`;
@@ -42,12 +44,6 @@ export function LibraryScreen({ offline, tab }: { offline: string; tab: 'songs' 
   return (
     <main className="home">
       <div className="rule">BackTrack</div>
-      <svg className="art" viewBox="0 0 340 70" aria-hidden="true">
-        <g stroke="#6f8cff"><circle cx="35" cy="35" r="28" /><circle cx="46" cy="35" r="28" /><circle cx="57" cy="35" r="28" /><circle cx="68" cy="35" r="28" /></g>
-        <path stroke="#2fe08a" d="M112 60Q118 8 132 8T152 40H196L206 60" />
-        <path stroke="#ff4b55" d="M218 35h12l4-14 5 26 6-34 6 40 5-24 4 6h12" />
-        <g stroke="#fff"><circle cx="308" cy="35" r="28" /><path d="M308 35 324 16" /></g>
-      </svg>
       {clashes.map((c) => (
         <section className="card clash" key={c.id}>
           <Rule>Pick one</Rule>
@@ -72,8 +68,10 @@ export function LibraryScreen({ offline, tab }: { offline: string; tab: 'songs' 
           <button className="primary" onClick={() => { const id = newId(); addDoc({ id, title: 'New set', items: [] }); location.hash = `#/set/${id}`; }}>Make a set</button>
         </>
       )}
-      {tab === 'songs' && <ol className="list">
-        {songs.map((s) => (
+      {tab === 'songs' && <Search label="Search songs" placeholder="Search titles and lyrics" value={typed} onChange={setTyped} />}
+      {tab === 'songs' && !found.length && songs.length > 0 && <p className="dim">Nothing matches.</p>}
+      {tab === 'songs' && found.length > 0 && <ol className="list">
+        {found.map((s) => (
           <li key={s.id}><a href={`#/song/${s.id}`}><b>{s.title}</b><span>{clock(songLength(s))}</span><span className="wide dim">{s.bpm} BPM{s.key && `, ${s.key}`}</span></a></li>
         ))}
       </ol>}

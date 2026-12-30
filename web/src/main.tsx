@@ -1,15 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Player, compile, loadBand } from './engine.ts';
-import type { Track } from './engine.ts';
+import { Player, loadBand } from './engine.ts';
 import { shareMedia } from './media.ts';
+import type { SetList, Song } from './model.ts';
 import { LibraryScreen } from './LibraryScreen.tsx';
-import type { SetItem, SetList, Song } from './model.ts';
 import { PasteScreen } from './PasteScreen.tsx';
-import { Playing } from './Playing.tsx';
+import { PlayScreen, startPlaying } from './PlayScreen.tsx';
 import { SectionScreen } from './SectionScreen.tsx';
-import { SetScreen, nextSong } from './SetScreen.tsx';
-import { ShowScreen } from './ShowScreen.tsx';
+import { SetScreen } from './SetScreen.tsx';
+import { setOfOne } from './show.ts';
 import { SongScreen } from './SongScreen.tsx';
 import { keepThumbsShared } from './thumbs.tsx';
 import { TvScreen } from './TvScreen.tsx';
@@ -18,10 +17,22 @@ import './style.css';
 
 const player = new Player();
 
+const isPlaying = (hash: string) => /^#\/(play|show)\//.test(hash);
+let scrolled = 0;
+addEventListener('scroll', () => { if (!isPlaying(location.hash)) scrolled = scrollY; }, { passive: true });
+
 function useRoute() {
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
-    const change = () => { setHash(location.hash); scrollTo(0, 0); };
+    let left = { hash: '', y: 0 }; // where a page was before playing from it
+    const change = (e: HashChangeEvent) => {
+      const from = new URL(e.oldURL).hash;
+      const { hash: to } = location;
+      if (isPlaying(to) && !isPlaying(from)) left = { hash: from, y: scrolled };
+      const y = isPlaying(from) && to === left.hash ? left.y : 0;
+      setHash(to);
+      requestAnimationFrame(() => scrollTo(0, y));
+    };
     addEventListener('hashchange', change);
     return () => removeEventListener('hashchange', change);
   }, []);
@@ -46,18 +57,11 @@ function useOffline() {
   return { state, update };
 }
 
-interface Now { track: Track; song: Song; set?: { id: string; item: SetItem } }
-
 function App() {
   const { songs, sets, saveError, syncState } = useStore();
   const [page, id, sectionId = '', tab = ''] = useRoute(); // a song's own tabs sit where a section id would
   const offline = useOffline();
-  const [now, setNow] = useState<Now | null>(null);
-  const [cue, setCue] = useState<{ set: string; item: string } | null>(null); // where a set is up to
-  const [stopped, setStopped] = useState<{ song: string; section: string } | null>(null);
-  const [problem, setProblem] = useState('');
-  const scroll = useRef(0);
-  const song = page === 'song' ? songs.find((s) => s.id === id) : undefined;
+  const song = page === 'song' || page === 'play' ? songs.find((s) => s.id === id) : undefined;
   const set = page === 'set' ? sets.find((s) => s.id === id) : undefined;
   const show = page === 'show' ? sets.find((s) => s.id === id) : undefined;
   const section = song?.sections.find((s) => s.id === sectionId);
@@ -73,50 +77,23 @@ function App() {
       if (wanted) loadBand(wanted, getLibrary().sounds).catch(() => {});
     }
   }, [set, songs]);
-  useEffect(() => setProblem(''), [page, id, sectionId]);
 
-  const finish = () => { player.stop(); setNow(null); requestAnimationFrame(() => scrollTo(0, scroll.current)); };
-  const play = (s: Song, from: number, inSet?: Now['set']) => {
-    scroll.current = inSet ? 0 : scrollY;
-    setProblem('');
-    const track = compile(s, getLibrary().patterns, from);
-    setNow({ track, song: s, set: inSet });
-    player.onEnd = () => { setStopped(null); if (inSet) songEnded(inSet); else finish(); };
-    player.play(track, loadBand(s, getLibrary().sounds)).catch((e) => { finish(); setProblem(e.message); });
-  };
+  // Call straight from a tap.
+  const play = (s: Song, part: number) => startPlaying(player, setOfOne(s), songs, `#/play/${s.id}/${part}`, { part });
+  const playSet = (list: SetList, index: number) => startPlaying(player, list, songs, `#/show/${list.id}/${index}`, { index });
 
-  const playItem = (list: SetList, item: SetItem) => {
-    const s = songs.find((x) => x.id === item.ref);
-    if (!s) return;
-    setCue({ set: list.id, item: item.id });
-    play(s, 0, { id: list.id, item });
-  };
-  // The next song is lined up and waits for a tap, unless this one runs on.
-  const songEnded = ({ id: setId, item }: NonNullable<Now['set']>) => {
-    const list = sets.find((s) => s.id === setId)!;
-    const next = nextSong(list, songs, item.id);
-    setCue(next && { set: setId, item: next.id });
-    if (next && item.then === 'continue') playItem(list, next); else finish();
-  };
-
-  if (now) {
-    const list = now.set && sets.find((s) => s.id === now.set!.id);
-    const next = list && nextSong(list, songs, now.set!.item.id);
-    return (
-      <Playing key={now.set?.item.id} track={now.track} player={player} upNext={songs.find((s) => s.id === next?.ref)?.title ?? 'end'}
-        onStop={(at) => { setStopped({ song: now.song.id, section: at }); finish(); scroll.current = 0; }} />
-    );
-  }
   if (page === 'tv') return <TvScreen />;
-  if (show) return <ShowScreen key={show.id} set={show} songs={songs} offline={offline.state} />;
+  const from = Math.max(0, parseInt(sectionId, 10) || 0);
+  if (show) return <PlayScreen key={`${id}/${from}`} player={player} set={show} songs={songs} options={{ index: from < show.items.length ? from : 0 }} offline={offline.state} />;
+  if (page === 'play' && song?.sections.length) return <PlayScreen key={`${id}/${from}`} player={player} set={setOfOne(song)} songs={songs} single options={{ part: from < song.sections.length ? from : 0 }} offline={offline.state} />;
   return (
     <>
       {offline.update && <button className="banner" onClick={() => location.reload()}>New version ready. Tap to update.</button>}
-      {(problem || saveError) && <p className="banner" role="alert">{problem || saveError}</p>}
+      {saveError && <p className="banner" role="alert">{saveError}</p>}
       {page === 'new' ? <PasteScreen />
-        : set ? <SetScreen key={set.id} set={set} songs={songs} cue={cue?.set === set.id ? cue.item : null} stopped={stopped} onPlay={(item) => playItem(set, item)} />
+        : set ? <SetScreen key={set.id} set={set} songs={songs} onPlay={(index) => playSet(set, index)} />
         : song && section ? <SectionScreen key={song.id} song={song} section={section} tab={tab} player={player} onPlay={(from) => play(song, from)} />
-        : song ? <SongScreen key={song.id} song={song} tab={sectionId} stoppedAt={stopped?.song === song.id ? stopped.section : null} onPlay={(from) => play(song, from)} />
+        : song ? <SongScreen key={song.id} song={song} tab={sectionId} onPlay={(from) => play(song, from)} />
         : <LibraryScreen offline={offline.state} tab={page === 'media' ? 'media' : page === 'sets' || page === 'set' || page === 'show' ? 'sets' : 'songs'} />}
     </>
   );

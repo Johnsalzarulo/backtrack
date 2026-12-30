@@ -20,7 +20,9 @@ export function MediaScreen() {
   const all = [...new Set([...have.keys(), ...files?.keys() ?? []])].sort((a, b) => a.localeCompare(b));
   const away = all.filter((n) => !have.has(n));
   const usedIn = (name: string) => usersOf(name, songs, sets).map((d) => d.title);
-  const { shown, controls } = useFinder(all, (n) => usersOf(n, songs, sets).length > 0);
+  const { shown, controls } = useFinder(all, (n) => usersOf(n, songs, sets).length > 0, true);
+  // Files being tagged stay in view even once the filter no longer fits them.
+  const rows = all.filter((n) => shown.includes(n) || n === open || picked?.includes(n));
   const status = (name: string) => {
     if (sending?.name === name) return `uploading, ${sending.percent}%`;
     if (!have.has(name)) return 'shared, not on this device yet';
@@ -45,10 +47,11 @@ export function MediaScreen() {
         <div className="tag-bar">
           <p className="dim">{picked.length ? `${picked.length} chosen.` : 'Tap the ones that belong together.'}</p>
           {picked.length > 0 && <Tagger names={picked} />}
+          {picked.length > 0 && <button onClick={() => setPicked([])}>Choose others</button>}
         </div>
       )}
       <ol className="list">
-        {shown.map((name) => (
+        {rows.map((name) => (
           <li key={name} className={open === name ? 'file-open' : ''}>
             <button className="file-row" aria-expanded={picked ? undefined : open === name} aria-pressed={picked ? picked.includes(name) : undefined}
               onClick={() => { setProblem(''); if (picked) setPicked(picked.includes(name) ? picked.filter((n) => n !== name) : [...picked, name]); else setOpen(open === name ? '' : name); }}>

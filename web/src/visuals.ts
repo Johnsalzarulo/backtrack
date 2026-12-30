@@ -1,8 +1,9 @@
 // Draws what the audience sees. The shapes and how they move come from the Mac
-// app's VisualsView.swift and PostEffectsView.swift, redrawn in chunky amber
-// pixels. No fake scanlines or glow, because the show plays on a real CRT.
+// app's VisualsView.swift and PostEffectsView.swift, redrawn in chunky pixels
+// of one color. No fake scanlines or glow, because the show plays on a real CRT.
 import { momentAt } from './engine.ts';
 import type { Track } from './engine.ts';
+import { INKS } from './model.ts';
 
 export const STYLES: Record<string, string> = {
   'lyrics-line': 'Lyrics, one line', 'lyrics-block': 'Lyrics, whole section', constellation: 'Constellation', orbit: 'Orbit', ink: 'Ink',
@@ -10,7 +11,7 @@ export const STYLES: Record<string, string> = {
 };
 export const EFFECTS: Record<string, string> = { none: 'None', glitch: 'Glitch', chroma: 'Color split', tracking: 'Worn tape' };
 
-const AMBER = '#f7b93e';
+const AMBER = INKS.amber.color;
 const FONT = (size: number, weight = 300) => `${weight} ${size}px 'Roboto Mono', ui-monospace, Menlo, monospace`;
 const TAU = Math.PI * 2;
 const ROWS = 216; // pixels along the shorter side of the shapes
@@ -211,13 +212,14 @@ export type Scene =
 const surface = () => { const c = document.createElement('canvas'); return { c, pen: c.getContext('2d')! }; };
 const size = ({ c }: { c: HTMLCanvasElement }, w: number, h: number) => { if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } };
 
-// One of these per screen. It draws lit parts of the picture in amber on black.
+// One of these per screen. It draws lit parts of the picture in one color on black.
 export class Artist {
   private out: Pen;
   private canvas: HTMLCanvasElement;
   private picture = surface(); // before the effect
   private pixels = surface(); // the shapes, small
   private layer = surface();
+  private ink = AMBER;
 
   constructor(canvas: HTMLCanvasElement) { this.canvas = canvas; this.out = canvas.getContext('2d')!; }
 
@@ -231,7 +233,8 @@ export class Artist {
     const inset = Math.min(w, h) * 0.07; // old TVs cut off the edges
     pen.setTransform(1, 0, 0, 1, 0, 0); pen.globalAlpha = 1; pen.globalCompositeOperation = 'source-over'; pen.filter = 'none';
     pen.fillStyle = '#000'; pen.fillRect(0, 0, w, h);
-    pen.fillStyle = pen.strokeStyle = AMBER;
+    this.ink = scene.kind === 'song' ? momentAt(scene.track, scene.position).section.look.ink : AMBER;
+    pen.fillStyle = pen.strokeStyle = this.ink;
 
     let lit = false;
     let effect = 'none';
@@ -275,7 +278,7 @@ export class Artist {
     const [sw, sh] = [Math.round(w / px), Math.round(h / px)];
     size(this.pixels, sw, sh);
     pen.clearRect(0, 0, sw, sh);
-    pen.fillStyle = pen.strokeStyle = AMBER;
+    pen.fillStyle = pen.strokeStyle = this.ink;
     const m = Math.min(sw, sh) * 0.86;
     pen.lineJoin = 'round';
     const since = (v: Voice) => sinceHit(track, v, position);
@@ -341,7 +344,7 @@ export class Artist {
         const y = Math.floor(r(i * 7 + 3) * h);
         const tall = Math.max(2, Math.floor(r(i * 7 + 4) ** 2 * h * 0.07 * (major ? 2 : 1)));
         out.drawImage(source, 0, y, w, tall, (r(i * 7 + 5) - 0.5) * w * 0.12 * burst, y, w, tall);
-        if (i % 2) { out.globalCompositeOperation = 'difference'; out.fillStyle = AMBER; out.globalAlpha = 0.7 * Math.min(1, burst); out.fillRect(0, y, w, tall); out.globalAlpha = 1; out.globalCompositeOperation = 'source-over'; }
+        if (i % 2) { out.globalCompositeOperation = 'difference'; out.fillStyle = this.ink; out.globalAlpha = 0.7 * Math.min(1, burst); out.fillRect(0, y, w, tall); out.globalAlpha = 1; out.globalCompositeOperation = 'source-over'; }
       }
     } else if (effect === 'chroma') {
       const boost = beat.inBar === 0 ? (beat.bar === 0 ? 2.6 : 1.6) : 1;
@@ -368,13 +371,13 @@ export class Artist {
         const thick = 1 + random(i + 50, seed) ** 2 * 6 * u;
         if (y < 0 || y >= h) continue;
         out.drawImage(source, 0, y, w, thick, (random(i + 90, seed) - 0.5) * w * 0.15, y, w, thick);
-        out.fillStyle = AMBER; out.globalAlpha = 0.35; out.fillRect(random(i + 130, seed) * w, y, w * 0.3, thick); out.globalAlpha = 1;
+        out.fillStyle = this.ink; out.globalAlpha = 0.35; out.fillRect(random(i + 130, seed) * w, y, w * 0.3, thick); out.globalAlpha = 1;
       }
     } else out.drawImage(source, 0, 0);
 
     if (lit) {
       // Swap lit and unlit: dark shapes on a lit screen.
-      out.globalCompositeOperation = 'difference'; out.fillStyle = AMBER; out.fillRect(0, 0, w, h);
+      out.globalCompositeOperation = 'difference'; out.fillStyle = this.ink; out.fillRect(0, 0, w, h);
       out.globalCompositeOperation = 'source-over';
     }
   }

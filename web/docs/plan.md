@@ -72,7 +72,9 @@ Rules:
 
 ## Rehearsing
 
-The performer has a guitar in their hands, so playback is hands-free.
+The performer has a guitar in their hands, so playback is hands-free. Rehearsing and
+performing use the same screen, so a rehearsal is as close to the show as it can be.
+Keys are always an extra: everything also has a button.
 
 - Tap play once, get a count-in, and the song runs top to bottom, then stops.
 - The current lyric line or two is large, with the next ones below, changing about
@@ -102,7 +104,7 @@ What happens when an item ends:
 - When a video ends, the next song is queued and waits.
 - Each item can override this with **stop** or **continue**.
 
-Rehearsing a set works the same way.
+Rehearsing a set works the same way, on the same screen.
 
 ## Visuals
 
@@ -160,8 +162,8 @@ Phase 0 already uses it.
 - The TV keeps the Mac app's solid, moving shapes, redrawn as an old amber
   terminal: chunky pixels, and no fake scanlines or glow, since the show plays on a
   real CRT. It fills a window of any shape, from 4:3 to a wide projector. The Mac
-  app's light theme becomes dark shapes on a lit screen. Images and GIFs are tinted amber unless the song
-  says otherwise. Videos keep their own colors.
+  app's light theme becomes dark shapes on a lit screen. A song can also be white, green, blue, or red, either way
+  round. Images and GIFs take the song's color unless it says otherwise. Videos keep their own colors.
 - Lyrics always win. Decoration never shrinks them.
 
 ## Phases
@@ -198,7 +200,6 @@ If the phone test fails, consider a thin native wrapper around the web app.
 - [x] Making one lyric line longer or shorter
 - [x] A drum grid for each part, and looping a part while editing it
 - [x] Sets, brought forward from Phase 2: build, reorder, and rehearse one on a phone.
-  Videos and countdowns play in the show only
 
 Library and login, sound uploads, importing, rehearsal, editing, history, and
 sync. Done when a song can be pasted from Notes, run, stopped, fixed, and run

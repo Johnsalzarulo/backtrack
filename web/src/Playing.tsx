@@ -1,4 +1,4 @@
-// The rehearsal screen: big lyrics, current and next chord, hands free.
+// The middle of the playing screen: big lyrics, and the current and next chord.
 import { useEffect, useRef, useState } from 'react';
 import { momentAt } from './engine.ts';
 import type { Moment, Player, Track } from './engine.ts';
@@ -25,15 +25,13 @@ export function useKeepAwake() {
   }, []);
 }
 
-// In a show there's no Stop button, because the keyboard runs it.
-export function Playing({ track, player, upNext, onStop, part = 0, queued = null }: { track: Track; player: Player; upNext: string; part?: number; queued?: number | null; onStop?: (sectionId: string) => void }) {
+interface Props { track: Track; player: Player; upNext: string; part: number; queued: number | null }
+
+export function Playing({ track, player, upNext, part, queued }: Props) {
   const [now, setNow] = useState<{ moment: Moment; position: number }>(() => ({ moment: momentAt(track, 0, part), position: 0 }));
-  const [interrupted, setInterrupted] = useState(false);
   const last = useRef('');
-  useKeepAwake();
 
   useEffect(() => {
-    if (onStop) player.onInterrupt = () => setInterrupted(true);
     let frame = 0;
     const tick = () => {
       const position = Math.max(0, player.position - lyricDelay.get() / 1000);
@@ -43,7 +41,7 @@ export function Playing({ track, player, upNext, onStop, part = 0, queued = null
       frame = requestAnimationFrame(tick);
     };
     tick();
-    return () => { cancelAnimationFrame(frame); if (onStop) player.onInterrupt = () => {}; };
+    return () => cancelAnimationFrame(frame);
   }, [track, player, part]);
 
   const { moment: m, position } = now;
@@ -52,7 +50,7 @@ export function Playing({ track, player, upNext, onStop, part = 0, queued = null
   const cell = m.bar % m.section.cells.length;
   const done = Math.min(1, position / track.duration);
   return (
-    <main className={onStop ? 'player' : 'player in-show'}>
+    <div className="player">
       <div className="status">
         <span>Part</span><span>{m.section.name}</span>{queued === null ? <span className="dim">→ {following?.name ?? upNext}</span> : <span className="queued">⇥ {track.sections[queued].name}</span>}
         <span>Bar</span><Meter value={counting ? 0 : (m.bar + 1) / m.section.bars} /><span>{counting ? 0 : m.bar + 1}/{m.section.bars}</span>
@@ -73,9 +71,6 @@ export function Playing({ track, player, upNext, onStop, part = 0, queued = null
         <div className="next">{m.next.map((l, i) => <p key={i}>{l}</p>)}</div>
       </div>
       <div className="status"><span>Prog</span><Meter value={done} /><span>{Math.round(done * 100)}%</span></div>
-      {onStop && (interrupted
-        ? <button className="primary" onClick={() => { player.resume(); setInterrupted(false); }}>The phone paused the sound. Tap to continue.</button>
-        : <button onClick={() => onStop(m.section.id)}>Stop</button>)}
-    </main>
+    </div>
   );
 }

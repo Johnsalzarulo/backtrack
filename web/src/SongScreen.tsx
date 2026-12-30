@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { barCount, songLength } from './engine.ts';
-import { barsOf, isSong, newId, progressionOf } from './model.ts';
+import { INKS, barsOf, isSong, newId, progressionOf } from './model.ts';
 import type { Section, Song, Visuals } from './model.ts';
 import { Choice, Confirm, Number, Row, Rule, Tabs, Text, clock } from './parts.tsx';
 import { canUndo, edit, getLibrary, removeDoc, undoEdit, versionsOf } from './store.ts';
@@ -17,13 +17,12 @@ export const chordLine = (song: Song, section: Section) => progressionOf(song, s
 
 const TABS = { '': 'Parts', sound: 'Sound', visuals: 'Visuals', details: 'Details' };
 
-export function SongScreen({ song, tab, stoppedAt, onPlay }: { song: Song; tab: string; stoppedAt: string | null; onPlay: (from: number) => void }) {
+export function SongScreen({ song, tab, onPlay }: { song: Song; tab: string; onPlay: (from: number) => void }) {
   const { sounds } = getLibrary();
   const now = tab in TABS ? tab : '';
   const [details, setDetails] = useState(false);
   const set = (tag: string, values: Partial<Song>) => edit(song.id, tag, (s) => ({ ...s, ...values }));
   const look = (values: Visuals) => edit(song.id, 'visuals', (s) => ({ ...s, visuals: { ...s.visuals, ...values } }));
-  const stopped = song.sections.findIndex((s) => s.id === stoppedAt);
   const addSection = () => edit(song.id, 'add', (s) => {
     const last = s.sections.at(-1);
     const added: Section = last
@@ -41,12 +40,6 @@ export function SongScreen({ song, tab, stoppedAt, onPlay }: { song: Song; tab: 
         <dt>Length</dt><dd>{clock(songLength(song))}</dd>
       </dl>
       <button className="primary big-button" disabled={!song.sections.length} onClick={() => onPlay(0)}><span>Play from the top</span><span aria-hidden="true">»</span></button>
-      {stopped >= 0 && (
-        <div className="pair">
-          <button onClick={() => onPlay(stopped)}>Play from {song.sections[stopped].name}</button>
-          <a className="button" href={`#/song/${song.id}/${song.sections[stopped].id}`}>Fix {song.sections[stopped].name}</a>
-        </div>
-      )}
 
       <Tabs label="Song" base={`#/song/${song.id}`} now={now} names={TABS} />
 
@@ -54,7 +47,7 @@ export function SongScreen({ song, tab, stoppedAt, onPlay }: { song: Song; tab: 
         <Rule>Parts</Rule>
         <ol className="list">
           {song.sections.map((s, i) => (
-            <li key={s.id} className={i === stopped ? 'here' : ''}>
+            <li key={s.id}>
               <a href={`#/song/${song.id}/${s.id}`}>
                 <b>{s.name}</b><span className="dim">{barCount(song, s)} bars</span>
                 <span className="wide">{chordLine(song, s)}{s.repeats > 1 && <span className="dim">, {s.repeats} times</span>}</span>
@@ -87,8 +80,8 @@ export function SongScreen({ song, tab, stoppedAt, onPlay }: { song: Song; tab: 
         <Rule>Style</Rule>
         <p className="dim">What the audience sees. Each part can change it.</p>
         <Choice label="Style" value={song.visuals.visualizer ?? 'constellation'} options={STYLES} onChange={(visualizer) => look({ visualizer })} />
-        <Choice label="Screen" value={song.visuals.theme === 'light' ? 'light' : 'dark'} options={{ dark: 'Dark, lit shapes', light: 'Lit, dark shapes' }} onChange={(theme) => look({ theme })} />
-        <Choice label="Images" value={song.visuals.tint ?? 'amber'} options={{ amber: 'Amber', color: 'Original colors' }} onChange={(tint) => look({ tint: tint === 'color' ? 'color' : undefined })} />
+        <Inks visuals={song.visuals} onChange={look} />
+        <Choice label="Images" value={song.visuals.tint ?? 'ink'} options={{ ink: 'Same color as the screen', color: 'Original colors' }} onChange={(tint) => look({ tint: tint === 'color' ? 'color' : undefined })} />
         {song.sections.length > 0 && <Preview song={song} />}
       </section>
       <section className="card">
@@ -113,6 +106,19 @@ export function SongScreen({ song, tab, stoppedAt, onPlay }: { song: Song; tab: 
     </main>
   );
 }
+
+// Every color, lit on black and black on lit.
+const Inks = ({ visuals, onChange }: { visuals: Visuals; onChange: (visuals: Visuals) => void }) => (
+  <div className="inks" role="group" aria-label="Colors">
+    {(['dark', 'light'] as const).flatMap((theme) => Object.entries(INKS).map(([ink, { name, color }]) => {
+      const on = (visuals.ink ?? 'amber') === ink && (visuals.theme === 'light') === (theme === 'light');
+      return (
+        <button key={theme + ink} aria-pressed={on} aria-label={theme === 'dark' ? `${name} on black` : `Black on ${name.toLowerCase()}`}
+          style={theme === 'dark' ? { color, background: '#000' } : { color: '#000', background: color }} onClick={() => onChange({ theme, ink: ink === 'amber' ? undefined : ink })}>{name}</button>
+      );
+    }))}
+  </div>
+);
 
 type SongVersion = Version & { song: Song };
 function History({ song }: { song: Song }) {

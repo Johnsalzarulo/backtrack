@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { AddMedia } from './AddMedia.tsx';
 import { isMedia, isVideo, keyOf, plainName, songMedia, useMedia, useSharing } from './media.ts';
 import type { Section, SetList, Song, Visuals } from './model.ts';
+import { Search, hasWords } from './parts.tsx';
 import { videoOf } from './show.ts';
 import { edit, getLibrary, useStore } from './store.ts';
 import { Thumb } from './thumbs.tsx';
@@ -13,32 +14,29 @@ export const usersOf = (name: string, songs: Song[], sets: SetList[]) => [
   ...sets.filter((s) => s.items.some((i) => i.kind === 'video' && keyOf(videoOf(i, getLibrary().videos)?.file ?? '') === keyOf(name))),
 ];
 
-// Every word typed has to be somewhere in the name or tags.
-export const matches = (name: string, tags: string[], typed: string) => {
-  const text = `${keyOf(name)} ${tags.join(' ')}`;
-  return keyOf(typed).split(/\s+/).every((word) => text.includes(word));
-};
-
 // Search, tags, and "unused only". Used by the picker and the Media tab.
-export function useFinder(names: string[], isUsed: (name: string) => boolean) {
+export function useFinder(names: string[], isUsed: (name: string) => boolean, tagging = false) { // tagging: can show only the untagged
   const { tags } = useStore();
   const [typed, setTyped] = useState('');
   const [tag, setTag] = useState('');
   const [unused, setUnused] = useState(false);
+  const [bare, setBare] = useState(false);
+  const untagged = names.filter((n) => !tags[keyOf(n)]).length;
   const every = [...new Set(names.flatMap((n) => tags[keyOf(n)] ?? []))].sort();
   const chosen = every.includes(tag) ? tag : '';
   const shown = names.filter((n) => {
     const own = tags[keyOf(n)] ?? [];
-    return matches(n, own, typed) && (!chosen || own.includes(chosen)) && !(unused && isUsed(n));
+    return hasWords(`${n} ${own.join(' ')}`, typed) && !(bare && own.length) && (!chosen || own.includes(chosen)) && !(unused && isUsed(n));
   });
   const controls = (
     <div className="finder">
-      <input type="search" aria-label="Search" placeholder="Search names and tags" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+      <Search label="Search" placeholder="Search names and tags" value={typed} onChange={setTyped} />
       <div className="tags">
         <button aria-pressed={unused} onClick={() => setUnused(!unused)}>Unused only</button>
-        {every.map((t) => <button key={t} aria-pressed={t === chosen} onClick={() => setTag(t === chosen ? '' : t)}>{t}</button>)}
+        {tagging && <button aria-pressed={bare} onClick={() => { setBare(!bare); setTag(''); }}>No tags ({untagged})</button>}
+        {every.map((t) => <button key={t} aria-pressed={t === chosen} onClick={() => { setTag(t === chosen ? '' : t); setBare(false); }}>{t}</button>)}
       </div>
-      {!shown.length && names.length > 0 && <p className="dim">Nothing matches.</p>}
+      {!shown.length && names.length > 0 && <p className="dim">{bare && !untagged ? 'Everything has a tag.' : 'Nothing matches.'}</p>}
     </div>
   );
   return { shown, controls };
