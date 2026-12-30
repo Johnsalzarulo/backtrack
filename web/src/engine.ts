@@ -273,12 +273,14 @@ export class Player {
   }
 
   // Changes the loop while it plays, without losing its place. Drum hits just
-  // follow the new beat. A changed pad or bass is cut and picked up midway.
+  // follow the new beat, and a changed pad or bass is cut and picked up midway.
+  // Another part starts from its first bar.
   swap(track: Track) {
     const { round, track: old } = this;
     if (!round || !old) return;
     const at = round.done;
-    const into = (((at - this.zero) % old.duration) * track.beat / old.beat) % track.duration;
+    const same = track.sections[0].id === old.sections[0].id;
+    const into = (((at - this.zero) % old.duration) * track.beat / old.beat) % (same ? track.duration : track.beat * 4);
     this.zero = at - into;
     this.track = track;
     for (const voice of ['pad', 'bass'] as const) {
