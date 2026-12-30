@@ -2,13 +2,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { compile, songLength } from './engine.ts';
 import { fetchMedia, getMedia, isVideo, keyOf, songMedia, useMedia, useSharing } from './media.ts';
+import { chosen, songWords } from './model.ts';
 import type { Section, Song, Visuals } from './model.ts';
 import { Choice, Levels, Rule } from './parts.tsx';
 import { PartMedia, setLook } from './Picker.tsx';
 import { Stage } from './stage.ts';
 import { getLibrary } from './store.ts';
 import { tvShape } from './tvWindow.ts';
-import { EFFECTS, STYLES } from './visuals.ts';
+import { EFFECTS, SCENES } from './visuals.ts';
+import { WORDS } from './words.ts';
 
 // Runs silently at the song's own speed, over and over.
 export function Preview({ song, section }: { song: Song; section?: Section }) {
@@ -41,6 +43,19 @@ function Moving({ song, section }: { song: Song; section?: Section }) {
   return <div className="preview" style={{ aspectRatio: tvShape() }} ref={root} />;
 }
 
+// The scene and the words. A part can also leave either the same as the song.
+export function SceneWords({ visuals, song, onChange }: { visuals: Visuals; song?: Visuals; onChange: (visuals: Visuals) => void }) {
+  const mine = chosen(visuals);
+  const names = Object.fromEntries(Object.entries(WORDS).map(([k, { name }]) => [k, name]));
+  const same = (name: string): Record<string, string> => (song ? { '': `Same as song (${name})` } : {});
+  return (
+    <>
+      <Choice label="Scene" value={mine.scene ?? (song ? '' : 'constellation')} options={{ ...same(SCENES[chosen(song ?? {}).scene ?? 'constellation']), ...SCENES }} onChange={(s) => onChange({ visualizer: s || undefined, words: mine.words })} />
+      <Choice label="Words" value={mine.words ?? (song ? '' : 'none')} options={{ ...same(names[songWords(song ?? {}, visuals)]), ...names }} onChange={(s) => onChange({ visualizer: mine.scene, words: s || undefined })} />
+    </>
+  );
+}
+
 export function SectionLook({ song, section }: { song: Song; section: Section }) {
   const [adding, setAdding] = useState(false);
   const v = section.visuals;
@@ -51,8 +66,8 @@ export function SectionLook({ song, section }: { song: Song; section: Section })
       <PartMedia song={song} section={section} open={adding} onOpen={setAdding} />
       {v.videoClip && <Volume value={v.videoClipVolume ?? 100} onChange={(volume) => set('volume', { videoClipVolume: volume })} />}
       {(v.visuals?.length ?? 0) > 1 && <Choice label="Change" value={v.visualMode ?? 'bar'} options={{ bar: 'Every bar', beat: 'Every beat' }} onChange={(visualMode) => set('every', { visualMode })} />}
-      <Choice label="Style" value={v.visualizer ?? ''} options={{ '': `Same as song (${STYLES[song.visuals.visualizer ?? 'constellation']})`, ...STYLES }} onChange={(s) => set('style', { visualizer: s || undefined })} />
-      {(v.visuals?.length ?? 0) > 0 && <p className="dim">Images cover the drawn style.</p>}
+      <SceneWords visuals={v} song={song.visuals} onChange={(values) => set('style', values)} />
+      {(v.visuals?.length ?? 0) > 0 && <p className="dim">Images cover the scene. Subtitle, dialogue box, and bar sign words show on top.</p>}
       <Choice label="Effect" value={v.visualEffect ?? 'none'} options={EFFECTS} onChange={(e) => set('effect', { visualEffect: e === 'none' ? undefined : e })} />
       <Preview song={song} section={section} />
     </section>

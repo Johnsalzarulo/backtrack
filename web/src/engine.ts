@@ -1,13 +1,13 @@
 // Turns a song into a timed list of notes and plays it with Web Audio. The note
 // rules match the Mac app's Generators.swift, Clock.swift, and AudioEngine.swift.
-import { INKS, barsOf, linesOf, parseChord, progressionOf } from './model.ts';
+import { INKS, barsOf, chosen, linesOf, parseChord, progressionOf, songWords } from './model.ts';
 import { DRUMS, beatOf, lineOf, stepsOf, stepsOfLine } from './patterns.ts';
 import type { Countdown, Level, Pattern, Section, Song, Sounds } from './model.ts';
 
 type Voice = 'kick' | 'snare' | 'hh' | 'pad' | 'bass';
 export interface Note { time: number; voice: Voice; velocity: number; pitch?: number; up?: number; end?: number; attack?: number; quick?: boolean; countIn?: boolean } // up = semitones above where the pitch would land. quick = skip the sound's fade-in
 export interface TrackSection { id: string; name: string; start: number; end: number; bars: number; bar: number; cells: string[]; lines: string[]; lineEnds: number[]; pad: Level; look: Look } // lineEnds: 0 to 1 through the section
-export interface Look { style: string; effect: string; ink: string; lit: boolean; color: boolean; images: string[]; every: 'bar' | 'beat'; clip?: string; clipVolume: number }
+export interface Look { scene: string; words: string; effect: string; ink: string; paper?: string; lit: boolean; color: boolean; images: string[]; every: 'bar' | 'beat'; clip?: string; clipVolume: number }
 export interface Track { title: string; beat: number; countInBeats: number; sections: TrackSection[]; events: Note[]; duration: number }
 
 const VELOCITY: Record<string, number> = { X: 1, x: 0.35 };
@@ -124,9 +124,11 @@ export function compileCountdown({ music, seconds, title }: Countdown, patterns:
 }
 
 export function lookOf(song: Song, { visuals: v }: Section): Look {
+  const mine = chosen(v);
+  const { color, paper } = INKS[song.visuals.ink ?? 'amber'] ?? INKS.amber;
   return {
-    style: v.visualizer ?? song.visuals.visualizer ?? 'constellation', effect: v.visualEffect ?? 'none',
-    ink: (INKS[song.visuals.ink ?? 'amber'] ?? INKS.amber).color, lit: song.visuals.theme === 'light', color: song.visuals.tint === 'color',
+    scene: mine.scene ?? chosen(song.visuals).scene ?? 'constellation', words: mine.words ?? songWords(song.visuals, v), effect: v.visualEffect ?? 'none',
+    ink: color, paper, lit: song.visuals.theme === 'light', color: song.visuals.tint === 'color',
     images: v.visuals ?? [], every: v.visualMode === 'beat' ? 'beat' : 'bar', clip: v.videoClip, clipVolume: Math.min(1, (v.videoClipVolume ?? 100) / 100),
   };
 }

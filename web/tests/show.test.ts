@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { compileCountdown } from '../src/engine.ts';
-import type { Library } from '../src/model.ts';
+import { compileCountdown, lookOf } from '../src/engine.ts';
+import { chosen, linesOf } from '../src/model.ts';
+import type { Library, Visuals } from '../src/model.ts';
 import { lineUp } from '../src/show.ts';
 import { clipAt, steer } from '../src/stage.ts';
-import { STYLES, EFFECTS, sinceHit } from '../src/visuals.ts';
+import { EFFECTS, SCENES, sinceHit } from '../src/visuals.ts';
+import { WORDS, plain, wordTimes } from '../src/words.ts';
 
 const library: Library = JSON.parse(readFileSync(new URL('../public/library.json', import.meta.url), 'utf8'));
 const items = lineUp(library.sets[0], library.songs, library);
@@ -37,7 +39,9 @@ test('a clip starts with its section', () => {
 
 test('every style and effect in the library can be drawn', () => {
   for (const { visuals, sections } of library.songs) for (const v of [visuals, ...sections.map((s) => s.visuals)]) {
-    if (v.visualizer) expect(STYLES).toHaveProperty(v.visualizer);
+    const { scene, words } = chosen(v);
+    if (scene) expect(SCENES).toHaveProperty(scene);
+    if (words) expect(WORDS).toHaveProperty(words);
     if (v.visualEffect) expect(EFFECTS).toHaveProperty(v.visualEffect);
   }
 });
@@ -56,4 +60,36 @@ test('videos catch up smoothly, and only skip when far behind', () => {
   expect(steer(2, true, 99)).toBe('skip');
   expect(steer(-1, true, 99)).toBe(0.5); // ahead: slow down
   expect(steer(2, true, 0.5)).toBe(1.25); // a skip just happened
+});
+
+test('songs set to an old lyric style look the same as before', () => {
+  const song = structuredClone(library.songs[0]);
+  const [part] = song.sections;
+  const look = (all: Visuals, mine: Visuals) => { const { scene, words } = lookOf({ ...song, visuals: all }, { ...part, visuals: mine }); return [scene, words]; };
+  expect(look({ visualizer: 'ripple' }, { visualizer: 'lyrics-line' })).toEqual(['none', 'lyrics-line']);
+  expect(look({ visualizer: 'lyrics-block' }, {})).toEqual(['none', 'lyrics-block']);
+  expect(look({ visualizer: 'lyrics-block' }, { visualizer: 'squares' })).toEqual(['squares', 'none']);
+  expect(look({}, {})).toEqual(['constellation', 'none']);
+});
+
+test('a part takes the scene and the words from its song separately', () => {
+  const song = { ...library.songs[0], visuals: { visualizer: 'road', words: 'dialogue' } };
+  const look = (visuals: Visuals) => { const { scene, words } = lookOf(song, { ...song.sections[0], visuals }); return [scene, words]; };
+  expect(look({})).toEqual(['road', 'dialogue']);
+  expect(look({ visualizer: 'haze' })).toEqual(['haze', 'dialogue']);
+  expect(look({ words: 'none' })).toEqual(['road', 'none']);
+});
+
+test('words appear in order, on half beats, and before their line is over', () => {
+  for (const song of library.songs) for (const line of song.sections.flatMap((s) => linesOf(s.lyrics))) for (const beats of [2, 4, 8, 16]) {
+    const times = wordTimes(plain(line).split(' '), beats);
+    expect(times[0]).toBe(0);
+    expect(times).toEqual(times.toSorted((a, b) => a - b));
+    expect(times.at(-1)!).toBeLessThan(beats);
+    expect(times.every((t) => Number.isInteger(t * 2))).toBe(true);
+  }
+});
+
+test('the pixel font copes with typed punctuation and accents', () => {
+  expect(plain('Don’t   go, café… “now”')).toBe('DON\'T GO, CAFE... "NOW"');
 });

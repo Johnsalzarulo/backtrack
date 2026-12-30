@@ -98,7 +98,7 @@ h1, h2 { font: inherit; }
 .levels button + button { border-left: 0; }
 [aria-pressed='true'] { background: var(--amber); color: #000; }
 /* A set of colors to light the screen in */
-.inks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.inks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .inks button { padding: 0; font-size: 13px; border-color: var(--line); }
 .inks [aria-pressed='true'] { outline: 2px solid var(--amber); outline-offset: 2px; }
 .list { list-style: none; padding: 0; border-top: 1px solid var(--line); }
