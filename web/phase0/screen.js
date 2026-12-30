@@ -34,7 +34,8 @@ export function makeScreen(root, track) {
     $('.time').textContent = clock(Math.max(0, position));
     $('.progress').style.setProperty('--v', done);
     $('.percent').textContent = `${Math.round(done * 100)}%`;
-    $('.chords').replaceChildren(...at.section.chords.map((c, i) => element('span', c.symbol, !counting && i === at.chordIndex)));
+    $('.chords').replaceChildren(...at.section.chords.map((c, i) => element('span', c.symbol, !counting && i === at.chordIndex)), element('span', at.nextChord?.symbol ?? 'end'));
+    $('.chords').lastChild.className = 'then';
     $('.big').hidden = !counting;
     $('.big').textContent = at.countIn ?? '';
     const lines = at.current.length ? at.current : counting ? [] : ['[ instrumental ]'];

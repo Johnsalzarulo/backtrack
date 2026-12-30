@@ -77,7 +77,9 @@ The performer has a guitar in their hands, so playback is hands-free.
 - The current lyric line or two is large, with the next ones below, changing about
   every four bars. Lines spread evenly across a section's bars. A line that lands
   wrong can be made longer or shorter.
-- The current chord is highlighted and the screen stays awake.
+- The current chord is highlighted, and the next one is always shown beside the
+  progression, including the first chord of the next section.
+- The screen stays awake and can't be zoomed by accident.
 - Editing happens when stopped: lyrics, chords, chord lengths, repeats, section
   order, sounds. Then play from the top or from any section.
 - Undo, plus a history of earlier versions.
@@ -164,14 +166,15 @@ video. The pages and steps are in [`web/phase0`](../phase0/README.md).
 
 On the phone, one hardcoded song:
 
-- [ ] The band stays tight for a full song
-- [ ] It works in airplane mode
-- [ ] The screen stays awake and is readable at guitar distance
+- [x] The band stays tight for a full song
+- [ ] It works in airplane mode. The first try opened but never started the sound; a
+  fix is waiting for a retest.
+- [x] The screen stays awake and is readable at guitar distance
 - [ ] Lyrics stay close enough to the music over Bluetooth
 
 On the Mac, the same song with an audience window on the TV:
 
-- [ ] The two windows stay in sync, with the band still tight
+- [x] The two windows stay in sync, with the band still tight
 - [ ] A video plays full screen with sound and hands off to the next song
 - [ ] Wifi off changes nothing
 
@@ -205,15 +208,28 @@ Exporting a song's tempo, structure, and MIDI for recording.
 ## Technical choices
 
 - TypeScript web app in this repo's `web/` folder, installable to the home screen
-- Hosted database and private file storage, with a copy of the library on each
-  device. Browsers can clear stored files, so the app always checks they are
-  there instead of assuming.
+- Everything is hosted on Vercel. Merging to `main` publishes the app.
+- Videos, GIFs, and sounds go in Vercel Blob, using its private mode. Songs and
+  sets go in a small database added through Vercel.
+- Each device keeps a copy of the library. Browsers can clear stored files, so
+  the app always checks they are there instead of assuming.
 - Budget: up to $20 a month in total
-- One private login
+- One private login, described below
 - This repo is public. The owner chose to publish the songs and sounds on its
   `library` branch and in the Phase 0 test. The app itself reads from private
   storage, and credentials never go in the repo.
 - Automatic backups in a readable format, so songs are never trapped in the app
+
+### Login
+
+Sign in with Vercel, using the owner's existing Vercel account.
+
+- **Only the owner gets in.** The server checks for that specific account on
+  every request for songs or files. Having a Vercel account isn't enough.
+- **An expired login never stops a show or a rehearsal.** Songs already on a
+  device play without a login. It is needed only to sync or
+  upload. Edits made in the meantime wait on the device.
+- **Logins last for months**, so there is nothing to type at a gig.
 
 ## Not included
 
@@ -245,4 +261,5 @@ Counted from the real show in December 2026. This is the size to design for.
 
 ## Still open
 
-- Hosting and database services. Compare current prices at the start of Phase 1.
+- Which database to add through Vercel.
+- Vercel's plan limits and prices for storage and login haven't been checked.
