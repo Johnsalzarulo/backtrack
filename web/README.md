@@ -21,7 +21,8 @@ Vercel publishes `main`. The [Phase 0 test](phase0/README.md) is still at
 ## Performing
 
 Open a set and choose **Perform this set**. Open the TV window, drag it to the TV,
-and click it to go full screen. Pick your `BackTrack` folder once to copy the
+and click it to go full screen. If it gets closed, press T to bring it back
+and T again to fill the screen. Pick your `BackTrack` folder once to copy the
 images and videos into the browser. They're shared
 with your other devices once you log in. `Space` starts and stops, `←` `→` move
 through the set, and `↑` `↓` move to the next or previous part of a song, at the

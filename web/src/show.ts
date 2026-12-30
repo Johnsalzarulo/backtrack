@@ -6,12 +6,11 @@ import { getMedia, isVideo, plainName } from './media.ts';
 import type { Countdown, Library, SetItem, SetList, Song, Video } from './model.ts';
 import { Clips, clipAt } from './stage.ts';
 import type { StageItem } from './stage.ts';
+import { tvShape } from './tvWindow.ts';
 
 export const CHANNEL = 'backtrack-show';
 export type FromShow = { type: 'item'; item: StageItem | null } | { type: 'state'; playing: boolean; position: number; at: number };
-export type FromTv = { type: 'hello' } | { type: 'alive'; shape: number } | { type: 'key'; key: string };
-// The TV window's width over its height, so small copies match it.
-export const tvShape = () => Number(localStorage.getItem('tvShape')) || 4 / 3;
+export type FromTv = { type: 'hello' } | { type: 'bye' } | { type: 'alive'; shape: number; full: boolean } | { type: 'key'; key: string };
 export const KEYS = [' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 
 export interface ShowItem {
@@ -50,6 +49,7 @@ export class Show {
   playing = false;
   error = '';
   tvSeen = 0;
+  tvFull = false;
   onChange = () => {};
   readonly player = new Player();
   readonly items: ShowItem[];
@@ -73,9 +73,11 @@ export class Show {
     this.video.hidden = true;
     this.screen.append(this.video);
     this.channel.onmessage = ({ data }: MessageEvent<FromTv>) => {
+      if (data.type === 'bye') { this.tvSeen = 0; this.changed(); return; }
       const wasOpen = this.tvOpen;
       this.tvSeen = Date.now();
       if (data.type === 'hello') this.sendItem();
+      if (data.type === 'alive' && data.full !== this.tvFull) { this.tvFull = data.full; this.changed(); }
       if (data.type === 'alive' && Math.abs(data.shape - tvShape()) > 0.01) { localStorage.setItem('tvShape', String(data.shape)); this.changed(); }
       if (data.type === 'key') this.press(data.key);
       if (!wasOpen) this.changed();

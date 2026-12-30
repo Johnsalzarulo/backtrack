@@ -4,9 +4,10 @@ import { compile, songLength } from './engine.ts';
 import { addMedia, fetchMedia, getMedia, isMedia, isVideo, keyOf, plainName, songMedia, useMedia, useSharing } from './media.ts';
 import type { Section, SetList, Song, Visuals } from './model.ts';
 import { Choice, Levels, Rule } from './parts.tsx';
-import { tvShape, videoOf } from './show.ts';
+import { videoOf } from './show.ts';
 import { Stage } from './stage.ts';
 import { getLibrary, useStore } from './store.ts';
+import { tvShape } from './tvWindow.ts';
 import { EFFECTS, STYLES } from './visuals.ts';
 
 // Runs silently at the song's own speed, over and over.

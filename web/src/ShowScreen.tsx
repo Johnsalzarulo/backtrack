@@ -6,10 +6,11 @@ import { fetchMedia, keyOf, neededMedia, useMedia, useSharing } from './media.ts
 import type { SetList, Song } from './model.ts';
 import { Meter, Rule, clock } from './parts.tsx';
 import { Playing, useKeepAwake } from './Playing.tsx';
-import { KEYS, Show, lineUp, tvShape } from './show.ts';
+import { KEYS, Show, lineUp } from './show.ts';
 import type { ShowItem } from './show.ts';
 import { Stage } from './stage.ts';
 import { getLibrary } from './store.ts';
+import { askForScreens, canAskForScreens, openTv, tvShape } from './tvWindow.ts';
 import { sinceHit } from './visuals.ts';
 
 export function ShowScreen({ set, songs, offline }: { set: SetList; songs: Song[]; offline: string }) {
@@ -24,6 +25,7 @@ export function ShowScreen({ set, songs, offline }: { set: SetList; songs: Song[
     s.onChange = () => { if (s.playing) setStarted(true); refresh(); };
     setShow(s);
     const key = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === 't' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) { openTv(); return; }
       if (!KEYS.includes(e.key)) return;
       e.preventDefault();
       if (!e.repeat) s.press(e.key);
@@ -51,7 +53,7 @@ export function ShowScreen({ set, songs, offline }: { set: SetList; songs: Song[
         <b>{item?.title ?? 'Empty set'}</b>
         {show.error && <span className="warn" role="alert">{show.error}</span>}
         <span className="dim">{playing ? 'Playing' : 'Space to start'}</span>
-        <span className={show.tvOpen ? 'dim' : 'warn'}>TV {show.tvOpen ? 'on' : 'off'}</span>
+        {show.tvOpen ? <span className="dim">TV on{!show.tvFull && '. T fills it'}</span> : <button className="warn" onClick={openTv}>TV off. Press T to open</button>}
       </header>
       <div className="show-main">
         {!started && <Ready show={show} offline={offline} />}
@@ -73,20 +75,21 @@ export function ShowScreen({ set, songs, offline }: { set: SetList; songs: Song[
             <li key={it.id}><button className={i === index ? 'on' : it.stage ? '' : 'missing'} onClick={() => show.go(i)}>{it.title}{it.kind !== 'song' && ` (${it.kind})`}</button></li>
           ))}
         </ol>
-        <p className="dim">Space starts and stops. ← → move through the set. ↑ ↓ move through the parts of a song.</p>
+        <p className="dim">Space starts and stops. ← → move through the set. ↑ ↓ move through the parts of a song. T opens the TV window, and T again fills the screen.</p>
       </aside>
     </div>
   );
 }
 
 const needed = (items: ShowItem[]) => neededMedia(items.flatMap((i) => i.song ?? []), items.flatMap((i) => i.video ?? []));
-const openTv = () => window.open('/#/tv', 'backtrack-tv', `popup,width=${Math.round(600 * tvShape())},height=600`);
 
 // Checked once before the show starts.
 function Ready({ show, offline }: { show: Show; offline: string }) {
   const have = useMedia();
   const [sounds, setSounds] = useState('loading…');
   const [test, setTest] = useState('');
+  const [ask, setAsk] = useState(false);
+  useEffect(() => { canAskForScreens().then(setAsk, () => {}); }, []);
   const songs = show.items.flatMap((i) => i.song ?? []);
   const { getting } = useSharing();
   const wanted = needed(show.items);
@@ -104,6 +107,7 @@ function Ready({ show, offline }: { show: Show; offline: string }) {
         <dt>Videos, images</dt><dd>{missing.length ? `${wanted.length - missing.length} of ${wanted.length} on this device${getting ? `, downloading ${getting.percent}%` : ''}` : 'all on this device'}</dd>
       </dl>
       <button className="primary" onClick={openTv}>Open the TV window</button>
+      {ask && <button onClick={() => askForScreens().catch(() => {}).finally(() => setAsk(false))}>Let the TV window reopen on the TV</button>}
       <button onClick={() => { setTest('Playing. Is it coming from the right speaker?'); show.testSound().catch((e) => setTest(e.message)); }}>Test the sound</button>
       {test && <p className="dim">{test}</p>}
       {missing.length > 0 && !getting && (

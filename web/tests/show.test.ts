@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { compileCountdown } from '../src/engine.ts';
 import type { Library } from '../src/model.ts';
 import { lineUp } from '../src/show.ts';
+import { tvFeatures } from '../src/tvWindow.ts';
 import { clipAt, steer } from '../src/stage.ts';
 import { STYLES, EFFECTS, sinceHit } from '../src/visuals.ts';
 
@@ -56,4 +57,15 @@ test('videos catch up smoothly, and only skip when far behind', () => {
   expect(steer(2, true, 99)).toBe('skip');
   expect(steer(-1, true, 99)).toBe(0.5); // ahead: slow down
   expect(steer(2, true, 0.5)).toBe(1.25); // a skip just happened
+});
+
+test('the TV window comes back the way it was', () => {
+  const laptop = { left: 0, top: 0, width: 1440, height: 900 };
+  const tv = { left: 1440, top: 0, width: 1024, height: 768 };
+  const both = { screens: [laptop, tv], currentScreen: laptop };
+  expect(tvFeatures(null, 4 / 3, both)).toBe('popup,width=800,height=600');
+  expect(tvFeatures({ ...tv, full: true }, 4 / 3, both)).toBe('popup,left=1440,top=0,width=1024,height=768');
+  expect(tvFeatures({ left: 1500, top: 50, width: 640, height: 480, full: false }, 4 / 3, both)).toBe('popup,left=1500,top=50,width=640,height=480');
+  expect(tvFeatures({ ...tv, full: true }, 4 / 3, { screens: [laptop], currentScreen: laptop })).toBe('popup,width=800,height=600'); // TV unplugged
+  expect(tvFeatures({ ...laptop, full: true }, 4 / 3, both)).toBe('popup,width=800,height=600'); // never covers the performer's screen
 });

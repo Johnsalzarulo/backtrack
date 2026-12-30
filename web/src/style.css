@@ -182,3 +182,5 @@ a.button[aria-current] { background: var(--amber); color: #000; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
 .grid .taken { position: relative; color: var(--dim); }
 .grid .dot { position: absolute; top: 6px; right: 6px; }
+
+.show-top button.warn { min-height: 34px; padding: 4px 12px; }
