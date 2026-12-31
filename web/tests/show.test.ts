@@ -12,6 +12,7 @@ import { hitBetween, hitsBetween, sinceHit } from '../src/hits.ts';
 import { PIXELS, SMOOTH } from '../src/instruments.ts';
 import { EFFECTS, SCENES } from '../src/visuals.ts';
 import { layOut } from '../src/bigType.ts';
+import { LONGEST, slid } from '../src/melt.ts';
 import { SMALL, WORDS, balance, linesIn, plain, typed, wordTimes } from '../src/words.ts';
 
 const library: Library = JSON.parse(readFileSync(new URL('../public/library.json', import.meta.url), 'utf8'));
@@ -130,6 +131,14 @@ test('big lyrics fit, keep every word, and break into even rows', () => {
   }
   expect(layOut('one two three four five\nsix', 100, 40, 1, 10, measure).rows).toEqual(['one two three', 'four five', 'six']);
   expect(balance("GET YOURSELF TOGETHER OR I'M LEAVING".split(' '), 29).map((r) => r.join(' '))).toEqual(['GET YOURSELF TOGETHER', "OR I'M LEAVING"]);
+});
+
+test('a melt starts from the whole picture and leaves nothing behind', () => {
+  for (let column = 0; column < 144; column++) {
+    expect(slid(column, 0)).toBe(0);
+    expect(slid(column, LONGEST)).toBe(1);
+    for (let t = 0; t < LONGEST; t += 0.1) expect(slid(column, t + 0.1)).toBeGreaterThanOrEqual(slid(column, t));
+  }
 });
 
 test('every instrument scene can be chosen', () => {

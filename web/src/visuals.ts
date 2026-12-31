@@ -9,6 +9,7 @@ import { GAMES } from './games.ts';
 import { hitTimes, pulseAt, sinceHit } from './hits.ts';
 import type { Voice } from './hits.ts';
 import { DOTS, PIXELS, SMOOTH, field } from './instruments.ts';
+import { Melt } from './melt.ts';
 import { INKS } from './model.ts';
 import { INSET, WORDS, drawWords, plain, random, write } from './words.ts';
 
@@ -17,7 +18,7 @@ export const SCENES: Record<string, string> = {
   current: 'Current', helicorder: 'Helicorder', culture: 'Culture', ferrofluid: 'Ferrofluid', magnet: 'Magnet map', dungeon: 'Dungeon', runner: 'Runner', constellation: 'Constellation', orbit: 'Orbit', ink: 'Ink',
   squares: 'Squares', dots: 'Dots', lines: 'Lines', ripple: 'Ripple', oscilloscope: 'Oscilloscope', 'audience-drums': 'Drum chart',
 };
-export const EFFECTS: Record<string, string> = { none: 'None', glitch: 'Glitch', chroma: 'Color split', tracking: 'Worn tape' };
+export const EFFECTS: Record<string, string> = { none: 'None', glitch: 'Glitch', chroma: 'Color split', tracking: 'Worn tape', degauss: 'Degauss', melt: 'Melt' };
 
 const AMBER = INKS.amber.color;
 const TAU = Math.PI * 2;
@@ -190,6 +191,10 @@ const size = ({ c }: { c: HTMLCanvasElement }, w: number, h: number) => { if (c.
 // These cover the whole screen, past the edges the TV cuts off. The rest stay inside them.
 const BLEEDS = ['haze', 'road', 'culture', 'contours', 'current', 'ferrofluid', 'magnet', 'dungeon'];
 
+// A degauss lasts this many seconds, and fades smoothly to nothing.
+const DEGAUSS = 2;
+const settling = (seconds: number) => Math.exp(-seconds * 1.8) * Math.max(0, 1 - seconds / DEGAUSS);
+
 // Everywhere up to 4 pixels away, for the edge around letters.
 const AROUND = Array.from({ length: 81 }, (_, i) => [(i % 9) - 4, Math.floor(i / 9) - 4]).filter(([x, y]) => Math.hypot(x, y) < 4.5 && Math.hypot(x, y) > 1.5);
 
@@ -202,6 +207,7 @@ export class Artist {
   private layer = surface();
   private lettering = surface(true);
   private edge = surface();
+  private melt = new Melt();
   private ink = '#fff'; // everything is drawn in white, and colored at the end
 
   edges = 0; // the share of each side the TV cuts off
@@ -210,6 +216,11 @@ export class Artist {
   constructor(canvas: HTMLCanvasElement) { this.canvas = canvas; this.out = canvas.getContext('2d')!; }
 
   draw(scene: Scene) {
+    const now = performance.now() / 1000;
+    if (scene.kind === 'song') {
+      const { section } = momentAt(scene.track, scene.position);
+      this.melt.watch(this.canvas, now, section, scene.position, section.end - scene.position, section.look.effect === 'melt');
+    } else this.melt.watch(this.canvas, now, null);
     const scale = Math.min(window.devicePixelRatio, 1080 / Math.max(1, this.canvas.clientHeight)); // sharp enough for a TV, and quick
     const fullW = Math.max(1, Math.round(this.canvas.clientWidth * Math.max(scale, 1)));
     const fullH = Math.max(1, Math.round(this.canvas.clientHeight * Math.max(scale, 1)));
@@ -218,7 +229,6 @@ export class Artist {
     const [left, top] = [Math.round(fullW * this.edges), Math.round(fullH * this.edges)];
     const [w, h] = [fullW - left * 2, fullH - top * 2];
     const { pen } = this.picture;
-    const now = performance.now() / 1000;
     const inset = this.edges ? 9 : INSET; // in chunky pixels. More when nobody has said what the TV cuts off
     pen.setTransform(1, 0, 0, 1, 0, 0); pen.globalAlpha = 1; pen.globalCompositeOperation = 'source-over'; pen.filter = 'none';
     pen.fillStyle = '#000'; pen.fillRect(0, 0, fullW, fullH);
@@ -230,7 +240,7 @@ export class Artist {
 
     let lit = false;
     let effect = 'none';
-    let beat = { index: 0, age: Infinity, inBar: 0, bar: 0 };
+    let beat = { index: 0, age: Infinity, inBar: 0, bar: 0, four: Infinity };
     if (scene.kind === 'idle') { pen.translate(-left, -top); this.snow(pen, fullW, fullH, now); }
     if (scene.kind === 'card') this.card(pen, w, h);
     if (scene.kind === 'countdown') this.countdown(pen, scene, inset, w, h);
@@ -241,7 +251,7 @@ export class Artist {
       lit = look.lit;
       effect = look.effect;
       const index = Math.floor(position / track.beat + 1e-6);
-      beat = { index, age: position - index * track.beat, inBar: m.beat, bar: m.bar };
+      beat = { index, age: position - index * track.beat, inBar: m.beat, bar: m.bar, four: position - m.section.start - Math.floor(m.bar / 4) * 4 * m.section.bar };
       const words = lines.length ? look.words : 'none';
       if (m.countIn) {
         effect = 'none';
@@ -270,6 +280,8 @@ export class Artist {
 
     this.finish(effect, beat, fullW, fullH, now, lit);
     if (!original) this.color(colors, fullW, fullH);
+    if (effect === 'degauss') this.swirl(beat.four, fullW, fullH);
+    this.melt.draw(this.out, now, fullW, fullH, Math.min(w, h) / ROWS);
   }
 
   // Draws small, then blows it up.
@@ -390,7 +402,7 @@ export class Artist {
     });
   }
 
-  private finish(effect: string, beat: { index: number; age: number; inBar: number; bar: number }, w: number, h: number, now: number, lit: boolean) {
+  private finish(effect: string, beat: { index: number; age: number; inBar: number; bar: number; four: number }, w: number, h: number, now: number, lit: boolean) {
     const { out, layer } = this;
     const source = this.picture.c;
     out.setTransform(1, 0, 0, 1, 0, 0); out.globalAlpha = 1; out.globalCompositeOperation = 'source-over';
@@ -435,6 +447,23 @@ export class Artist {
         out.drawImage(source, 0, y, w, thick, (random(i + 90, seed) - 0.5) * w * 0.15, y, w, thick);
         out.fillStyle = this.ink; out.globalAlpha = 0.35; out.fillRect(random(i + 130, seed) * w, y, w * 0.3, thick); out.globalAlpha = 1;
       }
+    } else if (effect === 'degauss' && beat.four < DEGAUSS) {
+      // The picture lurches and sways, with its three colors out of step, and settles.
+      const strength = settling(beat.four);
+      const squash = 1 + Math.sin(beat.four * 27) * 0.05 * strength;
+      const strip = Math.ceil(h / 108);
+      ['#f00', '#0f0', '#00f'].forEach((color, i) => {
+        const { pen, c } = layer;
+        pen.globalCompositeOperation = 'source-over'; pen.drawImage(source, 0, 0);
+        pen.globalCompositeOperation = 'multiply'; pen.fillStyle = color; pen.fillRect(0, 0, w, h);
+        out.globalCompositeOperation = 'lighter';
+        for (let y = 0; y < h; y += strip) {
+          const sway = Math.sin((y / h) * 5 + beat.four * 34) * 0.03 + Math.sin((y / h) * 9 - beat.four * 21 + i * 2.1) * 0.014;
+          const at = (n: number) => Math.round(h / 2 + (n - h / 2) * squash);
+          out.drawImage(c, 0, y, w, strip, sway * strength * w, at(y), w, at(y + strip) - at(y));
+        }
+      });
+      out.globalCompositeOperation = 'source-over';
     } else out.drawImage(source, 0, 0);
 
     if (lit) {
@@ -442,6 +471,17 @@ export class Artist {
       out.globalCompositeOperation = 'difference'; out.fillStyle = this.ink; out.fillRect(0, 0, w, h);
       out.globalCompositeOperation = 'source-over';
     }
+  }
+
+  // The rainbow a magnet leaves on the glass. It only colors what's lit.
+  private swirl(seconds: number, w: number, h: number) {
+    if (seconds >= DEGAUSS) return;
+    const { out } = this;
+    const rainbow = out.createConicGradient(seconds * 5, w * (0.5 + Math.sin(seconds * 4) * 0.3), h * (0.5 + Math.cos(seconds * 3) * 0.3));
+    for (let i = 0; i <= 12; i++) rainbow.addColorStop(i / 12, `hsl(${i * 60} 100% 50%)`);
+    out.globalCompositeOperation = 'color'; out.globalAlpha = Math.min(1, settling(seconds) * 1.3); out.fillStyle = rainbow;
+    out.fillRect(0, 0, w, h);
+    out.globalAlpha = 1; out.globalCompositeOperation = 'source-over';
   }
 
   // White becomes the ink and black the paper, so every effect works with every color.

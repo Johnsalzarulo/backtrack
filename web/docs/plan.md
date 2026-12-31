@@ -125,7 +125,8 @@ Edited in the same app, on phone or laptop, from a Visuals tab on each song.
     Each has either its own background or a dark edge around its letters
 - When each word is sung isn't stored, so styles that show words one at a time
   spread them over their line, a little early
-- Effects: `glitch`, `chroma`, `tracking`
+- Effects: `glitch`, `chroma`, `tracking`, `degauss` at the start of a part and every
+  four bars, and `melt`, which drips the end of a part off to uncover what's next
 - A media library: upload once, use in any song. Files have small pictures and tags
   that sync, and each song has one page showing what every part uses
 - A preview that plays the song and shows what the audience will see
@@ -175,7 +176,7 @@ Phase 0 already uses it.
   app's light theme becomes dark shapes on a lit screen. A song can also be white, green, blue, or red, either way
   round, or in one of the two-color pairs, rose and pocket. Images and GIFs take the song's color unless it says otherwise. Videos keep their own colors.
 - All type on the TV sits on the same chunky pixels, with nothing smooth or thin:
-  blocky letters (capitals, and a lowercase for `lyrics-line`), Playfair Display Italic
+  blocky letters (capitals, and a lowercase for `lyrics-line`), IBM Plex Serif Italic
   for `italic`, IBM Plex Serif for `lyrics-block` and countdown messages, IBM
   Plex Sans for `sans`, and handwriting for `hello`. A bold sans was tried first and
   was too heavy. Roboto Mono stays on the performer's screens.
