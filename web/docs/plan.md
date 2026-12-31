@@ -60,7 +60,8 @@ real version. The importer reads:
 - Section headings, with or without parentheses, numbered in digits or words
 - Chords above lyrics, on their own line, in front of a lyric, on the heading
   line, or as one progression under the heading
-- Any other section name in square brackets, such as `[Middle 8]`
+- Any other section name in square brackets, such as `[Middle 8]`. Past three words,
+  only when the next line is chords with a repeat count, since it could be a lyric
 - Sections with no chords: suggest those of the matching earlier section
 
 Rules:

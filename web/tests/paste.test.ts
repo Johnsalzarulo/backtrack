@@ -84,3 +84,14 @@ test('leaves lyrics with numbers and an x alone', () => {
   expect(s.bpm).toBe(0);
   expect(s.sections[0].lyrics).toBe('Doing 84 on the highway\nLove you x 3\n[A long lyric in brackets]');
 });
+
+test('reads a long bracketed name only when counted chords follow it', () => {
+  const { song: s } = readPasted('Song\n[Verse 1]\nC G x2\nOne\n\n[The quiet part after that]\nEm D x4\nTwo\n[A long lyric in brackets]\nG C\nThree');
+  expect(s.sections.map((x) => [x.name, x.lyrics])).toEqual([['Verse 1', 'One'], ['The quiet part after that', 'Two\n[A long lyric in brackets]\nThree']]);
+  expect(barsOf(progressionOf(s, s.sections[0]))).toEqual(['C', 'G']);
+});
+
+test('says whether any repeats were guessed', () => {
+  expect(readPasted('Song\n[Verse]\nC G x2\nOne\n[Chorus]\nG D x1\nTwo').guessedRepeats).toBe(false);
+  expect(readPasted('Song\n[Verse]\nC G x2\nOne\n[Chorus]\nG D\nTwo').guessedRepeats).toBe(true);
+});

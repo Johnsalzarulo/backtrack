@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { barCount, compilePart, loadBand } from './engine.ts';
 import type { Player } from './engine.ts';
 import { Preview } from './Look.tsx';
@@ -20,7 +20,16 @@ export function PasteScreen({ player }: { player: Player }) {
   const [title, setTitle] = useState('');
   const [bpm, setBpm] = useState('');
   const [basics, setBasics] = useState<Basics>(() => ({ ...PLAIN, visuals: { visualizer: freshScene(songs, Object.keys(SCENES)) } }));
-  const check = () => { const r = readPasted(text); setRead(r); setTitle(r.song.title); if (r.song.bpm) setBpm(String(r.song.bpm)); scrollTo(0, 0); };
+  const lastTitle = useRef('');
+  const check = () => {
+    const r = readPasted(text);
+    setRead(r);
+    setTitle(r.song.title);
+    if (r.song.bpm) setBpm(String(r.song.bpm));
+    else if (r.song.title !== lastTitle.current) setBpm(''); // a different song, so don't keep the last one's
+    lastTitle.current = r.song.title;
+    scrollTo(0, 0);
+  };
   const typed = parseInt(bpm, 10);
   const tempo = typed >= 40 && typed <= 240 ? typed : 0;
   const song = useMemo(() => read && withBasics({ ...read.song, bpm: tempo || 120 }, basics), [read, tempo, basics]);
@@ -61,7 +70,7 @@ export function PasteScreen({ player }: { player: Player }) {
             </div></li>
           ))}
         </ol>
-        <p className="dim">The number of times chords repeat is a guess. You can change anything after saving.</p>
+        <p className="dim">{read.guessedRepeats && "Where the text doesn't say how many times chords repeat, it's a guess. "}You can change anything after saving.</p>
       </section>
       <button className="primary" disabled={!ready} onClick={save}>{ready ? 'Save song' : 'Add a title and BPM to save'}</button>
     </main>
