@@ -4,7 +4,7 @@ import { chordsFromBars, linesOf, newId, shareProgression } from './model.ts';
 import type { Progression, Section, Song } from './model.ts';
 import { PLAIN, isLoud } from './newSong.ts';
 
-export interface Pasted { song: Song; notes: string[] }
+export interface Pasted { song: Song; notes: string[]; guessedRepeats: boolean } // guessedRepeats = some part didn't say how often its chords play
 
 const NUMBERS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 const KINDS: [RegExp, string][] = [
@@ -30,6 +30,14 @@ function readChords(text: string, notes: string[]): string[] | null {
   if (!found.length || found.some((c) => !c)) return null;
   if (found.some((c) => c!.simplified)) notes.push(`Kept only the major or minor chord from "${text.trim()}".`);
   return found.map((c) => c!.symbol);
+}
+
+// "G C Em C x4" -> the chords, played 4 times. Without a count, it's 0.
+function readChordLine(line: string, notes: string[]): { chords: string[]; count: number } | null {
+  const times = /^(.*\S)\s*(?:[x×]\s*(\d{1,2})|\(\s*[x×]\s*(\d{1,2})\s*\))$/i.exec(line);
+  const count = Number(times?.[2] ?? times?.[3] ?? 0);
+  const chords = readChords(count ? times![1] : line, notes);
+  return chords && { chords, count };
 }
 
 // "84 BPM" or "Tempo: 84"
@@ -62,9 +70,8 @@ export function readPasted(text: string): Pasted {
   let title = '';
   let key = '';
   let bpm = 0;
-  for (const raw of text.split(/\r?\n/)) {
-    const line = raw.replace(/\*[^*]*\*/g, ' ').replace(/\s+/g, ' ').trim(); // *rest* and similar
-    if (!line) continue;
+  const lines = text.split(/\r?\n/).map((raw) => raw.replace(/\*[^*]*\*/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean); // *rest* and similar
+  for (const [i, line] of lines.entries()) {
     const tempo = readTempo(line);
     if (tempo) { bpm ||= tempo; continue; }
     const heading = HEADING.exec(line);
@@ -82,9 +89,10 @@ export function readPasted(text: string): Pasted {
         continue;
       }
     }
-    // Any other name in square brackets, such as [Middle 8]
+    // Any other name in square brackets, such as [Middle 8]. A longer one could be
+    // a lyric, so it needs chords with a repeat count right after it.
     const named = /^\[([^\]]+)\]$/.exec(line)?.[1].trim();
-    if (named && named.split(' ').length <= 3 && !readChords(named, [])) {
+    if (named && !readChords(named, []) && (named.split(' ').length <= 3 || readChordLine(lines[i + 1] ?? '', [])?.count)) {
       notes.push(`Read "${line}" as the start of a section.`);
       drafts.push({ name: named, kind: named.replace(/\s*\d+$/, ''), suffix: '', heading: [], above: [], exact: false, lines: [] });
       continue;
@@ -96,11 +104,10 @@ export function readPasted(text: string): Pasted {
       else title ||= line;
       continue;
     }
-    const times = /^(.*\S)\s*(?:[x×]\s*(\d{1,2})|\(\s*[x×]\s*(\d{1,2})\s*\))$/i.exec(line); // G C Em C x4
-    const count = Number(times?.[2] ?? times?.[3] ?? 0);
-    const chords = readChords(count ? times![1] : line, notes);
-    if (chords) {
-      for (let i = 0; i < Math.max(1, count); i++) draft.above.push(...chords);
+    const played = readChordLine(line, notes);
+    if (played) {
+      const { chords, count } = played;
+      for (let n = 0; n < Math.max(1, count); n++) draft.above.push(...chords);
       draft.exact ||= count > 0;
       continue;
     }
@@ -144,7 +151,7 @@ export function readPasted(text: string): Pasted {
       pattern: PLAIN.beat, pad: loud ? 2 : 1, bass: loud ? 2 : 1, visuals: {},
     } });
   }
-  return { notes, song: {
+  return { notes, guessedRepeats: drafts.some((d) => !d.exact), song: {
     id: newId(), title, key, bpm, countIn: 1, kit: PLAIN.kit, pad: PLAIN.pad, bass: PLAIN.bass, visuals: {},
     progressions, sections: done.map((d) => d.section), unused: [],
   } };
