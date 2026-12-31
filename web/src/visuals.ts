@@ -195,8 +195,9 @@ const BLEEDS = ['haze', 'road', 'culture', 'contours', 'current', 'ferrofluid', 
 const DEGAUSS = 2;
 const settling = (seconds: number) => Math.exp(-seconds * 1.8) * Math.max(0, 1 - seconds / DEGAUSS);
 
-// Everywhere up to 4 pixels away, for the edge around letters.
-const AROUND = Array.from({ length: 81 }, (_, i) => [(i % 9) - 4, Math.floor(i / 9) - 4]).filter(([x, y]) => Math.hypot(x, y) < 4.5 && Math.hypot(x, y) > 1.5);
+// Everywhere up to 4 pixels away, or 2, for the edge around letters.
+const around = (from: number, to: number) => Array.from({ length: 81 }, (_, i) => [(i % 9) - 4, Math.floor(i / 9) - 4]).filter(([x, y]) => Math.hypot(x, y) < to && Math.hypot(x, y) > from);
+const AROUND: Record<string, number[][]> = { thick: around(1.5, 4.5), thin: around(0, 2.5), none: [] };
 
 // One of these per screen. It draws lit parts of the picture in one color on black.
 export class Artist {
@@ -269,12 +270,12 @@ export class Artist {
         if (!look.color) { pen.globalCompositeOperation = 'multiply'; pen.fillRect(-left, -top, fullW, fullH); pen.globalCompositeOperation = 'source-over'; }
         // The image is the same color as the words here, so it steps back.
         if (!look.color && words !== 'none' && !WORDS[words]?.boxed) { pen.fillStyle = '#000'; pen.globalAlpha = 0.5; pen.fillRect(-left, -top, fullW, fullH); pen.globalAlpha = 1; pen.fillStyle = this.ink; }
-        if (words !== 'none') this.words(pen, words, track, position, w, h, inset, true);
+        if (words !== 'none') this.words(pen, words, look.outline, track, position, w, h, inset, true);
       } else {
         // A part with nothing to sing still needs something to look at.
         const empty = look.scene === 'none' && look.words !== 'none' && !lines.length;
         this.shapes(pen, empty ? 'oscilloscope' : look.scene, words, track, position, w, h, left, top);
-        if (words !== 'none') this.words(pen, words, track, position, w, h, inset, look.scene !== 'none');
+        if (words !== 'none') this.words(pen, words, look.outline, track, position, w, h, inset, look.scene !== 'none');
       }
     }
 
@@ -329,7 +330,7 @@ export class Artist {
   }
 
   // Drawn on their own, so they can have a dark edge that keeps them clear of what's behind.
-  private words(target: Pen, words: string, track: Track, position: number, w: number, h: number, inset: number, over: boolean) {
+  private words(target: Pen, words: string, outline: string, track: Track, position: number, w: number, h: number, inset: number, over: boolean) {
     this.onPixels(target, w, h, (pen, sw, sh) => {
       const { lettering: { pen: own, c }, edge } = this;
       size(this.lettering, sw, sh); size(edge, sw, sh);
@@ -341,9 +342,9 @@ export class Artist {
         for (let i = 3; i < picture.data.length; i += 4) picture.data[i] = picture.data[i] > 120 ? 255 : 0;
         own.putImageData(picture, 0, 0);
       }
-      if (over && !WORDS[words]?.boxed) {
+      if (over && outline !== 'none' && !WORDS[words]?.boxed) {
         edge.pen.globalCompositeOperation = 'source-over'; edge.pen.clearRect(0, 0, sw, sh);
-        for (const [x, y] of AROUND) edge.pen.drawImage(c, x, y);
+        for (const [x, y] of AROUND[outline] ?? AROUND.thick) edge.pen.drawImage(c, x, y);
         edge.pen.globalCompositeOperation = 'source-in'; edge.pen.fillStyle = '#000'; edge.pen.fillRect(0, 0, sw, sh);
         pen.drawImage(edge.c, 0, 0);
       }

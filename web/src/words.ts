@@ -7,12 +7,15 @@ type Pen = CanvasRenderingContext2D;
 
 // All of them go on top of the scene or image. `strip` words sit along the bottom, and
 // the scene leaves that many pixels for them. `boxed` ones bring their own background,
-// and the rest get a dark edge around each letter.
+// and the rest can have a dark edge around each letter.
 export const WORDS: Record<string, { name: string; strip?: number; boxed?: boolean }> = {
   none: { name: 'None' }, 'lyrics-line': { name: '8-bit lowercase' }, sans: { name: 'Sans' }, italic: { name: 'Italic' }, 'lyrics-block': { name: 'Big, whole part' },
   subtitle: { name: 'Subtitle', strip: 74, boxed: true }, shout: { name: '8BIT SHOUT', boxed: true }, dialogue: { name: 'Dialogue box', strip: 94, boxed: true },
   cipher: { name: 'Cipher' }, hello: { name: 'Hello' },
 };
+
+// The dark edge around letters. Without one, words sink into what's behind them.
+export const OUTLINES: Record<string, string> = { thick: 'Thick', thin: 'Thin', none: 'None' };
 
 export const INSET = 15; // old TVs cut off the edges
 
