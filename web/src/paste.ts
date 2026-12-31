@@ -32,6 +32,13 @@ function readChords(text: string, notes: string[]): string[] | null {
   return found.map((c) => c!.symbol);
 }
 
+// "84 BPM" or "Tempo: 84"
+function readTempo(line: string): number {
+  const m = /^(?:(?:bpm|tempo)\s*[:=]?\s*(\d{2,3})(?:\s*bpm)?|(\d{2,3})\s*bpm)$/i.exec(line);
+  const bpm = Number(m?.[1] ?? m?.[2]);
+  return bpm >= 40 && bpm <= 240 ? bpm : 0;
+}
+
 function readKey(line: string): string | null {
   const m = /^(?:key(?: of)?:?\s*)?([A-G])\s*(sharp|flat|#|b)?\s*(major|minor|maj|min|m)$/i.exec(line);
   if (!m) return null;
@@ -47,16 +54,19 @@ function shortestLoop(bars: string[]): [string[], number] {
   return [bars, 1];
 }
 
-interface Draft { name: string; kind: string; suffix: string; heading: string[]; above: string[]; lines: string[] }
+interface Draft { name: string; kind: string; suffix: string; heading: string[]; above: string[]; exact: boolean; lines: string[] } // exact = the repeats were written down
 
 export function readPasted(text: string): Pasted {
   const notes: string[] = [];
   const drafts: Draft[] = [];
   let title = '';
   let key = '';
+  let bpm = 0;
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.replace(/\*[^*]*\*/g, ' ').replace(/\s+/g, ' ').trim(); // *rest* and similar
     if (!line) continue;
+    const tempo = readTempo(line);
+    if (tempo) { bpm ||= tempo; continue; }
     const heading = HEADING.exec(line);
     if (heading) {
       const after = heading[4];
@@ -68,9 +78,16 @@ export function readPasted(text: string): Pasted {
         const kind = KINDS.find(([k]) => new RegExp(`^(?:${k.source})$`, 'i').test(heading[1]))![1];
         const number = heading[2] ? String(NUMBERS.indexOf(heading[2].toLowerCase()) >= 0 ? NUMBERS.indexOf(heading[2].toLowerCase()) : heading[2]) : '';
         const suffix = letter ? letter.toUpperCase() : '';
-        drafts.push({ name: [kind, number + suffix.toLowerCase()].filter(Boolean).join(' '), kind, suffix, heading: chords, above: [], lines: [] });
+        drafts.push({ name: [kind, number + suffix.toLowerCase()].filter(Boolean).join(' '), kind, suffix, heading: chords, above: [], exact: false, lines: [] });
         continue;
       }
+    }
+    // Any other name in square brackets, such as [Middle 8]
+    const named = /^\[([^\]]+)\]$/.exec(line)?.[1].trim();
+    if (named && named.split(' ').length <= 3 && !readChords(named, [])) {
+      notes.push(`Read "${line}" as the start of a section.`);
+      drafts.push({ name: named, kind: named.replace(/\s*\d+$/, ''), suffix: '', heading: [], above: [], exact: false, lines: [] });
+      continue;
     }
     const draft = drafts.at(-1);
     if (!draft) {
@@ -79,8 +96,14 @@ export function readPasted(text: string): Pasted {
       else title ||= line;
       continue;
     }
-    const chords = readChords(line, notes);
-    if (chords) { draft.above.push(...chords); continue; }
+    const times = /^(.*\S)\s*(?:[x×]\s*(\d{1,2})|\(\s*[x×]\s*(\d{1,2})\s*\))$/i.exec(line); // G C Em C x4
+    const count = Number(times?.[2] ?? times?.[3] ?? 0);
+    const chords = readChords(count ? times![1] : line, notes);
+    if (chords) {
+      for (let i = 0; i < Math.max(1, count); i++) draft.above.push(...chords);
+      draft.exact ||= count > 0;
+      continue;
+    }
     // A chord in front of a lyric. "A" and "Am" are also words, so leave those.
     const [first, ...words] = line.split(' ');
     const inline = readChord(first);
@@ -102,7 +125,7 @@ export function readPasted(text: string): Pasted {
       const [bars, times] = shortestLoop(written);
       progression = shareProgression(progressions, chordsFromBars(bars), draft.name.replace(/[a-z]$/, ''));
       // Chords written once for a whole section usually go around more than once.
-      repeats = draft.above.length > 4 ? times : Math.max(times, Math.round((draft.lines.length * 2) / bars.length), 1);
+      repeats = draft.exact || draft.above.length > 4 ? times : Math.max(times, Math.round((draft.lines.length * 2) / bars.length), 1);
     } else {
       const same = done.filter((d) => d.draft.kind === draft.kind);
       const match = same.findLast((d) => d.draft.suffix === draft.suffix) ?? same.at(-1);
@@ -122,7 +145,7 @@ export function readPasted(text: string): Pasted {
     } });
   }
   return { notes, song: {
-    id: newId(), title, key, bpm: 0, countIn: 1, kit: PLAIN.kit, pad: PLAIN.pad, bass: PLAIN.bass, visuals: {},
+    id: newId(), title, key, bpm, countIn: 1, kit: PLAIN.kit, pad: PLAIN.pad, bass: PLAIN.bass, visuals: {},
     progressions, sections: done.map((d) => d.section), unused: [],
   } };
 }

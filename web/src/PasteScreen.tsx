@@ -20,7 +20,7 @@ export function PasteScreen({ player }: { player: Player }) {
   const [title, setTitle] = useState('');
   const [bpm, setBpm] = useState('');
   const [basics, setBasics] = useState<Basics>(() => ({ ...PLAIN, visuals: { visualizer: freshScene(songs, Object.keys(SCENES)) } }));
-  const check = () => { const r = readPasted(text); setRead(r); setTitle(r.song.title); scrollTo(0, 0); };
+  const check = () => { const r = readPasted(text); setRead(r); setTitle(r.song.title); if (r.song.bpm) setBpm(String(r.song.bpm)); scrollTo(0, 0); };
   const typed = parseInt(bpm, 10);
   const tempo = typed >= 40 && typed <= 240 ? typed : 0;
   const song = useMemo(() => read && withBasics({ ...read.song, bpm: tempo || 120 }, basics), [read, tempo, basics]);
