@@ -17,7 +17,6 @@ export const chordLine = (song: Song, section: Section) => progressionOf(song, s
 const TABS = { '': 'Parts', sound: 'Sound', visuals: 'Visuals', details: 'Details' };
 
 export function SongScreen({ song, tab, onPlay }: { song: Song; tab: string; onPlay: (from: number) => void }) {
-  const { sounds } = getLibrary();
   const now = tab in TABS ? tab : '';
   const [details, setDetails] = useState(false);
   const set = (tag: string, values: Partial<Song>) => edit(song.id, tag, (s) => ({ ...s, ...values }));
@@ -70,16 +69,13 @@ export function SongScreen({ song, tab, onPlay }: { song: Song; tab: string; onP
         <Rule>Sound</Rule>
         <Number label="BPM" value={song.bpm} min={40} max={240} onChange={(bpm) => set('bpm', { bpm })} />
         <Number label="Count-in" value={song.countIn} min={1} max={4} unit={song.countIn === 1 ? 'bar' : 'bars'} onChange={(countIn) => set('countIn', { countIn })} />
-        <Choice label="Drums" value={song.kit} options={Object.keys(sounds.kits)} onChange={(kit) => set('kit', { kit })} />
-        <Choice label="Pad" value={song.pad} options={Object.keys(sounds.pads)} onChange={(pad) => set('pad', { pad })} />
-        <Choice label="Bass" value={song.bass} options={Object.keys(sounds.basses)} onChange={(bass) => set('bass', { bass })} />
+        <Instruments song={song} onChange={(values) => set(Object.keys(values)[0], values)} />
       </section>}
 
       {now === 'visuals' && <><section className="card">
         <Rule>Style</Rule>
         <p className="dim">What the audience sees. Each part can change it.</p>
-        <SceneWords visuals={song.visuals} onChange={look} />
-        <Inks visuals={song.visuals} onChange={look} />
+        <Style visuals={song.visuals} onChange={look} />
         <Choice label="Images" value={song.visuals.tint ?? 'ink'} options={{ ink: 'Same color as the screen', color: 'Original colors' }} onChange={(tint) => look({ tint: tint === 'color' ? 'color' : undefined })} />
         {song.sections.length > 0 && <Preview song={song} />}
       </section>
@@ -105,6 +101,20 @@ export function SongScreen({ song, tab, onPlay }: { song: Song; tab: string; onP
     </main>
   );
 }
+
+type Sound = Pick<Song, 'kit' | 'pad' | 'bass'>;
+export function Instruments({ song, onChange }: { song: Sound; onChange: (values: Partial<Sound>) => void }) {
+  const { sounds } = getLibrary();
+  return (
+    <>
+      <Choice label="Drums" value={song.kit} options={Object.keys(sounds.kits)} onChange={(kit) => onChange({ kit })} />
+      <Choice label="Pad" value={song.pad} options={Object.keys(sounds.pads)} onChange={(pad) => onChange({ pad })} />
+      <Choice label="Bass" value={song.bass} options={Object.keys(sounds.basses)} onChange={(bass) => onChange({ bass })} />
+    </>
+  );
+}
+
+export const Style = (props: { visuals: Visuals; onChange: (visuals: Visuals) => void }) => <><SceneWords {...props} /><Inks {...props} /></>;
 
 // Every color, lit on unlit and the other way round.
 const Inks = ({ visuals, onChange }: { visuals: Visuals; onChange: (visuals: Visuals) => void }) => (
