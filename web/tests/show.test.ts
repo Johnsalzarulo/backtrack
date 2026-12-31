@@ -78,6 +78,20 @@ test('songs set to an old lyric style look the same as before', () => {
   expect(look({}, {})).toEqual(['constellation', 'none']);
 });
 
+test('songs using a word style that is gone get the closest one left', () => {
+  const song = library.songs[0];
+  for (const words of ['sign', 'terminal', 'departures']) {
+    expect(WORDS).not.toHaveProperty(words);
+    expect(WORDS).toHaveProperty([lookOf({ ...song, visuals: { words } }, { ...song.sections[0], visuals: {} }).words]);
+    expect(WORDS).toHaveProperty([lookOf(song, { ...song.sections[0], visuals: { words } }).words]);
+  }
+});
+
+test('no two scenes, word styles, or effects share a name', () => {
+  const names = [...Object.values(SCENES), ...Object.values(WORDS).map((w) => w.name), ...Object.values(EFFECTS)].filter((n) => n !== 'None').map((n) => n.toLowerCase().replace(/[^a-z0-9]/g, ''));
+  expect(new Set(names).size).toBe(names.length);
+});
+
 test('a part takes the scene and the words from its song separately', () => {
   const song = { ...library.songs[0], visuals: { visualizer: 'road', words: 'dialogue' } };
   const look = (visuals: Visuals) => { const { scene, words } = lookOf(song, { ...song.sections[0], visuals }); return [scene, words]; };
