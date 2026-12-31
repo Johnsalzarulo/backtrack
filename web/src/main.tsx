@@ -101,7 +101,7 @@ function App() {
     <>
       {offline.update && <button className="banner" onClick={takeUpdate}>New version ready. Tap to update.</button>}
       {saveError && <p className="banner" role="alert">{saveError}</p>}
-      {page === 'new' ? <PasteScreen />
+      {page === 'new' ? <PasteScreen player={player} />
         : set ? <SetScreen key={set.id} set={set} songs={songs} onPlay={(index) => playSet(set, index)} />
         : song && section ? <SectionScreen key={song.id} song={song} section={section} tab={tab} player={player} onPlay={(from) => play(song, from)} />
         : song ? <SongScreen key={song.id} song={song} tab={sectionId} onPlay={(from) => play(song, from)} />

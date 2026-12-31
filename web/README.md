@@ -56,7 +56,8 @@ Preview deployments keep their songs in a separate file.
 - `src/model.ts`: how songs and sets are stored
 - `src/patterns.ts`: the drum, bass, and pad steps, and the ready-made ones
 - `src/engine.ts`: turns a song into notes, plays them, and works out what to show
-- `src/paste.ts`: reads a song pasted from Notes
+- `src/paste.ts`: reads a song pasted from Notes. `src/newSong.ts`: the sound, beats, and
+  visuals chosen for it before it's saved
 - `src/importMac.ts`: converts Mac app songs and setlists
 - `src/show.ts`, `src/PlayScreen.tsx`, `src/Playing.tsx`, `src/TvScreen.tsx`: playing a
   song or a set. The performer's window is in charge and the TV window draws what it's told

@@ -2,6 +2,7 @@
 // it had to guess is listed for the person to check.
 import { chordsFromBars, linesOf, newId, shareProgression } from './model.ts';
 import type { Progression, Section, Song } from './model.ts';
+import { PLAIN, isLoud } from './newSong.ts';
 
 export interface Pasted { song: Song; notes: string[] }
 
@@ -114,14 +115,14 @@ export function readPasted(text: string): Pasted {
         notes.push(`${draft.name} has no chords. It holds C until you change it.`);
       }
     }
-    const loud = /Chorus|Refrain|Hook/.test(draft.kind) && draft.kind !== 'Prechorus';
+    const loud = isLoud(draft.name);
     done.push({ draft, section: {
       id: newId(), name: draft.name, progression, repeats, lyrics: linesOf(draft.lines.join('\n')).join('\n'),
-      pattern: 'Backbeat 8ths', pad: loud ? 2 : 1, bass: loud ? 2 : 1, visuals: {},
+      pattern: PLAIN.beat, pad: loud ? 2 : 1, bass: loud ? 2 : 1, visuals: {},
     } });
   }
   return { notes, song: {
-    id: newId(), title, key, bpm: 0, countIn: 1, kit: 'Basic', pad: 'soft', bass: 'soft', visuals: {},
+    id: newId(), title, key, bpm: 0, countIn: 1, kit: PLAIN.kit, pad: PLAIN.pad, bass: PLAIN.bass, visuals: {},
     progressions, sections: done.map((d) => d.section), unused: [],
   } };
 }

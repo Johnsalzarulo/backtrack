@@ -69,6 +69,8 @@ Rules:
 - The notes don't contain BPM or repeat counts, so the app asks for them.
 - Possible typos are flagged, never fixed silently.
 - Nothing is saved until the sections, chords, and BPM are confirmed.
+- The instruments, beats, and visuals are chosen on the same screen, so new songs
+  don't all start out the same.
 
 ## Rehearsing
 
