@@ -30,6 +30,9 @@ export const chosen = ({ visualizer, words: saved }: Visuals): { scene?: string;
   return visualizer?.startsWith('lyrics') ? { scene: 'none', words: words ?? visualizer } : { scene: visualizer, words };
 };
 
+// The effect a part shows. Tear took the place of Melt.
+export const effectOf = ({ visualEffect }: Visuals) => (visualEffect === 'melt' ? 'tear' : visualEffect ?? 'none');
+
 // The words a part gets from its song when it doesn't choose. With an old lyric style on
 // the song, a part that has its own scene never showed them, and still doesn't.
 export const songWords = (song: Visuals, part: Visuals) => (part.visualizer && !song.words ? undefined : chosen(song).words) ?? 'none';

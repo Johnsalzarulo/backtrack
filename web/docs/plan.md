@@ -128,8 +128,9 @@ Edited in the same app, on phone or laptop, from a Visuals tab on each song.
     with the box and the rest with the thick edge. It's saved as `outline`
 - When each word is sung isn't stored, so styles that show words one at a time
   spread them over their line, a little early
-- Effects: `glitch`, `chroma`, `tracking`, `degauss` at the start of a part and every
-  four bars, and `melt`, which drips the end of a part off to uncover what's next
+- Effects: `glitch`, `chroma`, `tracking`, `degauss` every bar, with every other one
+  at half strength, and `tear`, which rips the picture on beat 1 and half as far on
+  beat 3. `tear` replaced `melt`, which only showed at the end of a part
 - A media library: upload once, use in any song. Files have small pictures and tags
   that sync, and adding files asks for their tags. Each song has one page showing
   what every part uses
