@@ -9,9 +9,9 @@ type Pen = CanvasRenderingContext2D;
 // the scene leaves that many pixels for them. `boxed` ones bring their own background,
 // and the rest get a dark edge around each letter.
 export const WORDS: Record<string, { name: string; strip?: number; boxed?: boolean }> = {
-  none: { name: 'None' }, 'lyrics-line': { name: '8-bit lowercase' }, italic: { name: 'Italic' }, 'lyrics-block': { name: 'Big, whole part' },
-  subtitle: { name: 'Subtitle', strip: 74, boxed: true }, shout: { name: '8BIT SHOUT', boxed: true }, dialogue: { name: 'Dialogue box', strip: 94, boxed: true }, sign: { name: 'Bar sign', strip: 72, boxed: true },
-  terminal: { name: 'Terminal' }, departures: { name: 'Departures board', boxed: true }, cipher: { name: 'Cipher' }, hello: { name: 'Hello' },
+  none: { name: 'None' }, 'lyrics-line': { name: '8-bit lowercase' }, sans: { name: 'Sans' }, italic: { name: 'Italic' }, 'lyrics-block': { name: 'Big, whole part' },
+  subtitle: { name: 'Subtitle', strip: 74, boxed: true }, shout: { name: '8BIT SHOUT', boxed: true }, dialogue: { name: 'Dialogue box', strip: 94, boxed: true },
+  cipher: { name: 'Cipher' }, hello: { name: 'Hello' },
 };
 
 export const INSET = 15; // old TVs cut off the edges
@@ -121,23 +121,20 @@ export function drawWords(pen: Pen, style: string, track: Track, m: Moment, posi
   const word = Math.max(0, line.times.findLastIndex((t) => t <= into + 1e-4));
   const inner = w - INSET * 2;
 
-  // Rows of words from the top left, up to the one being sung. Returns where the cursor goes.
+  // Rows of words from the top left, up to the one being sung.
   const type = (rows: string[][], first: number, x: number, y: number, k: number, gap: number) => {
     let i = first;
-    let cursor = [x, y];
     rows.forEach((row, r) => {
       let at = x;
       for (const s of row) {
         if (i <= word) {
           const shown = Math.min(s.length, 1 + Math.floor((into - line.times[i]) * track.beat * 28));
           write(pen, s.slice(0, shown), at, y + r * gap, k);
-          cursor = [at + shown * 6 * k, y + r * gap];
         }
         at += (s.length + 1) * 6 * k;
         i++;
       }
     });
-    return cursor;
   };
   // Small text never shrinks. A line too long for its space turns the page instead.
   const page = (rows: string[][], most: number) => {
@@ -148,6 +145,7 @@ export function drawWords(pen: Pen, style: string, track: Track, m: Moment, posi
   };
 
   if (style === 'hello') drawHello(pen, line, into, w, h);
+  if (style === 'sans') drawBig(pen, m.section.lines[m.line], 'sans', inset, inset, w - inset * 2, h - inset * 2, { most: 52 });
   if (style === 'italic') drawBig(pen, m.section.lines[m.line], 'italic', inset, inset, w - inset * 2, h - inset * 2);
   if (style === 'lyrics-block') drawBig(pen, m.section.lines.join('\n'), 'serif', inset, inset, w - inset * 2, h - inset * 2);
 
@@ -203,36 +201,6 @@ export function drawWords(pen: Pen, style: string, track: Track, m: Moment, posi
     if (into >= line.times.at(-1)! + 0.5 && now % 1 < 0.5) [[0, 8], [2, 4], [3, 2]].forEach(([dx, wide], i) => pen.fillRect(w - INSET - 18 + dx, h - INSET - 13 + i * 2, wide, 2));
   }
 
-  // Slides so the word being sung is in the middle.
-  if (style === 'sign') {
-    const y = h - WORDS.sign.strip!;
-    erase(0, y, w, 50);
-    pen.fillRect(0, y, w, 2); pen.fillRect(0, y + 48, w, 2);
-    const stops: { at: number; x: number; s: string }[] = [];
-    let end = 0;
-    for (const l of lines) {
-      l.words.forEach((s, i) => { stops.push({ at: l.start + l.times[i], x: end, s }); end += (s.length + 1) * 24; });
-      end += 72;
-    }
-    const i = Math.max(0, stops.findLastIndex((s) => s.at <= now + 1e-4));
-    const [from, to] = [stops[i], stops[i + 1] ?? { at: (m.section.end - m.section.start) / track.beat, x: end }];
-    const through = to.at > from.at ? Math.min(1, (now - from.at) / (to.at - from.at)) : 0;
-    const shift = Math.round((from.x + (to.x - from.x) * through) / 4) * 4 - Math.round(w * 0.42);
-    for (const { x, s } of stops) if (x - shift < w && x - shift + s.length * 24 > 0) for (let c = 0; c < s.length; c++) letter(pen, s[c], x - shift + c * 24, y + 11, 4, 3);
-  }
-
-  if (style === 'terminal') {
-    const before = lines[m.line - 1];
-    if (before) wrap(['>', ...before.words], columnsIn(inner, 2)).slice(0, 2).forEach((row, r) => write(pen, row.join(' '), INSET, INSET + r * 18, 2));
-    const top = INSET + 46;
-    const room = h - INSET - top;
-    const wide = inner - 12; // leaves some space for the cursor
-    const k = dotSize(line.words, wide, room, 7);
-    const rows = wrap(line.words, columnsIn(wide, k));
-    const [x, y] = type(rows, 0, INSET, top + Math.round((room - (rows.length * 9 - 2) * k) / 2), k, 9 * k);
-    if (now % 1 < 0.6 || word < line.words.length - 1) pen.fillRect(x, y, Math.min(4 * k, w - INSET - x + 6), 7 * k);
-  }
-
   // A still field of faint letters that keep changing. Words scramble, lock in bold, and sink back.
   // Over a scene, only the places where words go.
   if (style === 'cipher') {
@@ -264,38 +232,5 @@ export function drawWords(pen: Pen, style: string, track: Track, m: Moment, posi
       if (!cells.has(n) && ((c && sung(n - 1)) || (c < across - 1 && sung(n + 1)))) continue; // space around words
       if (over ? cells.has(n) : Math.sin(c * 0.55 + seconds * 0.5) + Math.sin(r * 0.8 - seconds * 0.37 + c * 0.2) > -0.75) letter(pen, any(n, 1.2 + random(n, 5) * 2.2), x, y, k, 1);
     }
-  }
-
-  if (style === 'departures') {
-    // One tile size for the whole part, so the board stays put while its letters turn.
-    const board = (k: number) => ({ k, tw: 6 * k + 1, th: 10 * k + 2, columns: Math.floor(inner / (6 * k + 1)), rows: Math.floor((h - INSET * 2) / (10 * k + 2)) });
-    const { k, tw, th, columns, rows } = [3, 2].map(board).find((b) => lines.every((l) => longest(l.words) <= b.columns && wrap(l.words, b.columns).length <= b.rows)) ?? board(1);
-    const lay = (l?: Line) => {
-      const cells = Array<string>(columns * rows).fill(' ');
-      const text = l ? wrap(l.words, columns) : [];
-      const top = Math.max(0, Math.floor((rows - text.length) / 2));
-      text.forEach((row, r) => [...row.join(' ')].forEach((c, i) => { if (i < columns && top + r < rows) cells[(top + r) * columns + i] = c; }));
-      return cells;
-    };
-    const [is, was] = [lay(line), lay(lines[m.line - 1])];
-    const age = into * track.beat; // seconds
-    const [left, top] = [Math.round((w - columns * tw) / 2), Math.round((h - rows * th) / 2)];
-    // Over a scene, the board is only as tall as the part needs.
-    const most = Math.max(...lines.map((l) => wrap(l.words, columns).length));
-    const [first, last] = over ? [Math.max(0, Math.floor((rows - most) / 2)), Math.min(rows, Math.floor((rows - most) / 2) + most)] : [0, rows];
-    if (over) erase(left - 4, top + first * th - 4, columns * tw + 7, (last - first) * th + 6);
-    is.forEach((c, i) => {
-      if (i < first * columns || i >= last * columns) return;
-      const starts = (i % columns) * 0.018 + Math.floor(i / columns) * 0.05;
-      const turning = c !== was[i] && age >= starts && age < starts + 0.18 + random(i, m.line) * 0.22;
-      const shown = age < starts ? was[i] : turning ? String.fromCharCode(65 + Math.floor(random(i, Math.floor(age * 24) + m.line * 50) * 26)) : c;
-      const [x, y] = [left + (i % columns) * tw, top + Math.floor(i / columns) * th];
-      if (shown === ' ') { pen.fillRect(x + (tw >> 1) - 1, y + (th >> 1), 2, 1); return; }
-      pen.fillRect(x, y, tw - 1, th - 2);
-      pen.fillStyle = '#000';
-      letter(pen, shown, x + (k >> 1), y + Math.round(1.5 * k), k);
-      pen.fillRect(x, y + (th >> 1) - 1, tw - 1, 1);
-      pen.fillStyle = ink;
-    });
   }
 }

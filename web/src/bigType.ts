@@ -3,7 +3,8 @@
 type Pen = CanvasRenderingContext2D;
 
 export const FACES = {
-  italic: { font: (size: number) => `italic 700 ${size}px 'Playfair Display', Georgia, serif`, leading: 1.08 },
+  italic: { font: (size: number) => `italic 500 ${size}px 'Playfair Display', Georgia, serif`, leading: 1.08 },
+  sans: { font: (size: number) => `500 ${size}px 'IBM Plex Sans', system-ui, sans-serif`, leading: 1.12 },
   serif: { font: (size: number) => `600 ${size}px 'IBM Plex Serif', Georgia, serif`, leading: 1.12 },
 };
 export type Face = keyof typeof FACES;

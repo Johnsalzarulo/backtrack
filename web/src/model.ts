@@ -20,9 +20,14 @@ export interface Visuals {
   videoClipVolume?: number;
 }
 
+// Word styles that are gone, and the closest one left.
+const RETIRED: Record<string, string> = { sign: 'subtitle', terminal: 'shout', departures: 'shout' };
+
 // What a song or part itself chooses, with old lyric styles moved to where they belong.
-export const chosen = ({ visualizer, words }: Visuals): { scene?: string; words?: string } =>
-  (visualizer?.startsWith('lyrics') ? { scene: 'none', words: words ?? visualizer } : { scene: visualizer, words });
+export const chosen = ({ visualizer, words: saved }: Visuals): { scene?: string; words?: string } => {
+  const words = saved && (RETIRED[saved] ?? saved);
+  return visualizer?.startsWith('lyrics') ? { scene: 'none', words: words ?? visualizer } : { scene: visualizer, words };
+};
 
 // The words a part gets from its song when it doesn't choose. With an old lyric style on
 // the song, a part that has its own scene never showed them, and still doesn't.

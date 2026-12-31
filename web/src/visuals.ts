@@ -26,17 +26,8 @@ const ROWS = 216; // pixels along the shorter side of the shapes
 type Pen = CanvasRenderingContext2D;
 const HOLD: Record<Voice, number> = { kick: 0.13, snare: 0.1, hh: 0.06, bass: 0.2, pad: 0.45 };
 
-// Slightly uneven shapes, as if cut by hand.
-function blob(pen: Pen, x: number, y: number, r: number, wobble: number, seed: number, time: number, sx = 1, sy = 1) {
-  if (r <= 0) return;
-  pen.beginPath();
-  for (let i = 0; i < 48; i++) {
-    const a = (i / 48) * TAU;
-    const off = Math.sin(a + seed + time * 0.55) * 0.5 + Math.sin(a * 2 + seed * 1.3 + time * 0.38) * 0.35 + (random(i >> 1, seed) - 0.5) * 0.4;
-    pen.lineTo(x + Math.cos(a) * (r + off * wobble) * sx, y + Math.sin(a) * (r + off * wobble) * sy);
-  }
-  pen.closePath();
-}
+function disc(pen: Pen, x: number, y: number, r: number) { pen.beginPath(); pen.arc(x, y, Math.max(0, r), 0, TAU); }
+// Slightly uneven, as if cut by hand.
 function box(pen: Pen, x: number, y: number, halfW: number, halfH: number, wobble: number, seed: number, time: number) {
   const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
   pen.beginPath();
@@ -51,7 +42,7 @@ function box(pen: Pen, x: number, y: number, halfW: number, halfH: number, wobbl
   pen.closePath();
 }
 
-// m is the shorter side. sx and sy spread positions out to fill any shape of screen.
+// m is the shorter side. sx and sy spread positions out to fill any shape of screen, for scenes that aren't round.
 // full is the whole screen. The rest leaves room for words along the bottom.
 interface Beat { full: { w: number; h: number }; low: boolean; beats: number; sx: number; sy: number; x: number; y: number; w: number; h: number; m: number; time: number; bar: number; pads: number; through: number; on: (v: Voice) => boolean; pulse: (v: Voice) => number; since: (v: Voice) => number }
 
@@ -96,22 +87,21 @@ const SHAPES: Record<string, (pen: Pen, b: Beat, track: Track, position: number)
       box(x, top, 1 + d * 5, d * 170); box(x - d * 18, top + d * 8, d * 40, 1 + d * 3);
     }
   },
-  constellation(pen, { x, y, m, sx, sy, time, on, pads }) {
-    const star = (v: Voice, dx: number, dy: number, r: number, seed: number) => { if (on(v)) { blob(pen, x + dx * m * sx, y + dy * m * sy, r * m, r * m * 0.12, seed, time); pen.fill(); } };
-    star('kick', 0, 0, 0.09, 11); star('snare', 0.26, -0.18, 0.055, 23); star('bass', -0.34, 0.15, 0.065, 41); star('hh', 0.36, 0.28, 0.038, 61);
-    for (let i = 0; i < pads; i++) star('pad', Math.cos(i * 2.39996 + 1.1) * 0.44, Math.sin(i * 2.39996 + 1.1) * 0.44, 0.03, 90 + i);
+  constellation(pen, { x, y, m, on, pads }) {
+    const star = (v: Voice, dx: number, dy: number, r: number) => { if (on(v)) { disc(pen, x + dx * m, y + dy * m, r * m); pen.fill(); } };
+    star('kick', 0, 0, 0.09); star('snare', 0.26, -0.18, 0.055); star('bass', -0.34, 0.15, 0.065); star('hh', 0.36, 0.28, 0.038);
+    for (let i = 0; i < pads; i++) star('pad', Math.cos(i * 2.39996 + 1.1) * 0.44, Math.sin(i * 2.39996 + 1.1) * 0.44, 0.03);
   },
-  orbit(pen, { x, y, m, sx, sy, time, pulse, pads, through }) {
-    pen.lineWidth = m * 0.006; pen.beginPath(); pen.ellipse(x, y, m * 0.5 * sx, m * 0.5 * sy, 0, 0, TAU); pen.stroke();
-    pen.lineWidth = m * 0.022; pen.beginPath(); pen.ellipse(x, y, m * 0.5 * sx, m * 0.5 * sy, 0, -TAU / 4, -TAU / 4 + TAU * through); pen.stroke();
-    const body = (v: Voice, orbit: number, r: number, period: number, phase: number, seed: number) => {
+  orbit(pen, { x, y, m, time, pulse, pads, through }) {
+    pen.lineWidth = m * 0.006; pen.beginPath(); pen.arc(x, y, m * 0.5, 0, TAU); pen.stroke();
+    pen.lineWidth = m * 0.022; pen.beginPath(); pen.arc(x, y, m * 0.5, -TAU / 4, -TAU / 4 + TAU * through); pen.stroke();
+    const body = (v: Voice, orbit: number, r: number, period: number, phase: number) => {
       const a = (time / period + phase) * TAU - TAU / 4;
       const p = pulse(v);
-      const size = r * m * (1 + 1.8 * p);
-      blob(pen, x + Math.cos(a) * m * sx * (orbit - 0.045 * p), y + Math.sin(a) * m * sy * (orbit - 0.045 * p), size, size * 0.1, seed, time); pen.fill();
+      disc(pen, x + Math.cos(a) * m * (orbit - 0.045 * p), y + Math.sin(a) * m * (orbit - 0.045 * p), r * m * (1 + 1.8 * p)); pen.fill();
     };
-    body('kick', 0.13, 0.05, 4, 0.1, 11); body('snare', 0.2, 0.036, 6, 0.3, 23); body('hh', 0.27, 0.025, 8, 0.1, 61); body('bass', 0.36, 0.04, 12, 0.1, 41);
-    for (let i = 0; i < pads / 2; i++) body('pad', 0.43, 0.03, 16, i / (pads / 2), 30 + i);
+    body('kick', 0.13, 0.05, 4, 0.1); body('snare', 0.2, 0.036, 6, 0.3); body('hh', 0.27, 0.025, 8, 0.1); body('bass', 0.36, 0.04, 12, 0.1);
+    for (let i = 0; i < pads / 2; i++) body('pad', 0.43, 0.03, 16, i / (pads / 2));
   },
   ink(pen, { x, y, m, sx, sy, time, bar, pulse }) {
     const [kick, snare, hh, bass, pad] = [pulse('kick'), pulse('snare'), pulse('hh'), pulse('bass'), pulse('pad')];
@@ -137,30 +127,25 @@ const SHAPES: Record<string, (pen: Pen, b: Beat, track: Track, position: number)
     if (on('kick')) { square(0.19, 11); pen.fill(); }
     if (on('snare')) { square(0.075, 23); pen.globalCompositeOperation = on('kick') ? 'xor' : 'source-over'; pen.fill(); pen.globalCompositeOperation = 'source-over'; }
   },
-  dots(pen, { x, y, m, sx, sy, time, pulse, pads }) {
-    const ring = (v: Voice, radius: number, r: number, count: number) => { for (let i = 0; i < count; i++) { const a = (i / count) * TAU; blob(pen, x + Math.cos(a) * radius * m * sx, y + Math.sin(a) * radius * m * sy, r * m * pulse(v), 0, i, time); pen.fill(); } };
-    for (let i = 0; i < pads; i++) { const a = i * 2.39996 + 0.3; blob(pen, x + Math.cos(a) * m * sx * 0.46, y + Math.sin(a) * m * sy * 0.46, m * 0.032 * pulse('pad'), 0, i, time); pen.fill(); }
-    ring('bass', 0.36, 0.022, 12); ring('hh', 0.27, 0.014, 8);
-    blob(pen, x, y, m * 0.22 * pulse('kick'), m * 0.01, 11, time); pen.fill();
-    blob(pen, x, y, m * 0.09 * pulse('snare'), m * 0.005, 23, time); pen.fill();
+  dots(pen, { x, y, m, pulse, pads }) {
+    const dot = (v: Voice, angle: number, radius: number, r: number) => { disc(pen, x + Math.cos(angle) * radius * m, y + Math.sin(angle) * radius * m, r * m * pulse(v)); pen.fill(); };
+    for (let i = 0; i < pads; i++) dot('pad', i * 2.39996 + 0.3, 0.46, 0.032);
+    for (let i = 0; i < 12; i++) dot('bass', (i / 12) * TAU, 0.36, 0.022);
+    for (let i = 0; i < 8; i++) dot('hh', (i / 8) * TAU, 0.27, 0.014);
+    dot('kick', 0, 0, 0.22); dot('snare', 0, 0, 0.09);
   },
   lines(pen, { x, y, w, m, time, on, pads }) {
     const bar = (v: Voice, dy: number, halfW: number, halfH: number, seed: number) => { if (on(v)) { box(pen, x, y + dy * m, halfW, halfH * m, halfH * m * 0.2, seed, time); pen.fill(); } };
     for (let i = 0; i < pads; i++) bar('pad', -0.2 - i * 0.04, w * 0.1, 0.01, 30 + i);
     bar('bass', -0.11, w * 0.4, 0.016, 41); bar('kick', 0, w * 0.47, 0.045, 11); bar('snare', 0.11, w * 0.22, 0.014, 23); bar('hh', 0.22, w * 0.06, 0.012, 61);
   },
-  ripple(pen, { x, y, m, sx, sy, time, on, pads }) {
-    const ring = (v: Voice, r: number, width: number, seed: number) => { if (on(v)) { pen.lineWidth = width * m; blob(pen, x, y, r * m, m * 0.006, seed, time, sx, sy); pen.stroke(); } };
-    for (let i = 0; i < pads; i++) ring('pad', 0.16 + (0.32 * i) / (pads - 1), 0.007, 30 + i);
-    ring('bass', 0.49, 0.022, 41); ring('kick', 0.38, 0.032, 11); ring('snare', 0.24, 0.022, 23); ring('hh', 0.1, 0.014, 61);
+  ripple(pen, { x, y, m, on, pads }) {
+    const ring = (v: Voice, r: number, width: number) => { if (on(v)) { pen.lineWidth = width * m; disc(pen, x, y, r * m); pen.stroke(); } };
+    for (let i = 0; i < pads; i++) ring('pad', 0.16 + (0.32 * i) / (pads - 1), 0.007);
+    ring('bass', 0.49, 0.022); ring('kick', 0.38, 0.032); ring('snare', 0.24, 0.022); ring('hh', 0.1, 0.014);
   },
   oscilloscope(pen, { x, y, w, h, m, time, pulse }) {
-    pen.globalAlpha = 0.25; pen.lineWidth = 1;
-    pen.beginPath();
-    for (let i = 0; i <= 8; i++) { const gx = Math.round(x - w / 2 + (w * i) / 8) + 0.5; pen.moveTo(gx, y - h / 2); pen.lineTo(gx, y + h / 2); }
-    for (let i = 0; i <= 6; i++) { const gy = Math.round(y - h / 2 + (h * i) / 6) + 0.5; pen.moveTo(x - w / 2, gy); pen.lineTo(x + w / 2, gy); }
-    pen.stroke();
-    pen.globalAlpha = 1; pen.lineWidth = m * 0.014;
+    pen.lineWidth = m * 0.014;
     pen.beginPath();
     for (let i = 0; i <= 320; i++) {
       const p = (i / 320) * TAU * 6 + time * 0.8;
