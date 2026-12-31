@@ -19,6 +19,8 @@ export function written({ times, beats }: Line, into: number): number[] {
 const runOff = (beats: number) => Math.min(0.65, beats * 0.12);
 const ease = (k: number) => { const t = Math.max(0, Math.min(1, k)); return t * t * (3 - 2 * t); };
 
+type Back = (x: number, y: number, wide: number, tall: number) => void;
+
 interface Placed { strokes: Stroke[]; length: number }
 const placed = new WeakMap<Line, { key: string; size: number; words: Placed[] }>();
 const wide = (word: string) => [...word].reduce((n, c) => n + (LETTERS[c]?.wide ?? 10), 0);
@@ -91,8 +93,15 @@ function trace(pen: Pen, { strokes, length }: Placed, from: number, to: number) 
 }
 
 // `into` is how many beats of the line have passed.
-export function drawHello(pen: Pen, line: Line, into: number, w: number, h: number) {
+export function drawHello(pen: Pen, line: Line, into: number, w: number, h: number, back: Back) {
   const { size, words } = place(line, w, h);
+  // Behind the whole line from the start, so it doesn't grow with the writing.
+  const points = words.flatMap((word) => word.strokes.flat());
+  if (points.length) {
+    const [left, top] = [0, 1].map((i) => Math.floor(Math.min(...points.map((p) => p[i]))) - 8);
+    const [right, bottom] = [0, 1].map((i) => Math.ceil(Math.max(...points.map((p) => p[i]))) + 8);
+    back(left, top, right - left, bottom - top);
+  }
   const over = ease((into - line.beats + runOff(line.beats)) / (runOff(line.beats) * 0.92));
   pen.lineCap = pen.lineJoin = 'round';
   pen.lineWidth = Math.max(2.2, size * 0.062);

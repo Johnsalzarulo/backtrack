@@ -3,11 +3,12 @@
 import { INKS, barsOf, chosen, linesOf, parseChord, progressionOf, songWords } from './model.ts';
 import { DRUMS, beatOf, lineOf, stepsOf, stepsOfLine } from './patterns.ts';
 import type { Countdown, Level, Pattern, Section, Song, Sounds } from './model.ts';
+import { backgroundOf } from './words.ts';
 
 type Voice = 'kick' | 'snare' | 'hh' | 'pad' | 'bass';
 export interface Note { time: number; voice: Voice; velocity: number; pitch?: number; up?: number; end?: number; attack?: number; quick?: boolean; countIn?: boolean } // up = semitones above where the pitch would land. quick = skip the sound's fade-in
 export interface TrackSection { id: string; name: string; start: number; end: number; bars: number; bar: number; cells: string[]; lines: string[]; lineEnds: number[]; pad: Level; look: Look } // lineEnds: 0 to 1 through the section
-export interface Look { scene: string; words: string; outline: string; effect: string; ink: string; paper?: string; lit: boolean; color: boolean; images: string[]; every: 'bar' | 'beat'; clip?: string; clipVolume: number }
+export interface Look { scene: string; words: string; background: string; effect: string; ink: string; paper?: string; lit: boolean; color: boolean; images: string[]; every: 'bar' | 'beat'; clip?: string; clipVolume: number }
 export interface Track { title: string; beat: number; countInBeats: number; sections: TrackSection[]; events: Note[]; duration: number }
 
 const VELOCITY: Record<string, number> = { X: 1, x: 0.35 };
@@ -125,9 +126,10 @@ export function compileCountdown({ music, seconds, title }: Countdown, patterns:
 
 export function lookOf(song: Song, { visuals: v }: Section): Look {
   const mine = chosen(v);
+  const words = mine.words ?? songWords(song.visuals, v);
   const { color, paper } = INKS[song.visuals.ink ?? 'amber'] ?? INKS.amber;
   return {
-    scene: mine.scene ?? chosen(song.visuals).scene ?? 'constellation', words: mine.words ?? songWords(song.visuals, v), outline: v.outline ?? song.visuals.outline ?? 'thick', effect: v.visualEffect ?? 'none',
+    scene: mine.scene ?? chosen(song.visuals).scene ?? 'constellation', words, background: backgroundOf(words, v.outline ?? song.visuals.outline), effect: v.visualEffect ?? 'none',
     ink: color, paper, lit: song.visuals.theme === 'light', color: song.visuals.tint === 'color',
     images: v.visuals ?? [], every: v.visualMode === 'beat' ? 'beat' : 'bar', clip: v.videoClip, clipVolume: Math.min(1, (v.videoClipVolume ?? 100) / 100),
   };

@@ -182,10 +182,12 @@ test('the ferrofluid never runs together into one big blob', () => {
   }
 });
 
-test("a part's outline wins over the song's, and songs without one keep the thick one", () => {
+test("a part's background wins over the song's, and each word style starts with its own", () => {
   const song = library.songs[0];
-  const outline = (all: Visuals, mine: Visuals) => lookOf({ ...song, visuals: all }, { ...song.sections[0], visuals: mine }).outline;
-  expect(outline({}, {})).toBe('thick');
-  expect(outline({ outline: 'none' }, {})).toBe('none');
-  expect(outline({ outline: 'none' }, { outline: 'thick' })).toBe('thick');
+  const background = (all: Visuals, mine: Visuals) => lookOf({ ...song, visuals: all }, { ...song.sections[0], visuals: mine }).background;
+  expect(background({ words: 'sans' }, {})).toBe('thick');
+  for (const words of ['subtitle', 'shout', 'dialogue']) expect(background({}, { words })).toBe('box');
+  expect(background({ words: 'shout', outline: 'none' }, {})).toBe('none');
+  expect(background({ words: 'shout', outline: 'none' }, { outline: 'thin' })).toBe('thin');
+  expect(background({ words: 'sans' }, { outline: 'box' })).toBe('box');
 });

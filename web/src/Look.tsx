@@ -10,7 +10,7 @@ import { Stage } from './stage.ts';
 import { getLibrary } from './store.ts';
 import { tvPicture, tvShape } from './tvWindow.ts';
 import { EFFECTS, SCENES } from './visuals.ts';
-import { OUTLINES, WORDS } from './words.ts';
+import { BACKGROUNDS, WORDS, backgroundOf } from './words.ts';
 
 // Runs silently at the song's own speed, over and over.
 export function Preview({ song, section }: { song: Song; section?: Section }) {
@@ -54,7 +54,7 @@ export function SceneWords({ visuals, song, onChange }: { visuals: Visuals; song
     <>
       <Choice label="Scene" value={mine.scene ?? (song ? '' : 'constellation')} options={{ ...same(SCENES[chosen(song ?? {}).scene ?? 'constellation']), ...SCENES }} onChange={(s) => onChange({ visualizer: s || undefined, words: mine.words })} />
       <Choice label="Words" value={mine.words ?? (song ? '' : 'none')} options={{ ...same(names[songWords(song ?? {}, visuals)]), ...names }} onChange={(s) => onChange({ visualizer: mine.scene, words: s || undefined })} />
-      {words !== 'none' && !WORDS[words]?.boxed && <Choice label="Outline" value={visuals.outline ?? (song ? '' : 'thick')} options={{ ...same(OUTLINES[song?.outline ?? 'thick']), ...OUTLINES }} onChange={(s) => onChange({ outline: s || undefined })} />}
+      {words !== 'none' && <Choice label="Background" value={visuals.outline ?? (song ? '' : backgroundOf(words))} options={{ ...same(BACKGROUNDS[backgroundOf(words, song?.outline)]), ...BACKGROUNDS }} onChange={(s) => onChange({ outline: s || undefined })} />}
     </>
   );
 }
