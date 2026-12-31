@@ -34,7 +34,8 @@ laptop remembers them. `Space` starts and stops, `←` `→` move
 through the set, and `↑` `↓` move to the next or previous part of a song, at the
 next bar if it's playing. The keys work from either window.
 
-The **Media** tab lists every image and video, and adds new ones. They're shared with
+The **Media** tab lists every image and video, and adds new ones. Wherever you add
+files, you're asked for their tags, for all of them at once or a few at a time. Files are shared with
 your other devices once you log in, and a set downloads what it needs when it opens.
 
 ## Login and sync
@@ -77,6 +78,7 @@ Preview deployments keep their songs in a separate file.
 - `src/media.ts`: images and videos on the device, and sharing them. `api/media.ts`
   hands out permission, and files go straight to and from Vercel Blob
 - `src/Picker.tsx`, `src/thumbs.tsx`: finding a file by picture, name, or tag
+- `src/AddMedia.tsx`, `src/Tagger.tsx`: adding files, and asking for their tags
 - `src/SetScreen.tsx`: builds a set
 - `src/store.ts`: saves songs and sets on the device, with undo and history, and syncs them
 - `src/sync.ts`: the rules for combining edits from different devices

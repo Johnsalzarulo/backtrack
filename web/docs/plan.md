@@ -128,7 +128,8 @@ Edited in the same app, on phone or laptop, from a Visuals tab on each song.
 - Effects: `glitch`, `chroma`, `tracking`, `degauss` at the start of a part and every
   four bars, and `melt`, which drips the end of a part off to uncover what's next
 - A media library: upload once, use in any song. Files have small pictures and tags
-  that sync, and each song has one page showing what every part uses
+  that sync, and adding files asks for their tags. Each song has one page showing
+  what every part uses
 - A preview that plays the song and shows what the audience will see
 
 ## Countdowns
