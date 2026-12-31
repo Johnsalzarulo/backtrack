@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from 'vitest';
-import { compileCountdown, lookOf, momentAt } from '../src/engine.ts';
+import { expect, test, vi } from 'vitest';
+import { Player, compileCountdown, lookOf, momentAt } from '../src/engine.ts';
 import { chosen, linesOf } from '../src/model.ts';
 import type { Library, Visuals } from '../src/model.ts';
-import { lineUp } from '../src/show.ts';
+import { Show, lineUp } from '../src/show.ts';
 import { clipAt, steer } from '../src/stage.ts';
 import { LETTERS, written } from '../src/hello.ts';
 import { FLUID, bodies, outlines } from '../src/fluid.ts';
@@ -201,4 +201,16 @@ test("a part's background wins over the song's, and each word style starts with 
   expect(background({ words: 'shout', outline: 'none' }, {})).toBe('none');
   expect(background({ words: 'shout', outline: 'none' }, { outline: 'thin' })).toBe('thin');
   expect(background({ words: 'sans' }, { outline: 'box' })).toBe('box');
+});
+
+// Going back with the TV open: its settings turn the test card off after the show has closed.
+test('a closed show can still be told to hide the test card', () => {
+  const element = () => ({ append() {}, pause() {}, querySelectorAll: () => [] });
+  vi.stubGlobal('document', { createElement: element });
+  vi.stubGlobal('window', globalThis);
+  try {
+    const show = new Show([], library, new Player());
+    show.close();
+    expect(() => show.showCard(false)).not.toThrow();
+  } finally { vi.unstubAllGlobals(); }
 });
