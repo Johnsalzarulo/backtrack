@@ -60,13 +60,16 @@ real version. The importer reads:
 - Section headings, with or without parentheses, numbered in digits or words
 - Chords above lyrics, on their own line, in front of a lyric, on the heading
   line, or as one progression under the heading
+- Any other section name in square brackets, such as `[Middle 8]`
 - Sections with no chords: suggest those of the matching earlier section
 
 Rules:
 
 - A plain letter is a **major** chord.
 - `*rest*` and similar notes are ignored.
-- The notes don't contain BPM or repeat counts, so the app asks for them.
+- A BPM line (`84 BPM`) and repeats after the chords (`G C Em C x4`) are used when
+  they're there. ChordChart, on the owner's site, writes both. Notes usually don't,
+  so the app asks.
 - Possible typos are flagged, never fixed silently.
 - Nothing is saved until the sections, chords, and BPM are confirmed.
 - The instruments, beats, and visuals are chosen on the same screen, so new songs

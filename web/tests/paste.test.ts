@@ -68,3 +68,19 @@ test('copes with nothing useful', () => {
   expect(readPasted('hello').song.sections).toEqual([]);
   expect(readPasted('').notes).toHaveLength(1);
 });
+
+// What ChordChart's "Copy for BackTrack" button writes.
+test('reads the tempo, exact repeats, and any bracketed name', () => {
+  const { song: s, notes: n } = readPasted('Paper Boats\n84 BPM\n\n[Verse 1]\nG C Em C x3\nOne line\n\n[Verse 1 B]\nD Bm x1\nTwo\nThree\nFour\nFive\n\n[Middle 8]\nEm x8\nSix\n\n[Chorus]\nG D (x2)\nSeven');
+  const read = s.sections.map((x) => [x.name, barsOf(progressionOf(s, x)).join(' '), x.repeats, x.lyrics.split('\n').length]);
+  expect(s.bpm).toBe(84);
+  expect(s.title).toBe('Paper Boats');
+  expect(read).toEqual([['Verse 1', 'G C Em C', 3, 1], ['Verse 1b', 'D Bm', 1, 4], ['Middle 8', 'Em Em Em Em Em Em Em Em', 1, 1], ['Chorus', 'G D', 2, 1]]);
+  expect(n).toEqual(['Read "[Middle 8]" as the start of a section.']);
+});
+
+test('leaves lyrics with numbers and an x alone', () => {
+  const { song: s } = readPasted('Song\n[Verse 1]\nC G\nDoing 84 on the highway\nLove you x 3\n[A long lyric in brackets]');
+  expect(s.bpm).toBe(0);
+  expect(s.sections[0].lyrics).toBe('Doing 84 on the highway\nLove you x 3\n[A long lyric in brackets]');
+});
