@@ -68,7 +68,7 @@ Preview deployments keep their songs in a separate file.
   white on black and colored last, so any effect works with any color
 - `src/instruments.ts`: the scenes that look like lab equipment. Some are smooth lines, not pixels
 - `src/fluid.ts`: the ferrofluid scenes. `src/games.ts`: the ones that look like old games
-- `src/melt.ts`: the effect that drips one part off to uncover the next
+- `src/tear.ts`: the effect that rips the picture in time with the song
 - `src/hits.ts`: when each instrument plays, for the drawings
 - `src/words.ts`: the lyric styles in chunky pixels, and their font
 - `src/bigType.ts`: the lyric styles in ordinary letters, snapped to the same pixels

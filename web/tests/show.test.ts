@@ -10,9 +10,9 @@ import { FLUID, bodies, outlines } from '../src/fluid.ts';
 import { GAMES, cactusTimes, jumpHeight } from '../src/games.ts';
 import { hitBetween, hitsBetween, sinceHit } from '../src/hits.ts';
 import { PIXELS, SMOOTH } from '../src/instruments.ts';
-import { EFFECTS, SCENES } from '../src/visuals.ts';
+import { EFFECTS, SCENES, jolt } from '../src/visuals.ts';
 import { layOut } from '../src/bigType.ts';
-import { LONGEST, slid } from '../src/melt.ts';
+import { ripAt } from '../src/tear.ts';
 import { SMALL, WORDS, balance, linesIn, plain, typed, wordTimes } from '../src/words.ts';
 
 const library: Library = JSON.parse(readFileSync(new URL('../public/library.json', import.meta.url), 'utf8'));
@@ -133,12 +133,23 @@ test('big lyrics fit, keep every word, and break into even rows', () => {
   expect(balance("GET YOURSELF TOGETHER OR I'M LEAVING".split(' '), 29).map((r) => r.join(' '))).toEqual(['GET YOURSELF TOGETHER', "OR I'M LEAVING"]);
 });
 
-test('a melt starts from the whole picture and leaves nothing behind', () => {
-  for (let column = 0; column < 144; column++) {
-    expect(slid(column, 0)).toBe(0);
-    expect(slid(column, LONGEST)).toBe(1);
-    for (let t = 0; t < LONGEST; t += 0.1) expect(slid(column, t + 0.1)).toBeGreaterThanOrEqual(slid(column, t));
+test('a tear is hard on beat 1, half on beat 3, and closed before the next one', () => {
+  for (const beat of [0.3, 0.5, 1]) for (let bar = 0; bar < 4; bar++) {
+    const [one, three] = [ripAt(bar * 4, beat), ripAt(bar * 4 + 2, beat)];
+    expect([one.strength, one.open, one.lines.length]).toEqual([1, 1, 2]);
+    expect([three.strength, three.open, three.lines.length]).toEqual([0.5, 1, 1]);
+    for (const beats of [1.9, 3.9]) expect(ripAt(bar * 4 + beats, beat).open).toBe(0);
   }
+});
+
+test('a degauss is hard, then half, every other bar', () => {
+  expect([0, 1, 2, 3].map(jolt)).toEqual([1, 0.5, 1, 0.5]);
+});
+
+test('parts set to the old melt tear instead', () => {
+  const song = library.songs[0];
+  const effect = (visualEffect?: string) => lookOf(song, { ...song.sections[0], visuals: { visualEffect } }).effect;
+  expect([effect('melt'), effect('degauss'), effect()]).toEqual(['tear', 'degauss', 'none']);
 });
 
 test('every instrument scene can be chosen', () => {

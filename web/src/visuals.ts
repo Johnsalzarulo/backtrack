@@ -9,7 +9,8 @@ import { GAMES } from './games.ts';
 import { hitTimes, pulseAt, sinceHit } from './hits.ts';
 import type { Voice } from './hits.ts';
 import { DOTS, PIXELS, SMOOTH, field } from './instruments.ts';
-import { Melt } from './melt.ts';
+import { drawTear, ripAt } from './tear.ts';
+import type { Rip } from './tear.ts';
 import { INKS } from './model.ts';
 import { INSET, WORDS, drawWords, plain, random, write } from './words.ts';
 
@@ -18,7 +19,7 @@ export const SCENES: Record<string, string> = {
   current: 'Current', helicorder: 'Helicorder', culture: 'Culture', ferrofluid: 'Ferrofluid', magnet: 'Magnet map', dungeon: 'Dungeon', runner: 'Runner', constellation: 'Constellation', orbit: 'Orbit', ink: 'Ink',
   squares: 'Squares', dots: 'Dots', lines: 'Lines', ripple: 'Ripple', oscilloscope: 'Oscilloscope', 'audience-drums': 'Drum chart',
 };
-export const EFFECTS: Record<string, string> = { none: 'None', glitch: 'Glitch', chroma: 'Color split', tracking: 'Worn tape', degauss: 'Degauss', melt: 'Melt' };
+export const EFFECTS: Record<string, string> = { none: 'None', glitch: 'Glitch', chroma: 'Color split', tracking: 'Worn tape', degauss: 'Degauss', tear: 'Tear' };
 
 const AMBER = INKS.amber.color;
 const TAU = Math.PI * 2;
@@ -191,8 +192,10 @@ const size = ({ c }: { c: HTMLCanvasElement }, w: number, h: number) => { if (c.
 // These cover the whole screen, past the edges the TV cuts off. The rest stay inside them.
 const BLEEDS = ['haze', 'road', 'culture', 'contours', 'current', 'ferrofluid', 'magnet', 'dungeon'];
 
-// A degauss lasts this many seconds, and fades smoothly to nothing.
+// A degauss lasts this many seconds, and fades smoothly to nothing. There's one every
+// bar, and every other one is half as strong.
 const DEGAUSS = 2;
+export const jolt = (bar: number) => (bar % 2 ? 0.5 : 1);
 const settling = (seconds: number) => Math.exp(-seconds * 1.8) * Math.max(0, 1 - seconds / DEGAUSS);
 
 // Everywhere up to 4 pixels away, or 2, for the edge around letters.
@@ -208,7 +211,6 @@ export class Artist {
   private layer = surface();
   private lettering = surface(true);
   private edge = surface();
-  private melt = new Melt();
   private ink = '#fff'; // everything is drawn in white, and colored at the end
 
   edges = 0; // the share of each side the TV cuts off
@@ -218,10 +220,6 @@ export class Artist {
 
   draw(scene: Scene) {
     const now = performance.now() / 1000;
-    if (scene.kind === 'song') {
-      const { section } = momentAt(scene.track, scene.position);
-      this.melt.watch(this.canvas, now, section, scene.position, section.end - scene.position, section.look.effect === 'melt');
-    } else this.melt.watch(this.canvas, now, null);
     const scale = Math.min(window.devicePixelRatio, 1080 / Math.max(1, this.canvas.clientHeight)); // sharp enough for a TV, and quick
     const fullW = Math.max(1, Math.round(this.canvas.clientWidth * Math.max(scale, 1)));
     const fullH = Math.max(1, Math.round(this.canvas.clientHeight * Math.max(scale, 1)));
@@ -241,7 +239,8 @@ export class Artist {
 
     let lit = false;
     let effect = 'none';
-    let beat = { index: 0, age: Infinity, inBar: 0, bar: 0, four: Infinity };
+    let beat = { index: 0, age: Infinity, inBar: 0, bar: 0, since: Infinity };
+    let rip: Rip | null = null;
     if (scene.kind === 'idle') { pen.translate(-left, -top); this.snow(pen, fullW, fullH, now); }
     if (scene.kind === 'card') this.card(pen, w, h);
     if (scene.kind === 'countdown') this.countdown(pen, scene, inset, w, h);
@@ -252,7 +251,8 @@ export class Artist {
       lit = look.lit;
       effect = look.effect;
       const index = Math.floor(position / track.beat + 1e-6);
-      beat = { index, age: position - index * track.beat, inBar: m.beat, bar: m.bar, four: position - m.section.start - Math.floor(m.bar / 4) * 4 * m.section.bar };
+      beat = { index, age: position - index * track.beat, inBar: m.beat, bar: m.bar, since: position - m.section.start - m.bar * m.section.bar };
+      rip = ripAt((position - m.section.start) / track.beat, track.beat);
       const words = lines.length ? look.words : 'none';
       if (m.countIn) {
         effect = 'none';
@@ -279,10 +279,10 @@ export class Artist {
       }
     }
 
-    this.finish(effect, beat, fullW, fullH, now, lit);
+    if (effect !== 'tear') rip = null;
+    this.finish(effect, beat, rip, Math.min(w, h) / ROWS, fullW, fullH, now, lit);
     if (!original) this.color(colors, fullW, fullH);
-    if (effect === 'degauss') this.swirl(beat.four, fullW, fullH);
-    this.melt.draw(this.out, now, fullW, fullH, Math.min(w, h) / ROWS);
+    if (effect === 'degauss') this.swirl(beat.since, jolt(beat.bar), fullW, fullH);
   }
 
   // Draws small, then blows it up.
@@ -403,7 +403,7 @@ export class Artist {
     });
   }
 
-  private finish(effect: string, beat: { index: number; age: number; inBar: number; bar: number; four: number }, w: number, h: number, now: number, lit: boolean) {
+  private finish(effect: string, beat: { index: number; age: number; inBar: number; bar: number; since: number }, rip: Rip | null, px: number, w: number, h: number, now: number, lit: boolean) {
     const { out, layer } = this;
     const source = this.picture.c;
     out.setTransform(1, 0, 0, 1, 0, 0); out.globalAlpha = 1; out.globalCompositeOperation = 'source-over';
@@ -448,10 +448,12 @@ export class Artist {
         out.drawImage(source, 0, y, w, thick, (random(i + 90, seed) - 0.5) * w * 0.15, y, w, thick);
         out.fillStyle = this.ink; out.globalAlpha = 0.35; out.fillRect(random(i + 130, seed) * w, y, w * 0.3, thick); out.globalAlpha = 1;
       }
-    } else if (effect === 'degauss' && beat.four < DEGAUSS) {
+    } else if (rip) drawTear(out, source, rip, w, h, px, this.ink);
+    else if (effect === 'degauss' && beat.since < DEGAUSS) {
       // The picture lurches and sways, with its three colors out of step, and settles.
-      const strength = settling(beat.four);
-      const squash = 1 + Math.sin(beat.four * 27) * 0.05 * strength;
+      const { since } = beat;
+      const strength = settling(since) * jolt(beat.bar);
+      const squash = 1 + Math.sin(since * 27) * 0.05 * strength;
       const strip = Math.ceil(h / 108);
       ['#f00', '#0f0', '#00f'].forEach((color, i) => {
         const { pen, c } = layer;
@@ -459,7 +461,7 @@ export class Artist {
         pen.globalCompositeOperation = 'multiply'; pen.fillStyle = color; pen.fillRect(0, 0, w, h);
         out.globalCompositeOperation = 'lighter';
         for (let y = 0; y < h; y += strip) {
-          const sway = Math.sin((y / h) * 5 + beat.four * 34) * 0.03 + Math.sin((y / h) * 9 - beat.four * 21 + i * 2.1) * 0.014;
+          const sway = Math.sin((y / h) * 5 + since * 34) * 0.03 + Math.sin((y / h) * 9 - since * 21 + i * 2.1) * 0.014;
           const at = (n: number) => Math.round(h / 2 + (n - h / 2) * squash);
           out.drawImage(c, 0, y, w, strip, sway * strength * w, at(y), w, at(y + strip) - at(y));
         }
@@ -475,12 +477,12 @@ export class Artist {
   }
 
   // The rainbow a magnet leaves on the glass. It only colors what's lit.
-  private swirl(seconds: number, w: number, h: number) {
+  private swirl(seconds: number, strength: number, w: number, h: number) {
     if (seconds >= DEGAUSS) return;
     const { out } = this;
     const rainbow = out.createConicGradient(seconds * 5, w * (0.5 + Math.sin(seconds * 4) * 0.3), h * (0.5 + Math.cos(seconds * 3) * 0.3));
     for (let i = 0; i <= 12; i++) rainbow.addColorStop(i / 12, `hsl(${i * 60} 100% 50%)`);
-    out.globalCompositeOperation = 'color'; out.globalAlpha = Math.min(1, settling(seconds) * 1.3); out.fillStyle = rainbow;
+    out.globalCompositeOperation = 'color'; out.globalAlpha = Math.min(1, settling(seconds) * 1.3) * strength; out.fillStyle = rainbow;
     out.fillRect(0, 0, w, h);
     out.globalAlpha = 1; out.globalCompositeOperation = 'source-over';
   }

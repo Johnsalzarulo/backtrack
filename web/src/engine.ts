@@ -1,6 +1,6 @@
 // Turns a song into a timed list of notes and plays it with Web Audio. The note
 // rules match the Mac app's Generators.swift, Clock.swift, and AudioEngine.swift.
-import { INKS, barsOf, chosen, linesOf, parseChord, progressionOf, songWords } from './model.ts';
+import { INKS, barsOf, chosen, effectOf, linesOf, parseChord, progressionOf, songWords } from './model.ts';
 import { DRUMS, beatOf, lineOf, stepsOf, stepsOfLine } from './patterns.ts';
 import type { Countdown, Level, Pattern, Section, Song, Sounds } from './model.ts';
 import { backgroundOf } from './words.ts';
@@ -129,7 +129,7 @@ export function lookOf(song: Song, { visuals: v }: Section): Look {
   const words = mine.words ?? songWords(song.visuals, v);
   const { color, paper } = INKS[song.visuals.ink ?? 'amber'] ?? INKS.amber;
   return {
-    scene: mine.scene ?? chosen(song.visuals).scene ?? 'constellation', words, background: backgroundOf(words, v.outline ?? song.visuals.outline), effect: v.visualEffect ?? 'none',
+    scene: mine.scene ?? chosen(song.visuals).scene ?? 'constellation', words, background: backgroundOf(words, v.outline ?? song.visuals.outline), effect: effectOf(v),
     ink: color, paper, lit: song.visuals.theme === 'light', color: song.visuals.tint === 'color',
     images: v.visuals ?? [], every: v.visualMode === 'beat' ? 'beat' : 'bar', clip: v.videoClip, clipVolume: Math.min(1, (v.videoClipVolume ?? 100) / 100),
   };
