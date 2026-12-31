@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { freeName, unsent } from '../src/media.ts';
 import { fromPath, toPath } from '../src/mediaNames.ts';
+import { tagsIn } from '../src/model.ts';
 import { videoOf } from '../src/show.ts';
 
 const blob = vi.hoisted(() => ({ list: vi.fn(), put: vi.fn(), get: vi.fn(async () => ({ statusCode: 200, stream: new Blob(['x']).stream() })), del: vi.fn(), issueSignedToken: vi.fn(async () => ({})), presignUrl: vi.fn(async (_: unknown, o: { pathname: string }) => ({ presignedUrl: `https://files.test/${o.pathname}` })) }));
@@ -75,4 +76,9 @@ test('any file name survives storage', () => {
     expect(fromPath(toPath(name))).toBe(name);
     expect(toPath(name)).toMatch(/^[a-z0-9 ._~-]+$/);
   }
+});
+
+test('typed tags are split at commas and tidied', () => {
+  expect(tagsIn(' Sad, #Night drive ,, ')).toEqual(['sad', 'night drive']);
+  expect(tagsIn(' , ')).toEqual([]);
 });

@@ -8,6 +8,7 @@ import { deleteMedia, fetchMedia, shareAgain, shareMedia, sizeText, useMedia, us
 import { Confirm, Rule } from './parts.tsx';
 import { useKeepAwake } from './Playing.tsx';
 import { setTags, useStore } from './store.ts';
+import { Tagger } from './Tagger.tsx';
 
 export function MediaScreen() {
   const { songs, sets, tags } = useStore();
@@ -72,31 +73,5 @@ export function MediaScreen() {
       </ol>
       {!all.length && <p className="dim">Nothing here yet.</p>}
     </section>
-  );
-}
-
-// The tags these files share. Tap one to take it off, or type to add more.
-function Tagger({ names }: { names: string[] }) {
-  const { tags } = useStore();
-  const [typed, setTyped] = useState('');
-  const own = (tags[names[0]] ?? []).filter((t) => names.every((n) => tags[n]?.includes(t)));
-  const others = [...new Set(Object.values(tags).flat())].filter((t) => !own.includes(t)).sort();
-  const add = (more: string[]) => setTags(names, (now) => [...now, ...more]);
-  const save = () => {
-    const more = typed.toLowerCase().split(',').map((t) => t.trim().replace(/^#/, '')).filter(Boolean);
-    if (more.length) add(more);
-    setTyped('');
-  };
-  return (
-    <>
-      <div className="tags">
-        {own.map((t) => <button key={t} aria-pressed="true" aria-label={`Remove tag ${t}`} onClick={() => setTags(names, (now) => now.filter((x) => x !== t))}>{t} ×</button>)}
-        {others.map((t) => <button key={t} aria-label={`Add tag ${t}`} onClick={() => add([t])}>+ {t}</button>)}
-      </div>
-      <form className="row" onSubmit={(e) => { e.preventDefault(); save(); }}>
-        <input aria-label="New tag" placeholder="New tag, such as sad" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCapitalize="none" enterKeyHint="done" />
-        <button disabled={!typed.trim()}>Add</button>
-      </form>
-    </>
   );
 }

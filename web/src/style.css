@@ -233,6 +233,9 @@ a.button[aria-current] { background: var(--amber); color: #000; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .tags button { min-height: 40px; padding: 4px 10px; font-size: 13px; text-transform: none; border-color: var(--line); }
 .tag-bar { position: sticky; top: 0; z-index: 2; background: #000; border: 1px solid var(--line); padding: 12px; display: grid; gap: 10px; }
+.ask-tags { border: 1px solid var(--amber); padding: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.ask-tags .tiles { max-height: 40vh; overflow-y: auto; }
+.ask-tags .name { -webkit-line-clamp: 5; }
 .looks { list-style: none; padding: 0; display: grid; gap: 18px; }
 .looks > li { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 10px 12px; align-items: center; border-top: 1px solid var(--line); padding-top: 12px; }
 .looks > li > * { grid-column: 1 / -1; }

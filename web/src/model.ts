@@ -78,6 +78,8 @@ export interface SetList { id: string; title: string; items: SetItem[] }
 // it syncs like a song. Its empty items list makes older versions of the app take it for a set.
 export interface TagList { id: string; title: string; items: []; tags: Record<string, string[]> }
 export const TAGS = 'media-tags';
+// Tags as typed, with commas between them. A # in front is optional.
+export const tagsIn = (typed: string) => typed.toLowerCase().split(',').map((t) => t.trim().replace(/^#/, '')).filter(Boolean);
 
 export type Doc = Song | SetList | TagList;
 export const isTags = (doc: Doc): doc is TagList => 'tags' in doc;
