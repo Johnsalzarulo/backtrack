@@ -73,6 +73,7 @@ export class Show {
   private channel = new BroadcastChannel(CHANNEL);
   private timer = 0;
   private turn = 0; // goes up whenever something starts or stops
+  private closed = false;
 
   constructor(items: ShowItem[], library: Library, player: Player, { index = 0, part = 0, clips = true }: ShowOptions = {}) {
     Object.assign(this, { index, part });
@@ -105,7 +106,9 @@ export class Show {
   get tvOpen() { return Date.now() - this.tvSeen < 3000; }
   get position() { return this.item?.kind === 'video' ? this.video.currentTime : this.player.position; }
 
-  private send(message: FromShow) { this.channel.postMessage(message); }
+  // Parts of the screen can still call in while the page is being taken down, and
+  // sending on a closed channel is an error that would blank the whole app.
+  private send(message: FromShow) { if (!this.closed) this.channel.postMessage(message); }
   private sendItem() { this.send({ type: 'item', item: this.item?.stage ?? null }); this.sendState(); }
   private sendState() { this.send({ type: 'state', playing: this.live, position: this.position, at: Date.now(), card: this.card }); }
   // The phone or computer paused the sound, for a call or another app.
@@ -254,6 +257,7 @@ export class Show {
     this.send({ type: 'item', item: null });
     this.clips.clear();
     if (this.video.src) URL.revokeObjectURL(this.video.src);
+    this.closed = true;
     this.channel.close();
   }
 }
