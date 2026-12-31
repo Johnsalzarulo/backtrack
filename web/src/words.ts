@@ -6,16 +6,17 @@ import { drawHello } from './hello.ts';
 type Pen = CanvasRenderingContext2D;
 
 // All of them go on top of the scene or image. `strip` words sit along the bottom, and
-// the scene leaves that many pixels for them. `boxed` ones bring their own background,
-// and the rest can have a dark edge around each letter.
+// the scene leaves that many pixels for them. `boxed` ones sit on black unless asked
+// not to, and the rest have a dark edge around each letter.
 export const WORDS: Record<string, { name: string; strip?: number; boxed?: boolean }> = {
   none: { name: 'None' }, 'lyrics-line': { name: '8-bit lowercase' }, sans: { name: 'Sans' }, italic: { name: 'Italic' }, 'lyrics-block': { name: 'Big, whole part' },
-  subtitle: { name: 'Subtitle', strip: 74, boxed: true }, shout: { name: '8BIT SHOUT', boxed: true }, dialogue: { name: 'Dialogue box', strip: 94, boxed: true },
+  subtitle: { name: 'Subtitle', strip: 74, boxed: true }, shout: { name: '8BIT SHOUT', boxed: true }, center: { name: '8Bit Center' }, dialogue: { name: 'Dialogue box', strip: 94, boxed: true },
   cipher: { name: 'Cipher' }, hello: { name: 'Hello' },
 };
 
-// The dark edge around letters. Without one, words sink into what's behind them.
-export const OUTLINES: Record<string, string> = { thick: 'Thick', thin: 'Thin', none: 'None' };
+// What keeps words clear of what's behind them. With none, they sink into it.
+export const BACKGROUNDS: Record<string, string> = { box: 'Box', thick: 'Thick outline', thin: 'Thin outline', none: 'None' };
+export const backgroundOf = (words: string, saved?: string) => (saved && saved in BACKGROUNDS ? saved : WORDS[words]?.boxed ? 'box' : 'thick');
 
 export const INSET = 15; // old TVs cut off the edges
 
@@ -110,10 +111,11 @@ export function linesIn({ section }: Moment, beat: number): Line[] {
 }
 
 // Draws one of the pixel styles on a screen of w by h chunky pixels. The big ones go
-// as close to its edges as `inset`. `over` means there's something behind it to leave showing.
-export function drawWords(pen: Pen, style: string, track: Track, m: Moment, position: number, w: number, h: number, inset = INSET, over = false) {
+// as close to its edges as `inset`. `over` means there's something behind it to leave
+// showing, and `boxed` puts a box behind the words.
+export function drawWords(pen: Pen, style: string, track: Track, m: Moment, position: number, w: number, h: number, inset = INSET, over = false, boxed = false) {
   const ink = pen.fillStyle;
-  const erase = (x: number, y: number, wide: number, tall: number) => { pen.fillStyle = '#000'; pen.fillRect(x, y, wide, tall); pen.fillStyle = ink; };
+  const back = (x: number, y: number, wide: number, tall: number) => { if (!boxed) return; pen.fillStyle = '#000'; pen.fillRect(x, y, wide, tall); pen.fillStyle = ink; };
   const frame = (x: number, y: number, wide: number, tall: number, k: number) => {
     pen.fillRect(x, y, wide, k); pen.fillRect(x, y + tall - k, wide, k); pen.fillRect(x, y, k, tall); pen.fillRect(x + wide - k, y, k, tall);
   };
@@ -147,14 +149,15 @@ export function drawWords(pen: Pen, style: string, track: Track, m: Moment, posi
     return { rows: rows.slice(top, top + most), first: rows.slice(0, top).flat().length };
   };
 
-  if (style === 'hello') drawHello(pen, line, into, w, h);
-  if (style === 'sans') drawBig(pen, m.section.lines[m.line], 'sans', inset, inset, w - inset * 2, h - inset * 2, { most: 52 });
-  if (style === 'italic') drawBig(pen, m.section.lines[m.line], 'italic', inset, inset, w - inset * 2, h - inset * 2);
-  if (style === 'lyrics-block') drawBig(pen, m.section.lines.join('\n'), 'serif', inset, inset, w - inset * 2, h - inset * 2);
+  if (style === 'hello') drawHello(pen, line, into, w, h, back);
+  if (style === 'sans') drawBig(pen, m.section.lines[m.line], 'sans', inset, inset, w - inset * 2, h - inset * 2, { most: 52, boxed });
+  if (style === 'italic') drawBig(pen, m.section.lines[m.line], 'italic', inset, inset, w - inset * 2, h - inset * 2, { boxed });
+  if (style === 'lyrics-block') drawBig(pen, m.section.lines.join('\n'), 'serif', inset, inset, w - inset * 2, h - inset * 2, { boxed });
 
   if (style === 'lyrics-line') {
     const { size: k, rows } = layOut(line.typed, w - inset * 2, h - inset * 2, 10, 9, spanOf, 2);
     const top = Math.round((h - (rows.length * 10 - 2) * k) / 2);
+    back(inset - 5, top - 5, Math.max(...rows.map(spanOf)) * k + 10, (rows.length * 10 - 1) * k + 10);
     rows.forEach((row, r) => {
       let x = inset;
       for (const c of row) {
@@ -165,16 +168,18 @@ export function drawWords(pen: Pen, style: string, track: Track, m: Moment, posi
     });
   }
 
-  // The subtitle, as big as it goes.
-  if (style === 'shout') {
-    const k = Math.max(2, dotSize(line.words, w - inset * 2, h - inset * 2, 9));
+  // The subtitle, as big as it goes, or a bit bigger and the same size for the whole part.
+  // Neither moves: a line is just there until the next one.
+  if (style === 'shout' || style === 'center') {
+    const fits = (most: number) => (l: Line) => dotSize(l.words, w - inset * 2, h - inset * 2, most);
+    const k = style === 'shout' ? Math.max(2, fits(9)(line)) : Math.min(...lines.map(fits(3)));
     const rows = balance(line.words, columnsIn(w - inset * 2, k));
     const top = Math.round((h - (rows.length * 9 - 2) * k) / 2);
     rows.forEach((row, r) => {
       const text = row.join(' ');
       const wide = (text.length * 6 - 1) * k;
       const [x, y] = [Math.round((w - wide) / 2), top + r * 9 * k];
-      erase(x - 2 * k, y - 2 * k, wide + 4 * k, 11 * k);
+      back(x - 2 * k, y - 2 * k, wide + 4 * k, 11 * k);
       write(pen, text, x, y, k);
     });
   }
@@ -185,7 +190,7 @@ export function drawWords(pen: Pen, style: string, track: Track, m: Moment, posi
       const text = row.join(' ');
       const wide = text.length * 12 - 2;
       const [x, y] = [Math.round((w - wide) / 2), h - INSET - 16 - (rows.length - 1 - r) * 20];
-      erase(x - 5, y - 4, wide + 10, 22);
+      back(x - 5, y - 4, wide + 10, 22);
       write(pen, text, x, y, 2);
     });
   }
@@ -193,11 +198,12 @@ export function drawWords(pen: Pen, style: string, track: Track, m: Moment, posi
   if (style === 'dialogue') {
     const tall = WORDS.dialogue.strip! - INSET;
     const y = h - INSET - tall;
-    erase(INSET - 2, y - 2, inner + 4, tall + 4);
+    back(INSET - 2, y - 2, inner + 4, tall + 4);
     frame(INSET, y, inner, tall, 2);
     frame(INSET + 4, y + 4, inner - 8, tall - 8, 1);
     const name = plain(m.section.name.replace(/\s*\d+\w?$/, ''));
-    erase(INSET + 12, y - 3, name.length * 6 + 9, 11);
+    pen.clearRect(INSET + 12, y - 3, name.length * 6 + 9, 11); // a gap in the frame
+    back(INSET + 12, y - 3, name.length * 6 + 9, 11);
     write(pen, name, INSET + 17, y - 1, 1);
     const { rows, first } = page(wrap(line.words, columnsIn(inner - 26, 2)), 3);
     type(rows, first, INSET + 13, y + 14, 2, 19);
@@ -216,7 +222,9 @@ export function drawWords(pen: Pen, style: string, track: Track, m: Moment, posi
     const rows = wrap(line.words, columns);
     let i = 0;
     rows.forEach((row, r) => {
-      let x = Math.floor((across - row.join(' ').length) / 2);
+      const long = row.join(' ').length;
+      let x = Math.floor((across - long) / 2);
+      back(left + x * cw - 2 * k, top + (Math.floor((down - rows.length) / 2) + r) * ch - 2 * k, long * cw + 3 * k, ch + 3 * k);
       for (const s of row) {
         [...s].forEach((c, n) => cells.set((Math.floor((down - rows.length) / 2) + r) * across + x + n, { c, age: (into - line.times[i]) * track.beat - n * 0.03 }));
         x += s.length + 1;

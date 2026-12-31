@@ -13,7 +13,7 @@ export interface Visuals {
   tint?: 'color'; // images are in the ink's color unless this is set
   visualizer?: string; // the scene. Songs from before `words` existed can have a lyric style here.
   words?: string; // a key of WORDS
-  outline?: string; // the dark edge around words, a key of OUTLINES. Thick if missing.
+  outline?: string; // what's behind words, a key of BACKGROUNDS. Each style has its own if missing.
   visuals?: string[];
   visualMode?: string;
   visualEffect?: string;

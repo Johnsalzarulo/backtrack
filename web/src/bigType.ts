@@ -47,9 +47,9 @@ export function layOut(text: string, w: number, h: number, leading: number, most
 const drawn = new Map<string, HTMLCanvasElement>();
 
 // Fills a box on a screen of chunky pixels, in the pen's color.
-export function drawBig(pen: Pen, text: string, face: Face, x: number, y: number, w: number, h: number, { center = false, most = 88 } = {}) {
+export function drawBig(pen: Pen, text: string, face: Face, x: number, y: number, w: number, h: number, { center = false, most = 88, boxed = false } = {}) {
   const { font, leading } = FACES[face];
-  const key = [text, face, w, h, center, most, pen.fillStyle, document.fonts.check(font(20))].join('|');
+  const key = [text, face, w, h, center, most, boxed, pen.fillStyle, document.fonts.check(font(20))].join('|');
   let c = drawn.get(key);
   if (!c) {
     if (drawn.size > 60) drawn.clear();
@@ -68,6 +68,12 @@ export function drawBig(pen: Pen, text: string, face: Face, x: number, y: number
     for (let i = 3; i < picture.data.length; i += 4) picture.data[i] = picture.data[i] > 127 ? 255 : 0;
     own.putImageData(picture, 0, 0);
     own.globalCompositeOperation = 'source-in'; own.fillStyle = pen.fillStyle; own.fillRect(0, 0, c.width, c.height);
+    if (boxed) {
+      const wide = Math.max(...rows.map((row) => own.measureText(row).width));
+      own.globalCompositeOperation = 'destination-over'; own.fillStyle = '#000';
+      const [from, to] = [top - size * 0.78, top + (rows.length - 1) * step + size * 0.26].map(Math.round);
+      own.fillRect(center ? Math.round(8 + (w - wide) / 2) - 6 : 2, from - 5, Math.ceil(wide) + 12, to - from + 10);
+    }
     drawn.set(key, c);
   }
   pen.drawImage(c, x - 8, y - 8);
