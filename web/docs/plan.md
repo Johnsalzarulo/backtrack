@@ -122,7 +122,8 @@ Edited in the same app, on phone or laptop, from a Visuals tab on each song.
   - Words, which go on top of any scene, image, or GIF. `subtitle` and
     `dialogue` sit along the bottom. `shout`, `lyrics-line` (8-bit lowercase), `sans`,
     `italic`, `lyrics-block`, `cipher`, and `hello` take the middle.
-    Each has either its own background or a dark edge around its letters
+    Each has either its own background or a dark edge around its letters. The edge
+    can be `thick`, `thin`, or `none`, for the song or for one part
 - When each word is sung isn't stored, so styles that show words one at a time
   spread them over their line, a little early
 - Effects: `glitch`, `chroma`, `tracking`, `degauss` at the start of a part and every

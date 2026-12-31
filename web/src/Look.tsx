@@ -10,7 +10,7 @@ import { Stage } from './stage.ts';
 import { getLibrary } from './store.ts';
 import { tvPicture, tvShape } from './tvWindow.ts';
 import { EFFECTS, SCENES } from './visuals.ts';
-import { WORDS } from './words.ts';
+import { OUTLINES, WORDS } from './words.ts';
 
 // Runs silently at the song's own speed, over and over.
 export function Preview({ song, section }: { song: Song; section?: Section }) {
@@ -44,15 +44,17 @@ function Moving({ song, section }: { song: Song; section?: Section }) {
   return <div className="preview" style={{ aspectRatio: tvShape() }} ref={root} />;
 }
 
-// The scene and the words. A part can also leave either the same as the song.
+// The scene and the words. A part can also leave any of it the same as the song.
 export function SceneWords({ visuals, song, onChange }: { visuals: Visuals; song?: Visuals; onChange: (visuals: Visuals) => void }) {
   const mine = chosen(visuals);
   const names = Object.fromEntries(Object.entries(WORDS).map(([k, { name }]) => [k, name]));
+  const words = mine.words ?? songWords(song ?? {}, visuals);
   const same = (name: string): Record<string, string> => (song ? { '': `Same as song (${name})` } : {});
   return (
     <>
       <Choice label="Scene" value={mine.scene ?? (song ? '' : 'constellation')} options={{ ...same(SCENES[chosen(song ?? {}).scene ?? 'constellation']), ...SCENES }} onChange={(s) => onChange({ visualizer: s || undefined, words: mine.words })} />
       <Choice label="Words" value={mine.words ?? (song ? '' : 'none')} options={{ ...same(names[songWords(song ?? {}, visuals)]), ...names }} onChange={(s) => onChange({ visualizer: mine.scene, words: s || undefined })} />
+      {words !== 'none' && !WORDS[words]?.boxed && <Choice label="Outline" value={visuals.outline ?? (song ? '' : 'thick')} options={{ ...same(OUTLINES[song?.outline ?? 'thick']), ...OUTLINES }} onChange={(s) => onChange({ outline: s || undefined })} />}
     </>
   );
 }

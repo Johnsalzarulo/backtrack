@@ -181,3 +181,11 @@ test('the ferrofluid never runs together into one big blob', () => {
     expect(loops.filter((loop) => area(loop) > 1000).length).toBeGreaterThan(1);
   }
 });
+
+test("a part's outline wins over the song's, and songs without one keep the thick one", () => {
+  const song = library.songs[0];
+  const outline = (all: Visuals, mine: Visuals) => lookOf({ ...song, visuals: all }, { ...song.sections[0], visuals: mine }).outline;
+  expect(outline({}, {})).toBe('thick');
+  expect(outline({ outline: 'none' }, {})).toBe('none');
+  expect(outline({ outline: 'none' }, { outline: 'thick' })).toBe('thick');
+});
