@@ -8,6 +8,7 @@ import { fetchMedia, keyOf, neededMedia, useMedia, useSharing } from './media.ts
 import type { SetList, Song } from './model.ts';
 import { Levels, Meter, Rule, clock } from './parts.tsx';
 import { Playing, useKeepAwake } from './Playing.tsx';
+import { PhoneRemote } from './PhoneRemote.tsx';
 import { KEYS, Show, lineUp } from './show.ts';
 import type { ShowItem, ShowOptions } from './show.ts';
 import { Stage } from './stage.ts';
@@ -94,7 +95,7 @@ export function PlayScreen({ player, set, songs, single, options, offline }: { p
       <div className="show-main">
         {interrupted && <button className="primary" onClick={() => show.press(' ')}>Something paused the sound. Tap to continue.</button>}
         {!started && <Ready show={show} offline={offline} small={small} />}
-        {started && item?.track && item.kind === 'song' && <Playing key={item.id} track={item.track} player={player} upNext={coming?.title ?? 'end'} part={show.part} queued={show.queued} />}
+        {started && item?.track && item.kind === 'song' && <Playing key={item.id} track={item.track} player={player} upNext={coming?.title ?? 'end'} part={show.part} queued={show.queued} counting={Boolean(player.track)} />}
         {started && item && item.kind !== 'song' && (
           <>
             <Rule>{item.kind}</Rule>
@@ -120,7 +121,7 @@ export function PlayScreen({ player, set, songs, single, options, offline }: { p
         )}
       </nav>
       <aside className="show-side">
-        {!small && <><Mirror show={show} here={here} />{show.tvOpen && <TvSettings show={show} />}<Signals show={show} /></>}
+        {!small && <><Mirror show={show} here={here} />{show.tvOpen && <TvSettings show={show} />}<PhoneRemote show={show} title={single ? item?.title ?? '' : set.title} /><Signals show={show} /></>}
         {!single && (
           <ol aria-label="Set">
             {items.map((it, i) => (

@@ -34,6 +34,20 @@ laptop remembers them. `Space` starts and stops, `←` `→` move
 through the set, and `↑` `↓` move to the next or previous part of a song, at the
 next bar if it's playing. The keys work from either window.
 
+### Phone remote
+
+A phone can run the show from across the stage, and show the lyrics, chords, and time left.
+The laptop still plays everything, so if the phone or the wifi dies, the show carries on.
+
+1. On the laptop, once: `curl -fo ~/backtrack-remote.mjs https://backtrack-alpha.vercel.app/remote.mjs` (needs Node)
+2. Before each show: `node ~/backtrack-remote.mjs`, and leave it open
+3. Put both on the same network: a router, or the laptop on the phone's hotspot. No internet needed
+4. In Chrome on the laptop, play the set, choose **Phone remote**, allow the connection when Chrome asks, and scan the code
+
+Stopping or changing songs while one is playing takes two taps. The phone can't keep its own screen
+on here, so set its Auto-Lock to Never. Anyone with the link can control the show, so don't share it.
+To change the link, delete `~/.backtrack-remote` and start the helper again.
+
 The **Media** tab lists every image and video, and adds new ones. Wherever you add
 files, you're asked for their tags, for all of them at once or a few at a time. Files are shared with
 your other devices once you log in, and a set downloads what it needs when it opens.
@@ -63,6 +77,9 @@ Preview deployments keep their songs in a separate file.
 - `src/show.ts`, `src/PlayScreen.tsx`, `src/Playing.tsx`, `src/TvScreen.tsx`: playing a
   song or a set. The performer's window is in charge and the TV window draws what it's told
 - `src/tvWindow.ts`: opening the TV window, and fitting the picture to the TV's shape and edges
+- `public/remote.mjs`: the phone remote's helper, which passes messages between the laptop and phones.
+  `src/remote.ts` is the show's end, and `src/RemoteScreen.tsx` is the phone's page, built from `remote.html`.
+  The show hands the phone its page, so the helper hardly ever needs updating
 - `src/stage.ts`: everything the audience sees, also used for previews
 - `src/visuals.ts`: the drawn scenes, the effects, and the colors. Everything is drawn in
   white on black and colored last, so any effect works with any color

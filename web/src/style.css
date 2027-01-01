@@ -180,6 +180,20 @@ a.button[aria-current] { background: var(--amber); color: #000; }
   .stopped .transport { position: sticky; bottom: 0; }
 }
 
+/* The phone remote */
+.qr { width: 100%; max-width: 260px; }
+.typed { border: 1px solid var(--line); padding: 8px; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+.show.remote { grid-template: 'top' auto 'main' minmax(0, 1fr) 'bar' auto / minmax(0, 1fr); }
+.remote .show-top { padding-top: max(8px, env(safe-area-inset-top)); }
+.remote .transport > button { touch-action: manipulation; }
+.remote .transport > .sure:not(.go) { font-size: 13px; }
+.remote .after button { min-height: 44px; border-left: 1px solid; }
+.remote .sure { background: var(--kick); border-color: var(--kick); color: #000; }
+.note { background: var(--amber); color: #000; padding: 8px 12px; }
+.picks { list-style: none; padding: 0; border-top: 1px solid var(--line); }
+.picks button { width: 100%; min-height: 56px; border: 0; border-bottom: 1px solid var(--line); text-align: left; text-transform: none; font-size: 18px; }
+.picks button.on { background: var(--amber); color: #000; opacity: 1; }
+
 /* Images and videos in lists */
 .file { display: block; max-width: 100%; max-height: 50vh; margin: 0 auto; }
 .list li.file-open { flex-wrap: wrap; }

@@ -240,6 +240,7 @@ rehearsed on the real rig, more than once, with wifi off and nothing breaking.
 - [x] The performer and TV windows, with videos, countdowns, and section clips
 - [x] The visual styles and effects, and choosing them per song and section
 - [x] Images and videos added from the laptop's own disk
+- [x] A phone as remote and lyric screen, over the local network
 - [x] The ready for show check
 - [ ] Rehearsed on the real rig
 - [x] Images and videos shared between devices, and new videos in sets and sections

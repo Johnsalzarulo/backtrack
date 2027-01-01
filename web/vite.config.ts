@@ -28,4 +28,4 @@ function offline(): Plugin {
   };
 }
 
-export default defineConfig({ plugins: [react(), offline()] });
+export default defineConfig({ plugins: [react(), offline()], build: { rollupOptions: { input: ['index.html', 'remote.html'] } } });

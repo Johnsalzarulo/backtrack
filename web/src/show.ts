@@ -4,6 +4,7 @@ import { Player, compile, compileCountdown, loadBand, momentAt } from './engine.
 import type { Track } from './engine.ts';
 import { getMedia, isVideo, plainName } from './media.ts';
 import type { Countdown, Library, SetItem, SetList, Song, Video } from './model.ts';
+import type { Command } from './remote.ts';
 import { Clips, clipAt } from './stage.ts';
 import type { StageItem } from './stage.ts';
 import { windowShape } from './tvWindow.ts';
@@ -213,6 +214,15 @@ export class Show {
     if (key === 'ArrowDown') this.movePart(-1);
   }
 
+  // From a phone. It may be a moment behind, so nothing here depends on what it was showing.
+  obey(command: Command) {
+    if (command.do === 'start') { if (this.interrupted || !this.playing) this.press(' '); }
+    if (command.do === 'stop' && this.playing) this.stop();
+    if (command.do === 'go' && command.index !== this.index) this.go(command.index);
+    if (command.do === 'part' && command.index === this.index) this.toPart(command.part);
+    if (command.do === 'step' && command.index === this.index) this.movePart(command.by);
+  }
+
   // Starting again picks up from the part it stopped in.
   private stop() {
     this.part = this.partNow;
@@ -235,7 +245,7 @@ export class Show {
 
   toPart(to: number) {
     const { item, player } = this;
-    if (item?.kind !== 'song' || !item.track) return;
+    if (item?.kind !== 'song' || !item.track?.sections[to]) return;
     const { sections } = item.track;
     if (this.playing && player.running) {
       player.jump(sections[to].start, player.nextBar);

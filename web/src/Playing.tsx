@@ -25,9 +25,10 @@ export function useKeepAwake() {
   }, []);
 }
 
-interface Props { track: Track; player: Player; upNext: string; part: number; queued: number | null }
+interface Props { track: Track; player: Pick<Player, 'position'>; counting: boolean; upNext: string; part: number; queued: number | null }
 
-export function Playing({ track, player, upNext, part, queued }: Props) {
+// `counting` is whether to show the count-in's numbers.
+export function Playing({ track, player, upNext, part, queued, counting: started }: Props) {
   const [now, setNow] = useState<{ moment: Moment; position: number }>(() => ({ moment: momentAt(track, 0, part), position: 0 }));
   const last = useRef('');
 
@@ -63,7 +64,7 @@ export function Playing({ track, player, upNext, part, queued }: Props) {
         <span className="then">{m.nextChord ?? 'end'}</span>
       </div>
       <div className="lyrics">
-        {counting && player.track && <div className="big">{m.countIn}</div>}
+        {counting && started && <div className="big">{m.countIn}</div>}
         <div className="now">
           {m.current.map((l, i) => <p key={m.first + i} className={!counting && m.first + i === m.line ? 'on' : ''}>{l}</p>)}
           {!m.current.length && !counting && <p>[ {m.section.name} ]</p>}
